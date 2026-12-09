@@ -1,0 +1,86 @@
+// Automatic tests for planning the camera path. Run them with:  node --test
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { getCropSize, planCameraPath, splitIntoShots } from "./cameraPath.js";
+
+const WIDTH = 1280;
+const HEIGHT = 720;
+
+// Pictures every third of a second. `faces` has one entry per picture: [cx, cy, height] or null.
+function pictures(faces) {
+  return faces.map((face, i) => ({ t: i / 3, face: face && { cx: face[0], cy: face[1], height: face[2] } }));
+}
+const plan = (faces) =>
+  planCameraPath({ samples: pictures(faces), sourceWidth: WIDTH, sourceHeight: HEIGHT, clipSeconds: faces.length / 3 });
+
+test("the window is 9:16, as tall as the video when the face is big, and never wider than the video", () => {
+  assert.deepEqual(getCropSize(1280, 720, 1), { width: 404, height: 720 });
+  assert.deepEqual(getCropSize(1280, 720, 1.5), { width: 270, height: 480 });
+  // A video that is already narrow keeps its width and loses height instead
+  assert.deepEqual(getCropSize(300, 720, 1), { width: 300, height: 532 });
+});
+
+test("a speaker on the right gets a window on the right, and one on the left a window on the left", () => {
+  const right = plan(Array(9).fill([1000, 300, 200]));
+  const left = plan(Array(9).fill([250, 300, 200]));
+  assert.equal(right.mode, "tracked");
+  assert.ok(right.keyframes.every((k) => k.x + right.crop.width / 2 > 900), "window should be around x=1000");
+  assert.ok(left.keyframes.every((k) => k.x + left.crop.width / 2 < 400), "window should be around x=250");
+});
+
+test("a small face makes the window zoom in a little, a big face does not", () => {
+  assert.equal(plan(Array(9).fill([640, 300, 200])).crop.height, 720); // face is already big: no zoom
+  const small = plan(Array(9).fill([640, 300, 80]));
+  assert.ok(small.crop.height < 720 && small.crop.height >= 480, `height ${small.crop.height}`); // zoom is limited to 1.5x
+});
+
+test("the window never leaves the video", () => {
+  const result = plan(Array(9).fill([5, 5, 100])); // a face in the very corner
+  for (const { x, y } of result.keyframes) {
+    assert.ok(x >= 0 && y >= 0 && x + result.crop.width <= WIDTH && y + result.crop.height <= HEIGHT);
+  }
+});
+
+test("a speaker who slowly walks across is followed smoothly, with no sudden jumps", () => {
+  const walking = Array.from({ length: 30 }, (_, i) => [300 + i * 20, 300, 200]); // 20 px per picture
+  const { keyframes } = plan(walking);
+  for (let i = 1; i < keyframes.length; i++) {
+    assert.ok(Math.abs(keyframes[i].x - keyframes[i - 1].x) < 30, `jump at ${keyframes[i].t}`);
+  }
+  assert.ok(keyframes.at(-1).x > keyframes[0].x + 300);
+});
+
+test("a hard cut to a speaker on the other side makes the window jump at once, not slide", () => {
+  const faces = [...Array(6).fill([1000, 300, 200]), ...Array(6).fill([250, 300, 200])];
+  const { keyframes, crop } = plan(faces);
+  const centreAt = (t) => keyframes.find((k) => Math.abs(k.t - t) < 0.05).x + crop.width / 2;
+  assert.ok(centreAt(1.67) > 900); // still the first shot (the last picture of it is at 1.67 s)
+  assert.ok(centreAt(2.0) < 400); // the cut is halfway between the pictures at 1.67 s and 2.0 s: already on the new face
+  // No keyframe is "in between" the two places
+  assert.ok(keyframes.every((k) => { const c = k.x + crop.width / 2; return c > 900 || c < 400; }));
+});
+
+test("shots are split where the face jumps by more than 15% of the width within half a second", () => {
+  const withFace = pictures([[100, 0, 1], [140, 0, 1], [700, 0, 1], [720, 0, 1]]);
+  assert.deepEqual(splitIntoShots(withFace, WIDTH).map((shot) => shot.length), [2, 2]);
+  // The same jump after a long gap with no face is not called a cut (the speaker may just have walked there)
+  const gap = [{ t: 0, face: { cx: 100 } }, { t: 3, face: { cx: 700 } }];
+  assert.equal(splitIntoShots(gap, WIDTH).length, 1);
+});
+
+test("faces missing for a moment do not stop the camera", () => {
+  const { mode, keyframes, facesFoundShare } = plan([[500, 300, 200], null, null, [520, 300, 200], null, [540, 300, 200], [545, 300, 200]]);
+  assert.equal(mode, "tracked");
+  assert.ok(facesFoundShare > 0.5 && facesFoundShare < 1);
+  assert.ok(keyframes.every((k) => Number.isFinite(k.x) && Number.isFinite(k.y)));
+});
+
+test("with no face, or hardly any, the middle of the picture is cropped", () => {
+  const none = plan(Array(9).fill(null));
+  assert.equal(none.mode, "centered");
+  assert.equal(none.keyframes.length, 1);
+  assert.equal(none.keyframes[0].x, Math.floor((WIDTH - none.crop.width) / 2 / 2) * 2);
+
+  const almost = plan([[500, 300, 200], ...Array(19).fill(null)]); // 1 of 20 pictures
+  assert.equal(almost.mode, "centered");
+});

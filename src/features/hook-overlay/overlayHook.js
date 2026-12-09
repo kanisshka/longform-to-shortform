@@ -25,19 +25,19 @@ export function getHookVideoFileName(rank) {
     same on a small and a big video: white bold text, a black outline and a dark box behind it,
     centred near the top.
   - The sound is copied as it is. Only the picture is re-encoded.
+  - By default it draws on the plain clip. The final short (see features/final-short) draws on the vertical video instead,
+    and says so with `sourceFileName` and `outputFileName`.
 */
-export async function overlayHook(jobId, rank) {
+export async function overlayHook(jobId, rank, { sourceFileName = getClipFileName(rank), outputFileName = getHookVideoFileName(rank) } = {}) {
   const { hooks, chosen } = await readJobJson(jobId, getHooksFileName(rank));
   const jobFolder = getJobFolder(jobId);
-  const clipFileName = getClipFileName(rank);
   const textFileName = `hook-${rank}.txt`;
-  const outputFileName = getHookVideoFileName(rank);
 
   await access(FONT_PATH).catch(() => {
     throw new Error(`The font file for the hook text was not found (${FONT_PATH}).`);
   });
 
-  const width = await readVideoWidth(path.join(jobFolder, clipFileName));
+  const width = await readVideoWidth(path.join(jobFolder, sourceFileName));
   const fontSize = Math.max(14, Math.round(width / 20));
   const charsPerLine = 26;
 
@@ -69,7 +69,7 @@ export async function overlayHook(jobId, rank) {
       [
         "-v", "error",
         "-y",
-        "-i", clipFileName,
+        "-i", sourceFileName,
         "-vf", filter,
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p",
         "-c:a", "copy",

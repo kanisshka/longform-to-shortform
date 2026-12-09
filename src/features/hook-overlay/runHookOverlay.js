@@ -71,12 +71,16 @@ export async function clipExists(jobId, rank) {
   return Boolean(clips?.clips.some((clip) => clip.rank === rank));
 }
 
-// Switches which of the written hooks is drawn. The old finished video is deleted, so the next run draws the new one.
-async function chooseHook(jobId, rank, choice) {
+// Switches which of the written hooks is drawn. Every finished video that has the old hook on it is deleted
+// (the clip with the hook, and the final short, see features/final-short), so the next run draws the new one
+// and nothing out of date is left to show.
+export async function chooseHook(jobId, rank, choice) {
   const written = await readJobJson(jobId, getHooksFileName(rank)).catch(() => null);
   if (!written || !Number.isInteger(choice) || choice < 0 || choice >= written.hooks.length) {
     throw new Error("That hook does not exist.");
   }
   await writeJobJson(jobId, getHooksFileName(rank), { ...written, chosen: choice });
-  await rm(path.join(getJobFolder(jobId), getHookVideoFileName(rank)), { force: true });
+  for (const fileName of [getHookVideoFileName(rank), `final-${rank}.mp4`]) {
+    await rm(path.join(getJobFolder(jobId), fileName), { force: true });
+  }
 }

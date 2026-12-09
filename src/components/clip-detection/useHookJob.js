@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 
 const POLL_INTERVAL_MS = 1500;
 
-const hookUrl = (jobId, rank) => `/api/clip-detection/jobs/${jobId}/clips/${rank}/hook`;
+// `kind` is "hook" (the clip with a hook) or "final" (the vertical clip with a hook): both answer with the same kind of data.
+const hookUrl = (jobId, rank, kind) => `/api/clip-detection/jobs/${jobId}/clips/${rank}/${kind}`;
 
 /*
   Keeps one clip's hook video up to date on the page. Same idea as useClipDetectionJob.
@@ -18,7 +19,7 @@ const hookUrl = (jobId, rank) => `/api/clip-detection/jobs/${jobId}/clips/${rank
   Giving `choice` (0, 1 or 2) draws that one of the written hooks instead.
   `requestFailed` is true when the server could not be reached to do that.
 */
-export function useHookJob(jobId, rank) {
+export function useHookJob(jobId, rank, kind = "hook") {
   const [hook, setHook] = useState(null);
   const [requestFailed, setRequestFailed] = useState(false);
 
@@ -31,7 +32,7 @@ export function useHookJob(jobId, rank) {
     async function keepAsking() {
       while (!stopped) {
         try {
-          const latest = await fetchJson(hookUrl(jobId, rank));
+          const latest = await fetchJson(hookUrl(jobId, rank, kind));
           if (stopped) return;
           setHook(latest);
           if (latest.status.state !== "running") return;
@@ -46,13 +47,13 @@ export function useHookJob(jobId, rank) {
     return () => {
       stopped = true;
     };
-  }, [isWaiting, jobId, rank]);
+  }, [isWaiting, jobId, rank, kind]);
 
   async function makeHook(choice) {
     setRequestFailed(false);
     try {
       setHook(
-        await fetchJson(hookUrl(jobId, rank), {
+        await fetchJson(hookUrl(jobId, rank, kind), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(choice === undefined ? {} : { choice }),

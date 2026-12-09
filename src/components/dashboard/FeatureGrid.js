@@ -21,21 +21,21 @@ const FEATURES = [
     title: "AI Hook Overlay",
     description: "Generate attention-grabbing hooks for your video clips.",
     icon: TextIcon,
-    status: "coming-soon",
+    status: "ready",
   },
   {
     id: "viral-score-analysis",
     title: "Viral Score Analysis",
     description: "Analyze your clips and understand their engagement potential.",
     icon: GaugeIcon,
-    status: "coming-soon",
+    status: "ready",
   },
   {
     id: "ai-reframe",
     title: "AI Reframe (Auto-Zoom)",
     description: "Automatically adjust video framing to keep the subject in focus.",
     icon: FocusIcon,
-    status: "coming-soon",
+    status: "ready",
   },
 ];
 

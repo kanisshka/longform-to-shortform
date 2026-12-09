@@ -1,0 +1,127 @@
+import { execFile, spawn } from "node:child_process";
+import path from "node:path";
+import { promisify } from "node:util";
+import { getJobFolder, readJobJson, writeJobJson } from "../viral-clip-detection/jobStorage.js";
+import { getClipFileName } from "../hook-overlay/cutClip.js";
+import { planCameraPath } from "./cameraPath.js";
+import { findFaces, MODEL_SIZE } from "./faceModel.js";
+
+const execFileAsync = promisify(execFile);
+
+const PICTURES_PER_SECOND = 3;
+const FRAME_BYTES = MODEL_SIZE * MODEL_SIZE * 3;
+
+export function getReframePlanFileName(rank) {
+  return `reframe-${rank}.json`;
+}
+
+/*
+  AI Reframe, Step 2: find the speaker in the clip and plan the camera.
+
+  1. FFmpeg takes 3 pictures per second from the clip, each fitted into a 640 x 640 square (black bars fill the rest).
+  2. The face model finds the faces in each picture. When there are several, the largest one wins,
+     unless another face is close to where the speaker was just before and almost as large
+     (so the camera doesn't jump between two people who are about the same size).
+  3. cameraPath.js turns the faces into a smooth path for the 9:16 window.
+  The plan is saved as reframe-<rank>.json.
+*/
+export async function detectFaces(jobId, rank) {
+  const clipPath = path.join(getJobFolder(jobId), getClipFileName(rank));
+  const { width: sourceWidth, height: sourceHeight, seconds } = await readClipInfo(clipPath);
+
+  // The picture was shrunk to fit the square. These turn a position in the square back into the video's pixels.
+  const scale = Math.min(MODEL_SIZE / sourceWidth, MODEL_SIZE / sourceHeight);
+  const padX = (MODEL_SIZE - sourceWidth * scale) / 2;
+  const padY = (MODEL_SIZE - sourceHeight * scale) / 2;
+
+  const samples = [];
+  let previous = null; // where the speaker was in the last picture
+  await readPictures(clipPath, async (bgr, index) => {
+    const faces = (await findFaces(bgr)).map((box) => ({
+      cx: (box.x + box.width / 2 - padX) / scale,
+      cy: (box.y + box.height / 2 - padY) / scale,
+      height: box.height / scale,
+    }));
+    const face = chooseSpeaker(faces, previous);
+    if (face) previous = face;
+    samples.push({ t: index / PICTURES_PER_SECOND, face });
+  });
+  if (samples.length === 0) throw new Error("No pictures could be taken from the clip.");
+
+  const plan = {
+    ...planCameraPath({ samples, sourceWidth, sourceHeight, clipSeconds: seconds }),
+    sourceWidth,
+    sourceHeight,
+    picturesChecked: samples.length,
+    // What the model saw in each picture, kept so a strange camera movement can be explained.
+    samples: samples.map(({ t, face }) => ({ t: Math.round(t * 100) / 100, face: face && { cx: Math.round(face.cx), cy: Math.round(face.cy), height: Math.round(face.height) } })),
+  };
+  await writeJobJson(jobId, getReframePlanFileName(rank), plan);
+  return plan;
+}
+
+// The largest face, but a face near the previous speaker that is at least 70% as large wins over a bigger one far away.
+export function chooseSpeaker(faces, previous) {
+  if (faces.length === 0) return null;
+  const largest = faces.reduce((best, face) => (face.height > best.height ? face : best));
+  if (!previous) return largest;
+
+  const nearPrevious = faces
+    .filter((face) => face.height >= 0.7 * largest.height)
+    .sort((a, b) => Math.hypot(a.cx - previous.cx, a.cy - previous.cy) - Math.hypot(b.cx - previous.cx, b.cy - previous.cy))[0];
+  return nearPrevious ?? largest;
+}
+
+async function readClipInfo(clipPath) {
+  try {
+    const { stdout } = await execFileAsync("ffprobe", [
+      "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "json", clipPath,
+    ]);
+    const info = JSON.parse(stdout);
+    const { width, height } = info.streams[0];
+    return { width, height, seconds: Number(info.format.duration) };
+  } catch (error) {
+    throw new Error("The clip could not be read as a video.", { cause: error });
+  }
+}
+
+// Hands the pictures to `onPicture(bgr, index)` one at a time, as FFmpeg makes them.
+// They are never all in memory together: FFmpeg waits while we are busy with one.
+async function readPictures(clipPath, onPicture) {
+  const ffmpeg = spawn(
+    "ffmpeg",
+    [
+      "-v", "error",
+      "-i", clipPath,
+      "-vf", `fps=${PICTURES_PER_SECOND},scale=${MODEL_SIZE}:${MODEL_SIZE}:force_original_aspect_ratio=decrease,pad=${MODEL_SIZE}:${MODEL_SIZE}:(ow-iw)/2:(oh-ih)/2:black`,
+      "-f", "rawvideo", "-pix_fmt", "bgr24",
+      "pipe:1",
+    ],
+    { stdio: ["ignore", "pipe", "pipe"] },
+  );
+  let errorText = "";
+  ffmpeg.stderr.on("data", (chunk) => (errorText += chunk));
+  const finished = new Promise((resolve, reject) => {
+    ffmpeg.on("error", (error) =>
+      reject(error.code === "ENOENT" ? new Error("ffmpeg was not found. Check that FFmpeg is installed and on the PATH.") : error),
+    );
+    ffmpeg.on("close", (code) => (code === 0 ? resolve() : reject(new Error("Pictures could not be taken from the clip.", { cause: new Error(errorText) }))));
+  });
+  finished.catch(() => {}); // reported below, once the pictures have been read
+
+  let pending = Buffer.alloc(0);
+  let index = 0;
+  try {
+    for await (const chunk of ffmpeg.stdout) {
+      pending = Buffer.concat([pending, chunk]);
+      while (pending.length >= FRAME_BYTES) {
+        await onPicture(pending.subarray(0, FRAME_BYTES), index++);
+        pending = pending.subarray(FRAME_BYTES);
+      }
+    }
+  } catch (error) {
+    ffmpeg.kill();
+    throw error;
+  }
+  await finished;
+}

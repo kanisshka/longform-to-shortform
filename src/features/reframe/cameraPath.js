@@ -1,0 +1,128 @@
+/*
+  AI Reframe: from where the speaker's face is over time, plan a "camera" that follows it.
+  Only numbers go in and out here, so it is easy to test.
+
+  The output picture is a tall 9:16 window cut out of the wide video:
+  - it is as tall as the video, or a little shorter when the face is small (a gentle zoom in, the same for the whole clip)
+  - it follows the face smoothly, with the face a bit above the middle, like a person filming would frame it
+  - when the video cuts to another shot, the face suddenly jumps; the window jumps with it instead of sliding across (smoothing happens inside each shot only)
+*/
+const OUTPUT_RATIO = 9 / 16;
+const FACE_SHARE_OF_HEIGHT = 0.22; // the face should fill about this much of the window's height
+const MAX_ZOOM = 1.5;
+const FACE_HEIGHT_POSITION = 0.38; // the face sits this far down from the top of the window
+const SMOOTHING = 0.35; // 1 = jump to the face at once, small = move slowly. Applied once forwards and once backwards.
+const KEYFRAMES_PER_SECOND = 12; // how often the window's position is set. Between them the video steps, but at this rate it looks smooth.
+const CUT_JUMP = 0.15; // a face that moves more than this share of the video's width between two pictures is a new shot, not a movement
+const CUT_MAX_GAP_SECONDS = 0.5; // (only when the two pictures are this close in time; over a longer gap we cannot tell)
+const MIN_FACE_SHARE = 0.15; // if the face is found in less than this share of the pictures, follow nothing and crop the centre
+
+/*
+  `samples`: one per picture taken from the clip, in time order: { t (seconds), face } where face is
+  { cx, cy, height } in the video's own pixels (the middle of the face and its height), or null when none was found.
+
+  Returns { mode, facesFoundShare, crop: { width, height }, keyframes: [{ t, x, y }] }.
+  mode is "tracked", or "centered" when there were too few faces to follow. x and y are the window's top-left corner.
+*/
+export function planCameraPath({ samples, sourceWidth, sourceHeight, clipSeconds }) {
+  const withFace = samples.filter((sample) => sample.face);
+  const facesFoundShare = samples.length ? withFace.length / samples.length : 0;
+
+  if (facesFoundShare < MIN_FACE_SHARE || withFace.length < 2) {
+    const crop = getCropSize(sourceWidth, sourceHeight, 1);
+    return {
+      mode: "centered",
+      facesFoundShare,
+      crop,
+      keyframes: [{ t: 0, x: even((sourceWidth - crop.width) / 2), y: even((sourceHeight - crop.height) / 2) }],
+    };
+  }
+
+  const zoom = clamp(
+    (FACE_SHARE_OF_HEIGHT * sourceHeight) / median(withFace.map((sample) => sample.face.height)),
+    1,
+    MAX_ZOOM,
+  );
+  const crop = getCropSize(sourceWidth, sourceHeight, zoom);
+
+  // One piece per shot. Each piece has the times and wanted window middles of its pictures, already smoothed.
+  const shots = splitIntoShots(withFace, sourceWidth).map((shot) => ({
+    times: shot.map((sample) => sample.t),
+    x: smoothBothWays(shot.map((sample) => sample.face.cx)),
+    y: smoothBothWays(shot.map((sample) => sample.face.cy + (0.5 - FACE_HEIGHT_POSITION) * crop.height)),
+  }));
+
+  const keyframes = [];
+  const lastTime = Math.max(clipSeconds, samples[samples.length - 1].t);
+  for (let t = 0; t < lastTime + 1e-9; t += 1 / KEYFRAMES_PER_SECOND) {
+    const shot = findShot(shots, t);
+    keyframes.push({
+      t: Math.round(t * 1000) / 1000,
+      x: even(clamp(interpolate(shot.times, shot.x, t) - crop.width / 2, 0, sourceWidth - crop.width)),
+      y: even(clamp(interpolate(shot.times, shot.y, t) - crop.height / 2, 0, sourceHeight - crop.height)),
+    });
+  }
+  return { mode: "tracked", facesFoundShare, crop, keyframes };
+}
+
+// The window's size: as tall as the video divided by the zoom, 9:16, and never wider than the video. Sizes are even, which video needs.
+export function getCropSize(sourceWidth, sourceHeight, zoom) {
+  let height = sourceHeight / zoom;
+  let width = height * OUTPUT_RATIO;
+  if (width > sourceWidth) {
+    width = sourceWidth; // a video that is already narrow
+    height = width / OUTPUT_RATIO;
+  }
+  return { width: even(width), height: even(Math.min(height, sourceHeight)) };
+}
+
+// Splits the pictures that have a face into shots: a new shot starts where the face jumps (see CUT_JUMP).
+export function splitIntoShots(withFace, sourceWidth) {
+  const shots = [[withFace[0]]];
+  for (let i = 1; i < withFace.length; i++) {
+    const before = withFace[i - 1];
+    const now = withFace[i];
+    const isCut = now.t - before.t <= CUT_MAX_GAP_SECONDS && Math.abs(now.face.cx - before.face.cx) > CUT_JUMP * sourceWidth;
+    if (isCut) shots.push([now]);
+    else shots[shots.length - 1].push(now);
+  }
+  return shots;
+}
+
+// The shot that is on screen at time t. A shot ends halfway between its last picture and the next shot's first picture.
+function findShot(shots, t) {
+  for (let i = 0; i < shots.length - 1; i++) {
+    const lastTime = shots[i].times[shots[i].times.length - 1];
+    const nextTime = shots[i + 1].times[0];
+    if (t < (lastTime + nextTime) / 2) return shots[i];
+  }
+  return shots[shots.length - 1];
+}
+
+// Smooths a list of numbers by letting each one drift towards the next, once forwards and once backwards.
+// Doing both means the camera is neither late nor early.
+function smoothBothWays(values) {
+  const forward = [];
+  values.forEach((value, i) => forward.push(i === 0 ? value : forward[i - 1] + SMOOTHING * (value - forward[i - 1])));
+  const result = [...forward];
+  for (let i = result.length - 2; i >= 0; i--) result[i] = result[i + 1] + SMOOTHING * (forward[i] - result[i + 1]);
+  return result;
+}
+
+// The value at time t on a line drawn through the points. Before the first point and after the last it stays flat.
+function interpolate(times, values, t) {
+  if (t <= times[0]) return values[0];
+  if (t >= times[times.length - 1]) return values[values.length - 1];
+  let i = 1;
+  while (times[i] < t) i++;
+  const share = (t - times[i - 1]) / (times[i] - times[i - 1]);
+  return values[i - 1] + share * (values[i] - values[i - 1]);
+}
+
+function median(numbers) {
+  const sorted = [...numbers].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
+const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
+const even = (value) => Math.floor(value / 2) * 2;
