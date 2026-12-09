@@ -1,0 +1,32 @@
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+}
+
+.title {
+  font-size: 1.875rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.description {
+  color: var(--color-text-muted);
+  font-size: 1rem;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+/* Larger screens: slightly bigger text */
+@media (min-width: 640px) {
+  .title {
+    font-size: 2.25rem;
+  }
+
+  .description {
+    font-size: 1.0625rem;
+  }
+}

@@ -1,0 +1,75 @@
+/*
+  Card layout, drawn as a map:
+  the icon and badge share the top row, then the title, then the description.
+*/
+.card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "icon        badge"
+    "title       title"
+    "description description";
+  align-items: center;
+  align-content: start;
+  row-gap: 6px;
+  height: 100%;
+  padding: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.iconTile {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+.badge {
+  grid-area: badge;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.title {
+  grid-area: title;
+  margin-top: 14px; /* extra space between the icon row and the title */
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.description {
+  grid-area: description;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+/* The feature we are building now gets the accent colour */
+.card[data-status="in-development"] {
+  border-color: var(--color-accent-border);
+}
+
+.card[data-status="in-development"] .iconTile,
+.card[data-status="in-development"] .badge {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+@media (min-width: 640px) {
+  .card {
+    padding: 24px;
+  }
+}

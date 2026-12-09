@@ -1,0 +1,129 @@
+.videoInput {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+/* ---------- Link bar: icon, input and Analyze button inside one field ---------- */
+
+.linkForm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 6px 6px 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.linkForm:hover {
+  border-color: var(--color-border-strong);
+}
+
+/* The whole bar shows focus, so the input inside doesn't need its own outline */
+.linkForm:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: var(--focus-ring);
+}
+
+.linkInput:focus-visible {
+  outline: none;
+}
+
+.linkIcon {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+
+.linkInput {
+  flex: 1;
+  min-width: 0; /* lets the input shrink on narrow screens instead of overflowing */
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 1rem; /* 16px or more stops iPhones from zooming in when the input is tapped */
+  text-overflow: ellipsis;
+}
+
+.linkInput::placeholder {
+  color: var(--color-text-muted);
+}
+
+/* ---------- "or" separator, with a short line on each side ---------- */
+
+.separator {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.separator::before,
+.separator::after {
+  content: "";
+  width: 40px;
+  height: 1px;
+  background: var(--color-border-strong);
+}
+
+/* ---------- Buttons ---------- */
+
+/* Shared look for both buttons */
+.analyzeButton,
+.uploadButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  background: var(--color-button);
+  color: var(--color-text-inverse);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.analyzeButton:hover:not(:disabled),
+.uploadButton:hover:not(:disabled) {
+  background: var(--color-button-hover);
+}
+
+/* Disabled: Analyze (not built yet), and Upload while a file is uploading */
+.analyzeButton:disabled,
+.uploadButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.analyzeButton {
+  flex-shrink: 0;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+}
+
+.uploadButton {
+  height: 48px;
+  padding: 0 24px;
+  border-radius: var(--radius-md);
+  font-size: 0.9375rem;
+}
+
+.linkNote {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+  text-wrap: balance;
+}

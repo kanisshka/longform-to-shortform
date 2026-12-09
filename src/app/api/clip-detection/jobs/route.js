@@ -1,0 +1,45 @@
+import { saveUploadedVideo } from "@/features/viral-clip-detection/saveUploadedVideo";
+import { getVideoFileError } from "@/features/viral-clip-detection/uploadRules";
+
+/*
+  POST /api/clip-detection/jobs
+  Uploads a video and creates a new clip-detection job.
+
+  The browser sends the video file itself as the request body (not inside a form),
+  so the server can save it while it streams in.
+  Headers: X-File-Name (the original name, URL-encoded) and Content-Length (bytes).
+*/
+export async function POST(request) {
+  const originalFileName = readFileName(request);
+  const sizeBytes = Number(request.headers.get("content-length"));
+
+  if (!originalFileName || !sizeBytes || !request.body) {
+    return Response.json({ error: "No video was received." }, { status: 400 });
+  }
+
+  const validationError = getVideoFileError(originalFileName, sizeBytes);
+  if (validationError) {
+    return Response.json({ error: validationError }, { status: 400 });
+  }
+
+  try {
+    const jobId = await saveUploadedVideo({
+      originalFileName,
+      sizeBytes,
+      videoStream: request.body,
+    });
+    return Response.json({ jobId }, { status: 201 });
+  } catch (error) {
+    console.error("Video upload failed:", error);
+    return Response.json({ error: "The upload failed. Please try again." }, { status: 500 });
+  }
+}
+
+// The browser URL-encodes the file name so any character survives inside a header.
+function readFileName(request) {
+  try {
+    return decodeURIComponent(request.headers.get("x-file-name") ?? "");
+  } catch {
+    return "";
+  }
+}

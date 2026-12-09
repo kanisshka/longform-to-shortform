@@ -1,0 +1,27 @@
+/* Centred column that holds the whole dashboard */
+.page {
+  width: 100%;
+  max-width: 768px;
+  margin: 0 auto;
+  padding: 56px 16px 48px;
+}
+
+/* Keeps the heading and the video input together as one block,
+   with more space before the feature cards */
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  margin-bottom: 48px;
+}
+
+@media (min-width: 640px) {
+  .page {
+    padding: 88px 24px 80px;
+  }
+
+  .hero {
+    gap: 36px;
+    margin-bottom: 64px;
+  }
+}

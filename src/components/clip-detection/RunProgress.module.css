@@ -1,0 +1,173 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.heading {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.description {
+  margin-top: 4px;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+/* ---------- The steps ---------- */
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Marker in the first column, name in the second. A hint goes under the name. */
+.step {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 2px;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.hint {
+  grid-column: 2;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+/* An empty circle. It fills in or spins, depending on the step's state. */
+.marker {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  color: var(--color-text-inverse);
+}
+
+.step[data-state="done"] {
+  color: var(--color-text);
+}
+
+.step[data-state="done"] .marker {
+  background: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.step[data-state="current"] {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.step[data-state="current"] .marker {
+  border-color: var(--color-accent-border);
+  border-top-color: var(--color-accent);
+  animation: spin 0.9s linear infinite;
+}
+
+.step[data-state="failed"] {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.step[data-state="failed"] .marker {
+  background: var(--color-error);
+  border-color: var(--color-error);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* For people who asked their device for less motion: a still circle instead of a spinning one */
+@media (prefers-reduced-motion: reduce) {
+  .step[data-state="current"] .marker {
+    animation: none;
+    border-color: var(--color-accent);
+  }
+}
+
+/* ---------- Progress of the current step ---------- */
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.bar {
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-muted);
+  overflow: hidden;
+}
+
+/* Each browser draws the bar with its own parts, so the colours are set twice */
+.bar::-webkit-progress-bar {
+  background: var(--color-surface-muted);
+}
+
+.bar::-webkit-progress-value {
+  background: var(--color-accent);
+  border-radius: var(--radius-full);
+  transition: width 300ms ease;
+}
+
+.bar::-moz-progress-bar {
+  background: var(--color-accent);
+  border-radius: var(--radius-full);
+}
+
+/* ---------- Failure and button ---------- */
+
+.error {
+  padding: 12px 14px;
+  background: var(--color-error-soft);
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-error);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.startButton {
+  align-self: flex-start;
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-button);
+  color: var(--color-text-inverse);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.startButton:hover {
+  background: var(--color-button-hover);
+}

@@ -1,0 +1,97 @@
+/* The "Why this score?" part of a clip card. */
+.details {
+  margin-top: 4px;
+}
+
+.summary {
+  display: inline-block;
+  color: var(--color-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-md);
+}
+
+.heading {
+  margin-bottom: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.share {
+  margin-left: 6px;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.list,
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Name (with its fact under it), the bar, the number */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px 52px;
+  align-items: center;
+  column-gap: 10px;
+  font-size: 0.875rem;
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+}
+
+.detail {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.track {
+  height: 8px;
+  background: var(--color-border);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+}
+
+.value {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.notes {
+  gap: 6px;
+  padding-left: 18px;
+  list-style: disc;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 480px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) 60px 48px;
+  }
+}
