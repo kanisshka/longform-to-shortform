@@ -1,9 +1,11 @@
+import { analyzeClips } from "../viral-score/computeViralScores.js";
 import { askOllama, checkScore, SCORE_SCHEMA } from "./askOllama.js";
+import { judgeMostPromisingFirst } from "./judgeOpenings.js";
 import { readJobJson, writeJobJson } from "./jobStorage.js";
-import { spreadEvenly } from "./spreadEvenly.js";
+import { openingLine } from "./openingLine.js";
 
-// Judging an opening takes about 2 seconds. A long video has too many openings to judge
-// them all in a reasonable time, so then we judge an even spread of this many.
+// Judging an opening takes the AI 1 to 2 seconds, so there is a limit on how many we ask about,
+// however long the video is. The most promising openings come first (see judgeOpenings.js).
 const MAX_OPENINGS = 150;
 
 const SYSTEM_PROMPT = "You judge opening lines of short vertical videos (TikTok, Reels, Shorts).";
@@ -34,40 +36,61 @@ const ANSWER_SCHEMA = {
 };
 
 /*
-  Step 6, quick round: judge how strongly each possible opening line grabs attention.
+  Step 6, quick round: judge how strongly a clip's opening line grabs attention.
 
-  1. Every start in candidates.json has an opening line (its first thought). The AI
-     judges each opening on its own and gives it a score from 1 to 10.
-  2. The scores are saved as openings.json in the job folder. The full round
-     (rateClips.js) then spends its time only on the clips with the best openings.
+  1. Every start in candidates.json has an opening line: the first sentence of its first thought (see
+     openingLine.js). The AI judges an opening on its own and gives it a score from 1 to 10.
+  2. It does not judge all of them. A clip's score is half this hook score and half what is
+     measured in the clip, and the measured half is known up front. The openings are taken
+     most promising first, and we stop when no opening left could get a clip into the top 5
+     (see judgeOpenings.js). That gives the same top 5 as judging everything, with fewer questions
+     to the AI.
+  3. The judged openings are saved as openings.json in the job folder. The full round
+     (rateClips.js) then scores the clips of those openings.
 
   onProgress({ done, total }) is called after each opening, so a screen can show progress.
   We wait for it to finish before judging the next opening, so progress updates stay in order.
 */
 export async function rateOpenings(jobId, { onProgress } = {}) {
   const { candidates } = await readJobJson(jobId, "candidates.json");
-  const openingsToJudge = spreadEvenly(listOpenings(candidates), MAX_OPENINGS);
+  const starts = await listStarts(jobId, candidates);
 
-  const openings = [];
-  for (const { start, opening } of openingsToJudge) {
-    const answer = await askOllama({
-      system: SYSTEM_PROMPT,
-      user: `${INSTRUCTIONS}\n\nOpening line: "${opening}"\nAnswer with JSON: {"score": a whole number from 1 to 10}`,
-      schema: ANSWER_SCHEMA,
-      maxTokens: 30,
-    });
-    openings.push({ start, opening, score: checkScore(answer.score) });
-    await onProgress?.({ done: openings.length, total: openingsToJudge.length });
-  }
+  const openings = await judgeMostPromisingFirst(starts, {
+    judge: ({ opening }) => askAboutOpening(opening),
+    maxJudged: MAX_OPENINGS,
+    onProgress,
+  });
 
   const result = { openings };
   await writeJobJson(jobId, "openings.json", result);
   return result;
 }
 
-// Each start time once, in time order, with its opening line.
-// (A start has up to two clips, and both have the same opening.)
-export function listOpenings(candidates) {
-  const openingByStart = new Map(candidates.map(({ start, opening }) => [start, opening]));
-  return [...openingByStart].map(([start, opening]) => ({ start, opening }));
+// Asks the AI how well one opening line hooks. Returns a whole number from 1 to 10.
+export async function askAboutOpening(opening) {
+  const answer = await askOllama({
+    system: SYSTEM_PROMPT,
+    user: `${INSTRUCTIONS}\n\nOpening line: "${opening}"\nAnswer with JSON: {"score": a whole number from 1 to 10}`,
+    schema: ANSWER_SCHEMA,
+    maxTokens: 30,
+  });
+  return checkScore(answer.score);
+}
+
+// Each start once, in time order, with its opening line and its clips. The opening line is what the AI
+// will read, so openings.json shows exactly what each score was given for. A start has up to two clips
+// (both have the same opening). Each clip comes with its five measured scores (see features/viral-score).
+export async function listStarts(jobId, candidates) {
+  // The hook is not known yet and does not matter here: only the measured signals are used.
+  const analyses = await analyzeClips(
+    jobId,
+    candidates.map(({ start, end }) => ({ start, end, hook: SCORE_SCHEMA.maximum })),
+  );
+
+  const startsByTime = new Map();
+  for (const [index, { start, end, opening }] of candidates.entries()) {
+    if (!startsByTime.has(start)) startsByTime.set(start, { start, opening: openingLine(opening), clips: [] });
+    startsByTime.get(start).clips.push({ start, end, signalScores: analyses[index].signals.map(({ score }) => score) });
+  }
+  return [...startsByTime.values()].sort((a, b) => a.start - b.start);
 }

@@ -1,6 +1,15 @@
 import { getViralColor } from "./clipDisplay";
 import styles from "./ScoreBreakdown.module.css";
 
+// The AI's answers a clip can have. Videos processed before 2026-12-10 have all four;
+// newer ones only have the hook, so a row is shown only for the answers that exist.
+const AI_ROWS = [
+  { key: "hook", label: "Opening hook" },
+  { key: "standalone", label: "Makes sense on its own" },
+  { key: "value", label: "Value to the viewer" },
+  { key: "ending", label: "Ending" },
+];
+
 /*
   What a clip's viral score is made of (see features/viral-score): half comes from the AI's judgement,
   half from five things measured in the clip. Closed by default so the cards stay short;
@@ -21,10 +30,9 @@ export default function ScoreBreakdown({ viral }) {
             AI judgement <span className={styles.share}>half of the score</span>
           </h4>
           <ul className={styles.list}>
-            <Row label="Opening hook" value={ai.hook * 10} shown={`${ai.hook}/10`} />
-            <Row label="Makes sense on its own" value={ai.standalone * 10} shown={`${ai.standalone}/10`} />
-            <Row label="Value to the viewer" value={ai.value * 10} shown={`${ai.value}/10`} />
-            <Row label="Ending" value={ai.ending * 10} shown={`${ai.ending}/10`} />
+            {AI_ROWS.filter(({ key }) => ai[key] !== undefined).map(({ key, label }) => (
+              <Row key={key} label={label} value={ai[key] * 10} shown={`${ai[key]}/10`} />
+            ))}
           </ul>
         </section>
 

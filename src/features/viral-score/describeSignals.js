@@ -38,17 +38,18 @@ export function analyzeClip({ clip, segments, samples }) {
     signal("curiosity", "Curiosity in the first sentence", curiosity.score, curiosity.cues.length ? `opening has ${curiosity.cues.join(", ")}` : "no question, number, \u201Cyou\u201D or tension word", "The opening has few hooks. A question, a number or a direct \u201Cyou\u201D keeps viewers watching."),
   ];
 
-  const score = combineViralScore({ aiScore: clip.score, signalScores: signals.map((item) => item.score) });
+  // The AI's part is how well its opening hooks. Videos processed before 2026-12-10 also have `score`,
+  // the average of four AI questions (hook, standalone, value, ending), and keep using that.
+  const aiScore = clip.score ?? clip.hook;
+  const score = combineViralScore({ aiScore, signalScores: signals.map((item) => item.score) });
+  const aiAnswers = Object.entries({ hook: clip.hook, standalone: clip.standalone, value: clip.value, ending: clip.ending });
   return {
     rank: clip.rank,
     score,
     label: getScoreLabel(score),
     ai: {
-      score: aiScoreTo100(clip.score),
-      hook: clip.hook,
-      standalone: clip.standalone,
-      value: clip.value,
-      ending: clip.ending,
+      score: aiScoreTo100(aiScore),
+      ...Object.fromEntries(aiAnswers.filter(([, answer]) => answer !== undefined)),
     },
     signals,
   };

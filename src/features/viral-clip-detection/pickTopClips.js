@@ -1,23 +1,39 @@
 import { readJobJson, writeJobJson } from "./jobStorage.js";
+import { writeClipTitle } from "./writeClipTitle.js";
 
-const MAX_CLIPS = 5;
+export const MAX_CLIPS = 5;
 
 /*
-  Step 7: choose the clips to show the user.
+  Step 7: choose the clips to show the user, and give each a title.
 
-  1. Put the rated clips in order, best score first.
+  1. Put the scored clips in order, best viral score first.
   2. Go down that list and keep a clip only if it doesn't overlap a clip we already kept.
      (A clip that overlaps a better one is mostly the same moment again.)
   3. Stop at 5 clips. A short video may only have room for fewer.
+  4. The AI writes a title and a one-line reason for each of those clips, and only for those.
 
   The result is saved as clips.json, the final answer of clip detection.
   It also holds the video's length, which the results page needs to draw the timeline.
+
+  onProgress({ done, total }) is called after each title. `writeTitle` is the AI's part,
+  and can be swapped for a made-up one in tests.
 */
-export async function pickTopClips(jobId) {
+export async function pickTopClips(jobId, { onProgress, writeTitle = writeClipTitle } = {}) {
   const { ratings } = await readJobJson(jobId, "ratings.json");
+  const { candidates } = await readJobJson(jobId, "candidates.json");
   const { durationSeconds } = await readJobJson(jobId, "audio.json");
 
-  const result = { durationSeconds, clips: chooseTopClips(ratings) };
+  const topClips = chooseTopClips(ratings);
+  const clips = [];
+  for (const clip of topClips) {
+    // A start has at most two clips and they end at different times, so start and end find exactly one.
+    const { text } = candidates.find(({ start, end }) => start === clip.start && end === clip.end);
+    const { title, reason } = await writeTitle(text);
+    clips.push({ ...clip, title, reason });
+    await onProgress?.({ done: clips.length, total: topClips.length });
+  }
+
+  const result = { durationSeconds, clips };
   await writeJobJson(jobId, "clips.json", result);
   return result;
 }
@@ -34,10 +50,10 @@ export function chooseTopClips(ratings, maxClips = MAX_CLIPS) {
   return chosen.map((clip, index) => ({ rank: index + 1, ...clip }));
 }
 
-// Best score first. Scores often tie, so then the clip with the better opening goes first
-// (the opening's score is the most reliable one), then the earlier clip, then the shorter one.
+// Best viral score first. Scores often tie, so then the clip with the better opening goes first
+// (the opening's score is what the AI is best at), then the earlier clip, then the shorter one.
 function compareClips(a, b) {
-  return b.score - a.score || b.hook - a.hook || a.start - b.start || a.end - b.end;
+  return b.viralScore - a.viralScore || b.hook - a.hook || a.start - b.start || a.end - b.end;
 }
 
 // Two clips overlap when each one starts before the other ends.

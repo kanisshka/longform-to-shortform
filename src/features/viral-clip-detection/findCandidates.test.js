@@ -57,6 +57,97 @@ test("every clip starts where a thought starts, ends where a thought ends, and i
   assert.ok(clipsPerStart.every((clips) => clips.length <= 2));
 });
 
+test("a clip never ends on a thought that stops in the middle of a sentence", () => {
+  // The second thought stops after "and" (the speaker paused), and the sentence goes on in the third.
+  const candidates = buildCandidates([
+    { start: 0, end: 12, text: "One." },
+    { start: 12, end: 25, text: "Two and" },
+    { start: 25, end: 40, text: "three." },
+    { start: 40, end: 55, text: "Four." },
+  ]);
+
+  // From 0 the clip that would end at 25 ("Two and") is skipped: the shortest finished one ends at 40.
+  // (A clip from 25 would start in the middle of the sentence "Two and three.", so there is none.)
+  assert.deepEqual(timesOf(candidates), [[0, 40], [0, 55], [12, 40], [12, 55]]);
+  for (const { text } of candidates) assert.match(text, /[.?!]$/);
+});
+
+test("a thought that trails off with ... does not end a clip", () => {
+  const candidates = buildCandidates([
+    { start: 0, end: 15, text: "I was thinking..." },
+    { start: 15, end: 30, text: "maybe we should go." },
+  ]);
+  assert.deepEqual(timesOf(candidates), [[0, 30]]);
+});
+
+test("a clip never starts right after a thought that stopped in the middle of a sentence", () => {
+  // The first thought stops after "and", and the sentence goes on in the second.
+  const candidates = buildCandidates([
+    { start: 0, end: 12, text: "One and" },
+    { start: 12, end: 25, text: "Two." },
+    { start: 25, end: 40, text: "Three." },
+    { start: 40, end: 55, text: "Four." },
+  ]);
+
+  // The start at 12 is the end of the sentence "One and Two." and a viewer would join it halfway.
+  assert.deepEqual(timesOf(candidates), [[0, 25], [0, 55], [25, 55]]);
+});
+
+test("the first thought of the video can start a clip", () => {
+  const candidates = buildCandidates([
+    { start: 0, end: 12, text: "Welcome." },
+    { start: 12, end: 25, text: "Two." },
+  ]);
+  assert.deepEqual(timesOf(candidates), [[0, 25]]);
+});
+
+test("a clip never opens on And, But, So, Because or Or, however it is written", () => {
+  const texts = [
+    "And that is why it matters.", // 0: not a start
+    "Some other thing matters.", // 1
+    "But there is more.", // 2: not a start
+    "Sorry about that.", // 3: starts with the letters "So", but "Sorry" is another word
+    "because it is true.", // 4: not a start (lower case)
+    "Android is a system.", // 5: starts with the letters "And", but it is another word
+    '"Or maybe not."', // 6: not a start, even after the quote mark
+    "SO we go on.", // 7: not a start (capitals)
+    "Finally done.", // 8
+  ];
+  const thoughts = texts.map((text, index) => ({ start: index * 10, end: index * 10 + 10, text }));
+
+  const candidates = buildCandidates(thoughts);
+
+  assert.deepEqual([...new Set(candidates.map(({ start }) => start))], [10, 30, 50]);
+});
+
+test("a thought that starts with the word before a comma, like 'So, ...', is also not a start", () => {
+  const candidates = buildCandidates([
+    { start: 0, end: 10, text: "Hello there." },
+    { start: 10, end: 20, text: "So, what happens next?" },
+    { start: 20, end: 30, text: "Nobody knows." },
+    { start: 30, end: 40, text: "We shall see." },
+  ]);
+  assert.deepEqual([...new Set(candidates.map(({ start }) => start))], [0, 20]);
+});
+
+test("if no thought can start a clip cleanly, any start is used, and the clips still end on a sentence", () => {
+  // Every thought opens on "And", so the clean-start rule would leave nothing.
+  const candidates = buildCandidates([
+    { start: 0, end: 10, text: "And one." },
+    { start: 10, end: 20, text: "And two." },
+    { start: 20, end: 30, text: "And three" }, // stops mid-sentence, so no clip may end here
+    { start: 30, end: 40, text: "And four." },
+  ]);
+  assert.deepEqual(timesOf(candidates), [[0, 20], [0, 40], [10, 40], [20, 40]]);
+});
+
+test("a transcript with no full stops at all still gives clips, ending on any thought", () => {
+  const candidates = buildCandidates(
+    Array.from({ length: 4 }, (_, index) => ({ start: index * 10, end: index * 10 + 10, text: `thought ${index}` })),
+  );
+  assert.deepEqual(timesOf(candidates), [[0, 20], [0, 40], [10, 30], [10, 40], [20, 40]]);
+});
+
 test("a single thought of 20 s or more can be a clip on its own", () => {
   const candidates = buildCandidates([{ start: 0, end: 25, text: "A long one." }]);
   assert.deepEqual(timesOf(candidates), [[0, 25]]);

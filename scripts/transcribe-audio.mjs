@@ -17,7 +17,7 @@ if (!jobId) {
 
 try {
   const { durationSeconds } = await readJobJson(jobId, "audio.json");
-  console.log(`Transcribing a ${formatTime(durationSeconds)} video. This takes about half as long as the video...\n`);
+  console.log(`Transcribing a ${formatTime(durationSeconds)} video. This takes about 1/20 of the video's length...\n`);
 
   const startedAt = Date.now();
   const { language, segments } = await transcribeAudio(jobId);

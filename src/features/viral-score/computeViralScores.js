@@ -6,6 +6,7 @@ import { analyzeClip } from "./describeSignals.js";
 
 const execFileAsync = promisify(execFile);
 const SAMPLE_RATE = 16000;
+const CLIPS_READ_AT_ONCE = 6;
 
 /*
   Viral Score Analysis: score every clip of a finished video and save the result as viral-score.json.
@@ -15,19 +16,35 @@ const SAMPLE_RATE = 16000;
 */
 export async function computeViralScores(jobId) {
   const { clips } = await readJobJson(jobId, "clips.json");
+  const result = { clips: await analyzeClips(jobId, clips) };
+  await writeJobJson(jobId, "viral-score.json", result);
+  return result;
+}
+
+/*
+  Analyzes any list of clips ({ start, end, hook }, plus rank when it has one) of one video and gives back
+  one analysis per clip, in the same order (see analyzeClip). Nothing is saved.
+
+  Clip detection uses this too, to choose its top clips by the same score the page shows later.
+  onProgress({ done, total }) is called after each clip.
+*/
+export async function analyzeClips(jobId, clips, { onProgress } = {}) {
   const { segments } = await readJobJson(jobId, "transcript.json");
   const { audioFileName } = await readJobJson(jobId, "audio.json");
   const audioPath = path.join(getJobFolder(jobId), audioFileName);
 
+  // Most of the time goes into starting FFmpeg once per clip, so a few clips' sound is read at the same time.
+  // The clips are still analyzed one by one and in order, so the results and the progress come in order too.
   const analyzed = [];
-  for (const clip of clips) {
-    const samples = await readClipSound(audioPath, clip.start, clip.end);
-    analyzed.push(analyzeClip({ clip, segments, samples }));
+  for (let from = 0; from < clips.length; from += CLIPS_READ_AT_ONCE) {
+    const batch = clips.slice(from, from + CLIPS_READ_AT_ONCE);
+    const sounds = await Promise.all(batch.map((clip) => readClipSound(audioPath, clip.start, clip.end)));
+    for (const [index, clip] of batch.entries()) {
+      analyzed.push(analyzeClip({ clip, segments, samples: sounds[index] }));
+      await onProgress?.({ done: analyzed.length, total: clips.length });
+    }
   }
-
-  const result = { clips: analyzed };
-  await writeJobJson(jobId, "viral-score.json", result);
-  return result;
+  return analyzed;
 }
 
 // Reads the part of the audio file that belongs to the clip, as 16-bit numbers.

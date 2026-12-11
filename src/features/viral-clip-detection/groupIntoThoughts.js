@@ -47,7 +47,8 @@ function isEndOfThought(thought, segment, nextSegment) {
 
 // "She has opinions." and 'She said, "Stop!"' end a sentence.
 // "So I was thinking..." doesn't: the speaker trails off mid-sentence.
-function endsSentence(text) {
+// Step 5 uses this too: a clip may only end where a sentence ends.
+export function endsSentence(text) {
   const withoutClosingQuotes = text.replace(/["'”’)\]]+$/, "");
   return /[.?!]$/.test(withoutClosingQuotes) && !withoutClosingQuotes.endsWith("...");
 }

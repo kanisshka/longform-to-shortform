@@ -16,9 +16,9 @@ try {
   const startedAt = Date.now();
   const { clips } = await computeViralScores(jobId);
   for (const clip of clips) {
-    console.log(
-      `\nClip ${clip.rank}: ${clip.score}/100 (${clip.label})   AI part ${clip.ai.score}  [hook ${clip.ai.hook}, standalone ${clip.ai.standalone}, value ${clip.ai.value}, ending ${clip.ai.ending}]`,
-    );
+    const { score: aiPart, ...aiAnswers } = clip.ai; // older videos also have standalone, value and ending
+    const answers = Object.entries(aiAnswers).map(([name, answer]) => `${name} ${answer}`).join(", ");
+    console.log(`\nClip ${clip.rank}: ${clip.score}/100 (${clip.label})   AI part ${aiPart}  [${answers}]`);
     for (const item of clip.signals) {
       console.log(
         `   ${String(item.score).padStart(3)}  ${item.label.padEnd(32)} ${item.detail}${item.note ? `\n        -> ${item.note}` : ""}`,

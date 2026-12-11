@@ -7,7 +7,7 @@
 */
 export const STAGES = [
   { key: "extracting", label: "Extracting audio" },
-  { key: "transcribing", label: "Transcribing", hint: "This is the slowest step." },
+  { key: "transcribing", label: "Transcribing" },
   { key: "finding", label: "Finding moments" },
   { key: "rating", label: "Rating" },
   { key: "analyzing", label: "Scoring engagement" },

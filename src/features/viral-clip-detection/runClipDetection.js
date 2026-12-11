@@ -23,8 +23,8 @@ const STEPS = [
   { stage: "finding", output: "thoughts.json", run: groupIntoThoughts },
   { stage: "finding", output: "candidates.json", run: findCandidates },
   { stage: "rating", output: "openings.json", run: rateOpenings, progressLabel: "Scoring the openings" },
-  { stage: "rating", output: "ratings.json", run: rateClips, progressLabel: "Rating the best clips" },
-  { stage: "rating", output: "clips.json", run: pickTopClips },
+  { stage: "rating", output: "ratings.json", run: rateClips, progressLabel: "Measuring the best clips" },
+  { stage: "rating", output: "clips.json", run: pickTopClips, progressLabel: "Writing titles for the top clips" },
   // Viral Score Analysis (its own feature, see features/viral-score): needs no AI, so it takes a second.
   { stage: "analyzing", output: "viral-score.json", run: computeViralScores },
 ];

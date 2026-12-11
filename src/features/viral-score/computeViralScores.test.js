@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { test } from "node:test";
-import { getJobFolder, readJobJson, writeJobJson } from "../viral-clip-detection/jobStorage.js";
+import { getJobFolder, readJobJson, readJobJsonIfExists, writeJobJson } from "../viral-clip-detection/jobStorage.js";
 import { withTempJob } from "../viral-clip-detection/withTempJob.js";
-import { addViralScores, computeViralScores } from "./computeViralScores.js";
+import { addViralScores, analyzeClips, computeViralScores } from "./computeViralScores.js";
 
 // A 20-second audio file: silent for the first 4 seconds, then a tone. And the files clip detection would have saved.
 async function prepareJob(jobId) {
@@ -61,6 +61,50 @@ test("a question in the first sentence is noticed", async () => {
     const curiosity = (clip) => clip.signals.find((signal) => signal.key === "curiosity");
     assert.match(curiosity(clips[0]).detail, /a question/);
     assert.ok(curiosity(clips[0]).score > curiosity(clips[1]).score);
+  });
+});
+
+test("clips from the newer clip detection only have a hook, and that is the AI's whole part", async () => {
+  await withTempJob(async (jobId) => {
+    await prepareJob(jobId);
+    // No standalone, value, ending or combined score: since 2026-12-10 the AI only judges the opening.
+    await writeJobJson(jobId, "clips.json", {
+      durationSeconds: 20,
+      clips: [
+        { rank: 1, start: 0, end: 10, hook: 9, viralScore: 80, title: "Quiet start" },
+        { rank: 2, start: 10, end: 20, hook: 5, viralScore: 70, title: "Steady tone" },
+      ],
+    });
+    const { clips } = await computeViralScores(jobId);
+    const stored = await readJobJson(jobId, "viral-score.json");
+
+    assert.deepEqual(clips[0].ai, { score: 89, hook: 9 }); // (9 - 1) / 9 of the way up the scale
+    assert.deepEqual(clips[1].ai, { score: 44, hook: 5 });
+    assert.deepEqual(stored, { clips });
+    for (const clip of clips) assert.ok(Number.isInteger(clip.score) && clip.score >= 0 && clip.score <= 100);
+  });
+});
+
+test("analyzeClips analyzes any list of clips in order, without saving anything", async () => {
+  await withTempJob(async (jobId) => {
+    await prepareJob(jobId);
+    const progress = [];
+    const analyzed = await analyzeClips(
+      jobId,
+      [
+        { start: 10, end: 20, hook: 7 },
+        { start: 0, end: 10, hook: 9 },
+      ],
+      { onProgress: (state) => progress.push(state) },
+    );
+
+    assert.equal(analyzed.length, 2);
+    assert.equal(analyzed[1].signals.find((signal) => signal.key === "deadAir").score, 0); // the silent start is the 0-10 clip
+    assert.deepEqual(progress, [
+      { done: 1, total: 2 },
+      { done: 2, total: 2 },
+    ]);
+    assert.equal(await readJobJsonIfExists(jobId, "viral-score.json"), null);
   });
 });
 

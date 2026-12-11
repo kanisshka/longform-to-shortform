@@ -1,7 +1,8 @@
 /*
-  Runs Step 7 (choosing the top clips) on one uploaded video, so the step can be tested on its own.
-  Step 6 (node scripts/rate-openings.mjs <jobId>, then node scripts/rate-clips.mjs <jobId>)
-  must have run on the job first.
+  Runs Step 7 (choosing the top clips and writing their titles) on one uploaded video, so the step
+  can be tested on its own. Step 6 (node scripts/rate-openings.mjs <jobId>, then
+  node scripts/rate-clips.mjs <jobId>) must have run on the job first, and Ollama must be
+  running, because the AI writes the titles.
 
   Usage:  node scripts/pick-top-clips.mjs <jobId>
   Prints the chosen clips, best first. They are saved in clips.json, in the job's folder.
@@ -18,11 +19,16 @@ if (!jobId) {
 
 try {
   const { ratings } = await readJobJson(jobId, "ratings.json");
-  const { clips } = await pickTopClips(jobId);
+  const startedAt = Date.now();
+  const { clips } = await pickTopClips(jobId, {
+    onProgress: ({ done, total }) => process.stdout.write(`\rWriting titles: ${done} of ${total}`),
+  });
 
+  console.log("\n");
   printClips(clips);
-  console.log(`\nRated clips:  ${ratings.length}`);
+  console.log(`\nScored clips: ${ratings.length}`);
   console.log(`Top clips:    ${clips.length} (a clip that overlaps a better one is left out)`);
+  console.log(`Took:         ${((Date.now() - startedAt) / 1000).toFixed(1)} s`);
 } catch (error) {
   console.error(`Step 7 failed: ${error.message}`);
   process.exit(1);
