@@ -61,6 +61,6 @@ export async function judgeMostPromisingFirst(starts, { judge, maxJudged, onProg
 }
 
 // The best viral score any of these clips could get with the given hook.
-function bestScoreOf(clips, hook) {
+export function bestScoreOf(clips, hook) {
   return Math.max(...clips.map(({ signalScores }) => combineViralScore({ aiScore: hook, signalScores })));
 }

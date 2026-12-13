@@ -2,11 +2,15 @@ import { analyzeClips } from "../viral-score/computeViralScores.js";
 import { askOllama, checkScore, SCORE_SCHEMA } from "./askOllama.js";
 import { judgeMostPromisingFirst } from "./judgeOpenings.js";
 import { readJobJson, writeJobJson } from "./jobStorage.js";
+import { narrowStarts } from "./narrowStarts.js";
 import { openingLine } from "./openingLine.js";
 
-// Judging an opening takes the AI 1 to 2 seconds, so there is a limit on how many we ask about,
+// Judging an opening takes the AI 1 to 3 seconds, so there is a limit on how many we ask about,
 // however long the video is. The most promising openings come first (see judgeOpenings.js).
-const MAX_OPENINGS = 150;
+// It was 150 until 2026-12-13: a 15 minute video with 855 starts took about 8 minutes. With the
+// starts narrowed first (narrowStarts.js) 50 is enough: 15 minutes leave room for about 15
+// separate clips and we only need 5.
+const MAX_OPENINGS = 50;
 
 const SYSTEM_PROMPT = "You judge opening lines of short vertical videos (TikTok, Reels, Shorts).";
 
@@ -40,7 +44,8 @@ const ANSWER_SCHEMA = {
 
   1. Every start in candidates.json has an opening line: the first sentence of its first thought (see
      openingLine.js). The AI judges an opening on its own and gives it a score from 1 to 10.
-  2. It does not judge all of them. A clip's score is half this hook score and half what is
+  2. Junk openings are dropped and only one start per 30 seconds is kept (see narrowStarts.js).
+     It does not judge all of those either. A clip's score is half this hook score and half what is
      measured in the clip, and the measured half is known up front. The openings are taken
      most promising first, and we stop when no opening left could get a clip into the top 5
      (see judgeOpenings.js). That gives the same top 5 as judging everything, with fewer questions
@@ -53,7 +58,7 @@ const ANSWER_SCHEMA = {
 */
 export async function rateOpenings(jobId, { onProgress } = {}) {
   const { candidates } = await readJobJson(jobId, "candidates.json");
-  const starts = await listStarts(jobId, candidates);
+  const starts = narrowStarts(await listStarts(jobId, candidates));
 
   const openings = await judgeMostPromisingFirst(starts, {
     judge: ({ opening }) => askAboutOpening(opening),

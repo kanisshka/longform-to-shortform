@@ -9,10 +9,11 @@ import { getJobFolder, jobFileExists, readJobJson, writeJobJson } from "./jobSto
 import { listStarts, rateOpenings } from "./rateOpenings.js";
 import { withTempJob } from "./withTempJob.js";
 
-const STARTS = [0, 10, 20, 30, 40];
+// Three starts, each in its own 30-second window (narrowStarts.js keeps one start per window).
+const STARTS = [0, 30, 60];
 
-// A 90-second video with one steady tone, and a transcript with one line per 10 seconds. Five starts
-// 10 seconds apart, the first one with two clips (25 s and 35 s), and the others with one (25 s).
+// A 90-second video with one steady tone, and a transcript with one line per 10 seconds. Three starts
+// 30 seconds apart, the first one with two clips (25 s and 35 s), and the others with one (25 s).
 async function prepareJob(jobId) {
   execFileSync("ffmpeg", [
     "-v", "error",
@@ -28,8 +29,8 @@ async function prepareJob(jobId) {
       text: "Keep going every day and you will win in the end.",
     })),
   });
-  const candidates = STARTS.map((start) => ({ start, end: start + 25, opening: `Opening at ${start}.`, text: `Text at ${start}.` }));
-  candidates.splice(1, 0, { start: 0, end: 35, opening: "Opening at 0.", text: "Longer text at 0." });
+  const candidates = STARTS.map((start) => ({ start, end: start + 25, opening: `Here is the opening at ${start}.`, text: `Text at ${start}.` }));
+  candidates.splice(1, 0, { start: 0, end: 35, opening: "Here is the opening at 0.", text: "Longer text at 0." });
   await writeJobJson(jobId, "candidates.json", { candidates });
 }
 
@@ -62,7 +63,7 @@ test("lists each start once, in time order, with its opening and its clips' meas
     const starts = await listStarts(jobId, candidates);
 
     assert.deepEqual(starts.map(({ start }) => start), STARTS);
-    assert.equal(starts[0].opening, "Opening at 0.");
+    assert.equal(starts[0].opening, "Here is the opening at 0.");
     assert.deepEqual(starts[0].clips.map(({ start, end }) => [start, end]), [[0, 25], [0, 35]]); // both clips of the start
     assert.equal(starts[1].clips.length, 1);
     for (const { clips } of starts) {
@@ -78,18 +79,18 @@ test("asks the AI about the openings, and saves what it said in time order", asy
   await withTempJob(async (jobId) => {
     await prepareJob(jobId);
     const progress = [];
-    const hooks = { "Opening at 0.": 9, "Opening at 10.": 4, "Opening at 20.": 8, "Opening at 30.": 2, "Opening at 40.": 10 };
+    const hooks = { "Here is the opening at 0.": 9, "Here is the opening at 30.": 4, "Here is the opening at 60.": 8 };
 
     const questions = await withFakeOllama(hooks, async () => {
       await rateOpenings(jobId, { onProgress: (state) => progress.push(state) });
     });
 
     // The clips overlap each other, so the top 5 never fills up and every opening is worth asking about.
-    assert.equal(questions.length, 5);
+    assert.equal(questions.length, 3);
     assert.deepEqual(await readJobJson(jobId, "openings.json"), {
-      openings: STARTS.map((start) => ({ start, opening: `Opening at ${start}.`, score: hooks[`Opening at ${start}.`] })),
+      openings: STARTS.map((start) => ({ start, opening: `Here is the opening at ${start}.`, score: hooks[`Here is the opening at ${start}.`] })),
     });
-    assert.deepEqual(progress.map(({ done }) => done), [1, 2, 3, 4, 5]);
+    assert.deepEqual(progress.map(({ done }) => done), [1, 2, 3]);
   });
 });
 
@@ -100,10 +101,10 @@ test("the AI is given only the first sentence of an opening, and openings.json s
     await writeJobJson(jobId, "candidates.json", {
       candidates: candidates.map((candidate) => ({
         ...candidate,
-        opening: `Question at ${candidate.start}? It goes on for a while. And then some more.`,
+        opening: `Here is question at ${candidate.start}? It goes on for a while. And then some more.`,
       })),
     });
-    const firstSentences = STARTS.map((start) => `Question at ${start}?`);
+    const firstSentences = STARTS.map((start) => `Here is question at ${start}?`);
     const hooks = Object.fromEntries(firstSentences.map((sentence) => [sentence, 7]));
 
     // A question about anything longer than the first sentence gets no score from the fake, and fails the run.
