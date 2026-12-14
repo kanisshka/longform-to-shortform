@@ -1,5 +1,5 @@
+import { BEST_SCORE } from "./askGroq.js";
 import { bestScoreOf } from "./judgeOpenings.js";
-import { SCORE_SCHEMA } from "./askOllama.js";
 
 // Starts are grouped into windows this long (in seconds). Only one start per window is kept.
 export const WINDOW_SECONDS = 30;
@@ -34,7 +34,7 @@ export function narrowStarts(starts) {
   const bestInWindow = new Map();
   for (const item of candidates) {
     const window = Math.floor(item.start / WINDOW_SECONDS);
-    const ceiling = bestScoreOf(item.clips, SCORE_SCHEMA.maximum);
+    const ceiling = bestScoreOf(item.clips, BEST_SCORE);
     const best = bestInWindow.get(window);
     if (!best || ceiling > best.ceiling || (ceiling === best.ceiling && item.start < best.item.start)) {
       bestInWindow.set(window, { item, ceiling });

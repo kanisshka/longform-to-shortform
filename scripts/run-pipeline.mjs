@@ -5,8 +5,9 @@
   Usage:  node scripts/run-pipeline.mjs <jobId>
   A step whose result file already exists is skipped, so running it again after a
   failure carries on where it stopped. The progress and the result are saved in status.json
-  and clips.json, in the job's folder.
+  and clips.json, in the job's folder. GROQ_API_KEY must be set in the file .env.local.
 */
+import "./loadEnv.mjs";
 import { readStatus } from "../src/features/viral-clip-detection/jobStatus.js";
 import { readJobJson } from "../src/features/viral-clip-detection/jobStorage.js";
 import { beginClipDetection, runClipDetection } from "../src/features/viral-clip-detection/runClipDetection.js";
@@ -48,9 +49,9 @@ const status = await readStatus(jobId);
 if (status.state === "failed") {
   const stageLabel = STAGES.find(({ key }) => key === status.stage).label;
   console.error(`\n\n${stageLabel} failed: ${status.error}`);
-  process.exit(1);
+  process.exitCode = 1; // not process.exit(1): on Windows that can end with an "Assertion failed" crash after a Groq call
+} else {
+  const { clips } = await readJobJson(jobId, "clips.json");
+  console.log(`\n\nDone in ${formatTime((Date.now() - startedAt) / 1000)}. The top clips:\n`);
+  printClips(clips);
 }
-
-const { clips } = await readJobJson(jobId, "clips.json");
-console.log(`\n\nDone in ${formatTime((Date.now() - startedAt) / 1000)}. The top clips:\n`);
-printClips(clips);

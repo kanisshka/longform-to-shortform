@@ -21,10 +21,15 @@ export async function rateClips(jobId, { onProgress } = {}) {
   const { candidates } = await readJobJson(jobId, "candidates.json");
   const { openings } = await readJobJson(jobId, "openings.json");
 
-  const hookByStart = new Map(openings.map(({ start, score }) => [start, score]));
+  const openingByStart = new Map(openings.map((opening) => [opening.start, opening]));
   const clipsToRate = candidates
-    .filter(({ start }) => hookByStart.has(start))
-    .map(({ start, end }) => ({ start, end, hook: hookByStart.get(start) }));
+    .filter(({ start }) => openingByStart.has(start))
+    .map(({ start, end }) => {
+      const { score, by } = openingByStart.get(start);
+      // `hookBy` is only there when simple rules gave the score because the AI was not available (see withoutAI.js).
+      // It travels with the clip, so the page can say so.
+      return { start, end, hook: score, ...(by ? { hookBy: by } : {}) };
+    });
 
   const analyzed = await analyzeClips(jobId, clipsToRate, { onProgress });
   const ratings = clipsToRate.map((clip, index) => ({ ...clip, viralScore: analyzed[index].score }));

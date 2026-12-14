@@ -1,7 +1,7 @@
 /*
   Runs the full round of Step 6 (scoring the clips) on one uploaded video, so it can be tested on its own.
   The quick round (node scripts/rate-openings.mjs <jobId>) must have run on the job first.
-  No AI is used here, so Ollama does not need to be running.
+  No AI is used here, so no Groq key is needed.
 
   Usage:  node scripts/rate-clips.mjs <jobId>
   Takes a few seconds. Prints every scored clip, best first.

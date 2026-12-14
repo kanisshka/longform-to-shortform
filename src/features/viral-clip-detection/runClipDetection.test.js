@@ -1,5 +1,5 @@
 // Automatic tests for running all the steps. Run them with:  node --test
-// They use made-up steps, so no video, Whisper or Ollama is needed.
+// They use made-up steps, so no video, transcription or AI is needed.
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { readStatus, writeStatus } from "./jobStatus.js";
@@ -76,7 +76,7 @@ test("after a failure, trying again continues with the step that failed", async 
     let shouldFail = true;
     const flaky = fakeStep(calls, "two", "rating", {
       beforeSaving() {
-        if (shouldFail) throw new Error("Could not reach Ollama. Check that the Ollama app is running.");
+        if (shouldFail) throw new Error("Could not reach Groq. Check the internet connection and try again.");
       },
     });
     const steps = [fakeStep(calls, "one", "extracting"), flaky];
@@ -86,7 +86,7 @@ test("after a failure, trying again continues with the step that failed", async 
     consoleError.mock.restore();
     assert.equal((await readStatus(jobId)).state, "failed");
 
-    shouldFail = false; // the user started Ollama
+    shouldFail = false; // the connection to Groq is back
     await runClipDetection(jobId, steps);
 
     assert.deepEqual(calls, ["one", "two", "two"]); // step one was not repeated

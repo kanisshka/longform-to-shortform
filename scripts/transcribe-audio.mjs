@@ -4,7 +4,11 @@
 
   Usage:  node scripts/transcribe-audio.mjs <jobId>
   Prints every piece of speech with its times, to compare with the video.
+
+  The speech is turned into text by Groq (a hosted service, free plan), so GROQ_API_KEY must be filled in
+  in the file .env.local in the project folder.
 */
+import "./loadEnv.mjs";
 import { readJobJson } from "../src/features/viral-clip-detection/jobStorage.js";
 import { transcribeAudio } from "../src/features/viral-clip-detection/transcribeAudio.js";
 import { formatTime } from "./formatTime.mjs";
@@ -17,7 +21,7 @@ if (!jobId) {
 
 try {
   const { durationSeconds } = await readJobJson(jobId, "audio.json");
-  console.log(`Transcribing a ${formatTime(durationSeconds)} video. This takes about 1/20 of the video's length...\n`);
+  console.log(`Transcribing a ${formatTime(durationSeconds)} video with Groq...\n`);
 
   const startedAt = Date.now();
   const { language, segments } = await transcribeAudio(jobId);
@@ -32,5 +36,7 @@ try {
 } catch (error) {
   console.error(`Step 3 failed: ${error.message}`);
   if (error.cause) console.error(`Details: ${error.cause.message}`);
-  process.exit(1);
+  // Not process.exit(1): on Windows, leaving while the connection to Groq is still closing makes Node print
+  // "Assertion failed ... async.c" and end with a crash code. Setting the exit code lets it finish by itself.
+  process.exitCode = 1;
 }

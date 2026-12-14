@@ -4,7 +4,7 @@ import { readJobJsonIfExists, writeJobJson } from "./jobStorage.js";
   status.json tells what a video is doing right now. The results page reads it to show progress.
 
     { state: "running", stage: "rating", detail: { label: "Rating the best clips", done: 3, total: 16 } }
-    { state: "failed",  stage: "rating", error: "Could not reach Ollama. Check that the Ollama app is running." }
+    { state: "failed",  stage: "rating", error: "Could not reach Groq. Check the internet connection and try again." }
     { state: "done" }
 
   A video that was never started has no status.json, so its state is "idle".

@@ -34,7 +34,7 @@ export async function beginHookOverlay(jobId, rank, choice) {
   Step 4, part 2: run the steps for one clip: cut it, write the hooks, draw the hook.
 
   Like clip detection, a step whose file already exists is skipped, so "Try again" after a failure
-  (for example Ollama was off) starts where it stopped, and the clip is not cut a second time.
+  (for example the connection to Groq was down) starts where it stopped, and the clip is not cut a second time.
 */
 export async function runHookOverlay(jobId, rank, steps = STEPS) {
   let stage = steps[0].stage;

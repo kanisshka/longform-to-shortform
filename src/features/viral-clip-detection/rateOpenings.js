@@ -1,24 +1,30 @@
 import { analyzeClips } from "../viral-score/computeViralScores.js";
-import { askOllama, checkScore, SCORE_SCHEMA } from "./askOllama.js";
+import { askGroq, BEST_SCORE, checkScore, UnusableAnswerError } from "./askGroq.js";
+import { isGroqUnavailable } from "./groqRequest.js";
 import { judgeMostPromisingFirst } from "./judgeOpenings.js";
 import { readJobJson, writeJobJson } from "./jobStorage.js";
 import { narrowStarts } from "./narrowStarts.js";
 import { openingLine } from "./openingLine.js";
+import { scoreOpeningsWithRules } from "./withoutAI.js";
 
-// Judging an opening takes the AI 1 to 3 seconds, so there is a limit on how many we ask about,
-// however long the video is. The most promising openings come first (see judgeOpenings.js).
-// It was 150 until 2026-12-13: a 15 minute video with 855 starts took about 8 minutes. With the
-// starts narrowed first (narrowStarts.js) 50 is enough: 15 minutes leave room for about 15
-// separate clips and we only need 5.
+// The most openings we ask about, however long the video is. The most promising openings come first
+// (see judgeOpenings.js). It was 150 until 2026-12-13, when the local AI needed 1 to 3 seconds per opening and
+// a 15 minute video with 855 starts took about 8 minutes. With the starts narrowed first (narrowStarts.js) 50
+// is enough: 15 minutes leave room for about 15 separate clips and we only need 5. It is kept now that the AI is
+// fast, because every opening also costs a clip to be measured (rateClips.js) and some of Groq's free limit.
 const MAX_OPENINGS = 50;
+
+// Openings are scored 10 to a question. Every question repeats the same instructions (about 300 tokens), and
+// Groq's free plan counts tokens. Measured on 2026-12-14: one question with 10 openings used 643 tokens, while
+// one question per opening would repeat the instructions 10 times (about 340 tokens each, 3,400 in all).
+const OPENINGS_PER_QUESTION = 10;
 
 const SYSTEM_PROMPT = "You judge opening lines of short vertical videos (TikTok, Reels, Shorts).";
 
-// Example lines make the small AI score far more sensibly (tested: it ranked clearly strong
-// openings above clearly weak ones 91% of the time, against 40-64% without examples).
-// The instructions come first and the opening line comes last. That way the AI only has to
-// read the opening itself again for each question, which makes this much faster.
-const INSTRUCTIONS = `You rate the opening line of a short vertical video. The viewer knows nothing about the rest of the video.
+// Example lines make the AI score far more sensibly (with the small local AI this app used before, they raised
+// how often it ranked clearly strong openings above clearly weak ones from 40-64% to 91%).
+// The instructions come first and the opening lines come last.
+const INSTRUCTIONS = `You rate opening lines of short vertical videos. Each line is the first sentence of a different video. The viewer knows nothing about the rest of the video. Rate each line on its own, not against the other lines.
 
 Rate from 1 to 10:
 9-10: a bold claim, a surprising fact, a strong question, or the start of a story. It makes you want to hear the rest.
@@ -33,12 +39,6 @@ Examples:
 "Most people quit in week two, and here is why." -> 9
 "I lost twenty pounds without going to the gym, and it started with one boring rule." -> 10`;
 
-const ANSWER_SCHEMA = {
-  type: "object",
-  properties: { score: SCORE_SCHEMA },
-  required: ["score"],
-};
-
 /*
   Step 6, quick round: judge how strongly a clip's opening line grabs attention.
 
@@ -47,39 +47,82 @@ const ANSWER_SCHEMA = {
   2. Junk openings are dropped and only one start per 30 seconds is kept (see narrowStarts.js).
      It does not judge all of those either. A clip's score is half this hook score and half what is
      measured in the clip, and the measured half is known up front. The openings are taken
-     most promising first, and we stop when no opening left could get a clip into the top 5
+     most promising first, 10 at a time, and we stop when no opening left could get a clip into the top 5
      (see judgeOpenings.js). That gives the same top 5 as judging everything, with fewer questions
      to the AI.
   3. The judged openings are saved as openings.json in the job folder. The full round
      (rateClips.js) then scores the clips of those openings.
 
-  onProgress({ done, total }) is called after each opening, so a screen can show progress.
-  We wait for it to finish before judging the next opening, so progress updates stay in order.
+  When the AI cannot be used for now (Groq's free limit is used up, or there is no connection) at any point of
+  this, the whole round is done again with simple rules instead (see withoutAI.js), so that all the openings are
+  scored the same way, and every opening in openings.json says so with `by: "rules"`.
+
+  onProgress({ done, total }) is called after each question, so a screen can show progress.
+  We wait for it to finish before judging the next openings, so progress updates stay in order.
 */
 export async function rateOpenings(jobId, { onProgress } = {}) {
   const { candidates } = await readJobJson(jobId, "candidates.json");
   const starts = narrowStarts(await listStarts(jobId, candidates));
 
-  const openings = await judgeMostPromisingFirst(starts, {
-    judge: ({ opening }) => askAboutOpening(opening),
-    maxJudged: MAX_OPENINGS,
-    onProgress,
-  });
+  // `scoreLines` takes a list of opening lines and gives back their scores, in the same order.
+  const judgeWith = (scoreLines) =>
+    judgeMostPromisingFirst(starts, {
+      judge: (batch) => scoreLines(batch.map(({ opening }) => opening)),
+      maxJudged: MAX_OPENINGS,
+      batchSize: OPENINGS_PER_QUESTION,
+      onProgress,
+    });
+
+  let openings;
+  try {
+    openings = await judgeWith(askAboutOpenings);
+  } catch (error) {
+    if (!isGroqUnavailable(error)) throw error;
+    console.warn(`The AI could not be used, so the openings are scored by simple rules instead: ${error.message}`);
+    openings = (await judgeWith(scoreOpeningsWithRules)).map((opening) => ({ ...opening, by: "rules" }));
+  }
 
   const result = { openings };
   await writeJobJson(jobId, "openings.json", result);
   return result;
 }
 
-// Asks the AI how well one opening line hooks. Returns a whole number from 1 to 10.
-export async function askAboutOpening(opening) {
-  const answer = await askOllama({
+/*
+  Asks the AI how well each of these opening lines hooks, all in one question.
+  Gives back a list of whole numbers from 1 to 10, one per line, in the same order.
+
+  If the answer to the whole list cannot be used even after asking again (see askGroq.js), the lines are asked
+  about one at a time, which is slower but simpler for the AI. If that fails too, it is an error.
+*/
+export async function askAboutOpenings(openings) {
+  try {
+    return await askForScores(openings);
+  } catch (error) {
+    if (!(error instanceof UnusableAnswerError) || openings.length === 1) throw error;
+    const scores = [];
+    for (const opening of openings) scores.push(...(await askForScores([opening])));
+    return scores;
+  }
+}
+
+function askForScores(openings) {
+  // Each line is written as JSON text, so quotes inside an opening cannot be mistaken for the end of the line.
+  const lines = openings.map((opening, index) => `${index + 1}. ${JSON.stringify(opening)}`).join("\n");
+  return askGroq({
     system: SYSTEM_PROMPT,
-    user: `${INSTRUCTIONS}\n\nOpening line: "${opening}"\nAnswer with JSON: {"score": a whole number from 1 to 10}`,
-    schema: ANSWER_SCHEMA,
-    maxTokens: 30,
+    user: `${INSTRUCTIONS}\n\nOpening lines:\n${lines}\n\nAnswer with JSON: {"scores": [one whole number from 1 to ${BEST_SCORE} for each line, in the same order]}`,
+    maxTokens: 300 + 30 * openings.length, // the gpt-oss models also spend tokens thinking before they answer
+    check: (answer) => checkScores(answer, openings.length),
   });
-  return checkScore(answer.score);
+}
+
+// The answer must be { scores: [...] } with exactly one whole number from 1 to 10 for every line.
+function checkScores(answer, lineCount) {
+  if (!Array.isArray(answer?.scores)) throw new Error('The answer has no list called "scores".');
+  if (answer.scores.length !== lineCount) {
+    throw new Error(`The list has ${answer.scores.length} scores, but there are ${lineCount} lines.`);
+  }
+  return answer.scores.map(checkScore);
 }
 
 // Each start once, in time order, with its opening line and its clips. The opening line is what the AI
@@ -89,7 +132,7 @@ export async function listStarts(jobId, candidates) {
   // The hook is not known yet and does not matter here: only the measured signals are used.
   const analyses = await analyzeClips(
     jobId,
-    candidates.map(({ start, end }) => ({ start, end, hook: SCORE_SCHEMA.maximum })),
+    candidates.map(({ start, end }) => ({ start, end, hook: BEST_SCORE })),
   );
 
   const startsByTime = new Map();
