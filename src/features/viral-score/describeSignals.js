@@ -40,6 +40,7 @@ export function analyzeClip({ clip, segments, samples }) {
 
   // The AI's part is how well its opening hooks. Videos processed before 2026-12-10 also have `score`,
   // the average of four AI questions (hook, standalone, value, ending), and keep using that.
+  // `by` is "rules" when the AI was not available and simple rules scored the opening instead (see withoutAI.js).
   const aiScore = clip.score ?? clip.hook;
   const score = combineViralScore({ aiScore, signalScores: signals.map((item) => item.score) });
   const aiAnswers = Object.entries({ hook: clip.hook, standalone: clip.standalone, value: clip.value, ending: clip.ending });
@@ -49,6 +50,7 @@ export function analyzeClip({ clip, segments, samples }) {
     label: getScoreLabel(score),
     ai: {
       score: aiScoreTo100(aiScore),
+      ...(clip.hookBy ? { by: clip.hookBy } : {}),
       ...Object.fromEntries(aiAnswers.filter(([, answer]) => answer !== undefined)),
     },
     signals,

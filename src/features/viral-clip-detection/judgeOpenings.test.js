@@ -1,5 +1,5 @@
 // Automatic tests for deciding which openings the AI is asked about. Run them with:  node --test
-// The AI is replaced by a made-up judge, so no Ollama is needed.
+// The AI is replaced by a made-up judge, so no AI is needed.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { combineViralScore } from "../viral-score/combine.js";
@@ -13,14 +13,19 @@ function start(index, measured) {
   return { start: from, opening: `Opening ${index}`, clips: [{ start: from, end: from + 30, signalScores: Array(5).fill(measured) }] };
 }
 
-// A judge that gives each start the hook from `hooks` (by start time), and remembers who it was asked about.
+// A judge that gives each start the hook from `hooks` (by start time), and remembers who it was asked about
+// (`asked`) and how the questions were grouped (`batches`, the start times of each question).
 function judgeWith(hooks) {
   const asked = [];
-  const judge = async ({ start: from }) => {
-    asked.push(from);
-    return hooks[from] ?? hooks.default;
+  const batches = [];
+  const judge = async (batch) => {
+    batches.push(batch.map(({ start: from }) => from));
+    return batch.map(({ start: from }) => {
+      asked.push(from);
+      return hooks[from] ?? hooks.default;
+    });
   };
-  return { judge, asked };
+  return { judge, asked, batches };
 }
 
 const NO_LIMIT = 1000;
@@ -127,9 +132,75 @@ test("no starts means no openings", async () => {
   assert.deepEqual(asked, []);
 });
 
+// ---------- asking about several openings at once ----------
+
+test("asks about several starts in one go, the most promising first", async () => {
+  const starts = [start(0, 60), start(1, 90), start(2, 75), start(3, 80)];
+  const { judge, batches } = judgeWith({ default: 9 });
+
+  await judgeMostPromisingFirst(starts, { judge, maxJudged: NO_LIMIT, batchSize: 3 });
+
+  assert.deepEqual(batches, [[100, 300, 200], [0]]); // measured 90, 80, 75, and then 60 on its own
+});
+
+test("once the top 5 is known, a batch is cut short at the first start that cannot matter any more", async () => {
+  // Five starts measured at 100 get a hook of 5 each (score 72): that is the 5th best score after the first batch.
+  // Of the starts left, the three measured at 80 can still win (ceiling 90) but the three at 20 cannot (ceiling 60).
+  const starts = [
+    ...[0, 1, 2, 3, 4].map((i) => start(i, 100)),
+    ...[5, 6, 7].map((i) => start(i, 80)),
+    ...[8, 9, 10].map((i) => start(i, 20)),
+  ];
+  const { judge, batches } = judgeWith({ default: 9, 0: 5, 100: 5, 200: 5, 300: 5, 400: 5 });
+
+  await judgeMostPromisingFirst(starts, { judge, maxJudged: NO_LIMIT, batchSize: 5 });
+
+  assert.deepEqual(batches, [[0, 100, 200, 300, 400], [500, 600, 700]]); // the second batch holds three, not five
+});
+
+test("a batch is built before its answers are known, so it can hold a few starts that turn out not to matter", async () => {
+  // The cost of asking in batches: while the top 5 is not known yet, the batch is simply the next most promising starts.
+  const starts = [...[0, 1, 2, 3, 4].map((i) => start(i, 100)), ...[5, 6, 7, 8, 9].map((i) => start(i, 40))];
+  const { judge, asked } = judgeWith({ default: 10 });
+
+  await judgeMostPromisingFirst(starts, { judge, maxJudged: NO_LIMIT, batchSize: 4 });
+
+  assert.equal(asked.length, 8); // one at a time it was 5. Two questions instead of five.
+});
+
+test("never asks about more than the number it is given, also in batches", async () => {
+  const starts = Array.from({ length: 10 }, (_, i) => start(i, 70));
+  const { judge, batches } = judgeWith({ default: 9 });
+
+  const openings = await judgeMostPromisingFirst(starts, { judge, maxJudged: 6, batchSize: 4 });
+
+  assert.deepEqual(batches.map((batch) => batch.length), [4, 2]);
+  assert.equal(openings.length, 6);
+});
+
+test("reports progress after each batch", async () => {
+  const starts = [...[0, 1, 2, 3, 4].map((i) => start(i, 100)), ...[5, 6, 7, 8, 9].map((i) => start(i, 40))];
+  const { judge } = judgeWith({ default: 10 });
+  const progress = [];
+
+  await judgeMostPromisingFirst(starts, { judge, maxJudged: NO_LIMIT, batchSize: 3, onProgress: (state) => progress.push(state) });
+
+  assert.deepEqual(progress.map(({ done }) => done), [3, 6]);
+  assert.deepEqual(progress.at(-1), { done: 6, total: 6 });
+});
+
+test("a judge that gives back the wrong number of scores is an error, not silent wrong scores", async () => {
+  const starts = [start(0, 60), start(1, 90)];
+  await assert.rejects(
+    judgeMostPromisingFirst(starts, { judge: async () => [9], maxJudged: NO_LIMIT, batchSize: 2 }),
+    /gave 1 scores for 2 openings/,
+  );
+});
+
 // The important one. Skipping openings must never change the top 5.
 // Many made-up videos (a fixed seed, so a failure can be repeated): the top 5 found by asking about only
-// the promising openings must be exactly the top 5 found by asking about every opening.
+// the promising openings must be exactly the top 5 found by asking about every opening. It is checked one at a
+// time and in batches of 3 and 10.
 test("the top 5 is the same as when every opening is judged", async () => {
   let seed = 12345;
   const random = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
@@ -164,8 +235,9 @@ test("the top 5 is the same as when every opening is judged", async () => {
         );
 
     const judged = await judgeMostPromisingFirst(starts, {
-      judge: async ({ opening }) => hookOf.get(opening),
+      judge: async (batch) => batch.map(({ opening }) => hookOf.get(opening)),
       maxJudged: NO_LIMIT,
+      batchSize: [1, 3, 10][trial % 3],
     });
     if (judged.length < starts.length) timesItStoppedEarly++;
 

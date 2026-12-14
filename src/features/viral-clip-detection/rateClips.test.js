@@ -82,6 +82,44 @@ test("the score a clip is chosen by is the number the page shows for it", async 
   });
 });
 
+test("a hook score that simple rules gave (the AI was not available) is marked, all the way to the page's analysis", async () => {
+  await withTempJob(async (jobId) => {
+    await prepareJob(jobId, { 0: 9, 20: 8 });
+    // The quick round marks the openings the simple rules scored with by: "rules" (see rateOpenings.js).
+    await writeJobJson(jobId, "openings.json", {
+      openings: [
+        { start: 0, opening: "Opening at 0", score: 6, by: "rules" },
+        { start: 20, opening: "Opening at 20", score: 4, by: "rules" },
+      ],
+    });
+    const { ratings } = await rateClips(jobId);
+
+    assert.deepEqual(ratings.map(({ start, hook, hookBy }) => ({ start, hook, hookBy })), [
+      { start: 0, hook: 6, hookBy: "rules" },
+      { start: 20, hook: 4, hookBy: "rules" },
+    ]);
+
+    // Clip detection keeps these fields on its top clips, and the viral score analysis passes the mark on.
+    const clips = ratings.map((rating, index) => ({ rank: index + 1, ...rating }));
+    await writeJobJson(jobId, "clips.json", { durationSeconds: 90, clips });
+    const viral = await computeViralScores(jobId);
+    assert.ok(viral.clips.every((clip) => clip.ai.by === "rules"));
+  });
+});
+
+test("a hook score the AI gave has no mark", async () => {
+  await withTempJob(async (jobId) => {
+    await prepareJob(jobId, { 0: 9, 20: 8 });
+    const { ratings } = await rateClips(jobId);
+    assert.ok(ratings.every((rating) => !("hookBy" in rating)));
+
+    const clips = ratings.map((rating, index) => ({ rank: index + 1, ...rating }));
+    await writeJobJson(jobId, "clips.json", { durationSeconds: 90, clips });
+    const viral = await computeViralScores(jobId);
+    assert.ok(viral.clips.every((clip) => !("by" in clip.ai)));
+  });
+});
+
 test("reports its progress after each clip", async () => {
   await withTempJob(async (jobId) => {
     await prepareJob(jobId, { 0: 9, 20: 8, 40: 10 });

@@ -1,47 +1,55 @@
-// Automatic tests for writing a clip's title. A fake stands in for Ollama, so no AI is needed.
+// Automatic tests for writing a clip's title. A fake Groq stands in for the AI, so no AI and no internet are needed.
 // Run them with:  node --test
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
+import { chatAnswer, readPrompt, readQuestion, withFakeGroq } from "./withFakeGroq.js";
 import { writeClipTitle } from "./writeClipTitle.js";
 
-test("sends the excerpt last and gives back the trimmed title and reason", async () => {
-  let question;
-  const fakeFetch = mock.method(globalThis, "fetch", async (url, options) => {
-    question = JSON.parse(options.body);
-    return {
-      ok: true,
-      status: 200,
-      json: async () => ({
-        message: { content: JSON.stringify({ title: "  Why Most People Quit  ", reason: " The week two statistic. " }) },
-        done_reason: "stop",
-      }),
-    };
-  });
+const limitReached = { status: 429, headers: { "retry-after": "1500" }, body: { error: { message: "Rate limit reached" } } };
 
-  try {
+test("sends the excerpt and gives back the trimmed title and reason", async () => {
+  const reply = chatAnswer({ title: "  Why Most People Quit  ", reason: " The week two statistic. " });
+  await withFakeGroq([reply], async (requests) => {
     const answer = await writeClipTitle("Most people quit in week two.");
     assert.deepEqual(answer, { title: "Why Most People Quit", reason: "The week two statistic." });
-  } finally {
-    fakeFetch.mock.restore();
-  }
 
-  // The fixed instructions come first and the changing excerpt last, so Ollama can reuse its cached start.
-  const prompt = question.messages.at(-1).content;
-  assert.ok(prompt.endsWith("Excerpt:\nMost people quit in week two."));
-  assert.deepEqual(question.format.required, ["title", "reason"]);
-  assert.equal(question.options.temperature, 0);
+    // The instructions come first, then the excerpt, then the reminder of the shape of the answer.
+    const prompt = readPrompt(requests[0]);
+    assert.ok(prompt.includes("Excerpt:\nMost people quit in week two.\n\nAnswer with JSON: {"));
+    assert.equal(readQuestion(requests[0]).temperature, 0);
+  });
 });
 
-test("an answer that was cut off is an error, not half a title", async () => {
-  const fakeFetch = mock.method(globalThis, "fetch", async () => ({
-    ok: true,
-    status: 200,
-    json: async () => ({ message: { content: '{"title":"Why Most' }, done_reason: "length" }),
-  }));
+test("an answer without a title or a reason is asked for again, and then refused", async () => {
+  await withFakeGroq([chatAnswer({ title: "", reason: "A reason." })], async (requests) => {
+    await assert.rejects(writeClipTitle("Some text."), /answer could not be used/);
+    assert.equal(requests.length, 2);
+    assert.match(readPrompt(requests[1]), /The answer needs a "title" and a "reason"/);
+  });
+});
 
-  try {
+test("an answer that was cut off is an error, not half a title (and not hidden by the fallback)", async () => {
+  await withFakeGroq([chatAnswer('{"title":"Why Most', "length")], async () => {
     await assert.rejects(writeClipTitle("Some text."), /cut off/);
+  });
+});
+
+test("when the AI cannot be used, the title is the first words of the clip and the description says why", async () => {
+  const warn = mock.method(console, "warn", () => {}); // it is logged; keep the test output clean
+  try {
+    await withFakeGroq([limitReached], async () => {
+      const { title, reason } = await writeClipTitle("Most people quit in week two. And here is why they do.");
+      assert.equal(title, "Most people quit in week two");
+      assert.match(reason, /AI was not available/);
+    });
   } finally {
-    fakeFetch.mock.restore();
+    warn.mock.restore();
   }
+  assert.match(warn.mock.calls[0].arguments[0], /title is taken from the clip's first words.*free limit has been reached/);
+});
+
+test("a wrong API key is not hidden behind the fallback", async () => {
+  await withFakeGroq([{ status: 401, body: { error: { message: "Invalid API Key" } } }], async () => {
+    await assert.rejects(writeClipTitle("Some text."), /did not accept the API key/);
+  });
 });

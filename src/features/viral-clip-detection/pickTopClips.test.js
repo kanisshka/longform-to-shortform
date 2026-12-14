@@ -1,5 +1,5 @@
 // Automatic tests for choosing the top clips and writing their titles. Run them with:  node --test
-// The AI that writes the titles is replaced by a made-up one, so no Ollama is needed.
+// The AI that writes the titles is replaced by a made-up one, so no AI is needed.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readJobJsonIfExists, writeJobJson } from "./jobStorage.js";
@@ -130,10 +130,10 @@ test("if the AI fails, nothing is saved, so trying again starts clean", async ()
     await assert.rejects(
       pickTopClips(jobId, {
         writeTitle: async () => {
-          throw new Error("Could not reach Ollama. Check that the Ollama app is running.");
+          throw new Error("Could not reach Groq. Check the internet connection and try again.");
         },
       }),
-      /Could not reach Ollama/,
+      /Could not reach Groq/,
     );
 
     assert.equal(await readJobJsonIfExists(jobId, "clips.json"), null);

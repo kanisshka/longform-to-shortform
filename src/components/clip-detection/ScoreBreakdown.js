@@ -27,7 +27,9 @@ export default function ScoreBreakdown({ viral }) {
       <div className={styles.body}>
         <section aria-label="AI judgement">
           <h4 className={styles.heading}>
-            AI judgement <span className={styles.share}>half of the score</span>
+            {/* When the AI was not available, simple rules judged the opening (see withoutAI.js), and the page must not call that the AI. */}
+            {ai.by === "rules" ? "Opening judged by simple rules (the AI was not available)" : "AI judgement"}{" "}
+            <span className={styles.share}>half of the score</span>
           </h4>
           <ul className={styles.list}>
             {AI_ROWS.filter(({ key }) => ai[key] !== undefined).map(({ key, label }) => (

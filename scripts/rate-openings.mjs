@@ -1,12 +1,14 @@
 /*
   Runs the quick round of Step 6 (judging openings) on one uploaded video, so it can be tested on its own.
-  Step 5 (node scripts/find-candidates.mjs <jobId>) must have run on the job first, and Ollama must be running.
+  Step 5 (node scripts/find-candidates.mjs <jobId>) must have run on the job first, and GROQ_API_KEY must be set
+  in the file .env.local (the AI runs at Groq, free plan).
 
   Usage:  node scripts/rate-openings.mjs <jobId>
-  The AI only judges the openings that could still get a clip into the top 5, most promising first.
-  The AI reads only the first sentence of each opening (see openingLine.js), which takes 1 to 2 seconds.
+  The AI only judges the openings that could still get a clip into the top 5, most promising first, 10 to a question.
+  The AI reads only the first sentence of each opening (see openingLine.js).
   Prints the best and the weakest openings, as the AI read them. All the scores are saved in openings.json.
 */
+import "./loadEnv.mjs";
 import { rateOpenings } from "../src/features/viral-clip-detection/rateOpenings.js";
 import { readJobJson } from "../src/features/viral-clip-detection/jobStorage.js";
 import { formatTime } from "./formatTime.mjs";
@@ -41,7 +43,9 @@ try {
 } catch (error) {
   console.error(`\nStep 6 (quick round) failed: ${error.message}`);
   if (error.cause) console.error(`Details: ${error.cause.message}`);
-  process.exit(1);
+  // Not process.exit(1): on Windows, leaving while the connection to Groq is still closing makes Node print
+  // "Assertion failed ... async.c". Setting the exit code lets it finish by itself.
+  process.exitCode = 1;
 }
 
 function printOpenings(list) {

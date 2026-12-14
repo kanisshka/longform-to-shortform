@@ -3,7 +3,9 @@
 
   Usage:  node scripts/run-hook-overlay.mjs <jobId> <rank> [hookNumber]
   hookNumber (1, 2 or 3) draws that written hook instead of the first one.
+  GROQ_API_KEY must be set in the file .env.local (the AI writes the hooks).
 */
+import "./loadEnv.mjs";
 import { beginHookOverlay, describeHook, runHookOverlay } from "../src/features/hook-overlay/runHookOverlay.js";
 
 const jobId = process.argv[2];
@@ -23,4 +25,4 @@ console.log(`Status: ${status.state}${status.error ? ` (${status.stage}: ${statu
 hooks.forEach((hook, index) => console.log(`${index === chosen ? "*" : " "} ${index + 1}. ${hook}`));
 console.log(`Hook video ready: ${ready}`);
 console.log(`Took: ${((Date.now() - startedAt) / 1000).toFixed(1)} s`);
-process.exit(status.state === "done" ? 0 : 1);
+process.exitCode = status.state === "done" ? 0 : 1; // not process.exit(): on Windows that can end with an "Assertion failed" crash after a Groq call
