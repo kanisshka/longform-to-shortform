@@ -1,13 +1,25 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { checkGroqKey, postToGroq } from "./groqRequest.js";
+import { checkGroqKey, isGroqUnavailable, postToGroq } from "./groqRequest.js";
+import { readStatus, writeStatus } from "./jobStatus.js";
 import { getJobFolder, readJobJson, writeJobJson } from "./jobStorage.js";
+import { cleanWordTimes, readWords } from "./transcriptWords.js";
 
 const execFileAsync = promisify(execFile);
 
-// The speech-to-text model on Groq: Whisper large-v3-turbo, the fast one (about 200 times faster than real time).
-// Set GROQ_WHISPER_MODEL=whisper-large-v3 (in .env.local) to use Groq's slower, most accurate Whisper instead.
-const DEFAULT_MODEL = "whisper-large-v3-turbo";
+/*
+  The speech-to-text models on Groq: Whisper large-v3-turbo (the fast one, about 200 times faster than real time) and
+  Whisper large-v3 (slower and a little more accurate).
+
+  Groq's free plan allows 30 minutes of audio per hour, counted for each model on its own. Using both models doubles what we can
+  send per hour. Each piece of audio goes to the first model that has room for it; if both are full we wait (see below).
+  Set GROQ_WHISPER_MODEL (in .env.local) to use one model only.
+*/
+const DEFAULT_MODELS = ["whisper-large-v3-turbo", "whisper-large-v3"];
+
+// The most we wait, in total, for the hourly limit to refill while transcribing one piece. The limit refills at half an
+// audio second per second, so a full 25-minute piece needs at most 50 minutes. After that we give up and say so.
+const MAX_WAIT_SECONDS = 75 * 60;
 
 // Whisper is told which language is spoken. English by default, like the local model we used before.
 // Set TRANSCRIBE_LANGUAGE to another language code (for example "es"), or to "auto" to let Whisper decide.
@@ -23,9 +35,10 @@ const DEFAULT_LANGUAGE = "en";
 */
 const SQUEEZE_SETTINGS = ["-c:a", "libopus", "-b:a", "24k", "-compression_level", "5", "-f", "ogg"];
 
-// A video is sent as one piece when it is at most an hour long (about 12 MB). A longer video is cut
-// into equal pieces that are each under an hour, and the pieces are sent one after the other.
-const MAX_PIECE_SECONDS = 60 * 60;
+// A video is sent as one piece when it is at most 25 minutes long (about 4.5 MB). A longer video is cut into equal pieces
+// that are each under 25 minutes, and the pieces are sent one after the other. (Groq's free plan allows 30 minutes of audio per
+// hour in all, and one request can never be more than that, so a piece must stay well below it.)
+const MAX_PIECE_SECONDS = 25 * 60;
 
 // A cut may move up to 2 minutes either way, to a quiet moment, so that no word is cut in half.
 const SPLIT_SEARCH_SECONDS = 2 * 60;
@@ -33,8 +46,8 @@ const SPLIT_SEARCH_SECONDS = 2 * 60;
 // What counts as a quiet moment: sound below -30 dB for at least 0.3 seconds.
 const QUIET_MOMENT_FILTER = "silencedetect=noise=-30dB:d=0.3";
 
-// Groq's free plan allows 2 hours of audio per hour. A longer video could never be finished, however often
-// "Try again" is pressed, so it is refused up front.
+// A very long video would take hours of waiting for the free limit, so it is refused up front.
+// (Two hours is 4 hours of waiting at worst: the free limit is 1 hour of audio per hour with both models.)
 const MAX_AUDIO_SECONDS = 2 * 60 * 60;
 
 // The most output we accept from FFmpeg. The squeezed audio of one piece is about 12 MB.
@@ -54,13 +67,15 @@ const NO_SPEECH = /^(\s|\[[^\]]*\]|\([^)]*\)|♪)*$/;
   3. We keep only what later steps need: the language, and each segment's text with its start and end time
      in seconds (for a later piece, moved to where the piece sits in the whole video).
      Segments with no words, or with a few words stretched over a long silence, are left out.
-  4. The result is saved as transcript.json in the job folder.
+  4. The same answer also has "words": every word with its own start and end time, kept in the same way
+     (see transcriptWords.js). Captions need them; the later detection steps only use the segments.
+  5. The result is saved as transcript.json in the job folder.
 
-  `maxPieceSeconds` and `searchSeconds` are only there so the automatic tests can use short audio.
+  `maxPieceSeconds`, `searchSeconds`, `maxWaitSeconds` and `sleepSeconds` are only there so the automatic tests can use short audio and not really wait.
 */
 export async function transcribeAudio(
   jobId,
-  { maxPieceSeconds = MAX_PIECE_SECONDS, searchSeconds = SPLIT_SEARCH_SECONDS } = {},
+  { maxPieceSeconds = MAX_PIECE_SECONDS, searchSeconds = SPLIT_SEARCH_SECONDS, maxWaitSeconds = MAX_WAIT_SECONDS, sleepSeconds = sleep } = {},
 ) {
   checkGroqKey(); // a missing key is reported straight away, before any work is done
   const jobFolder = getJobFolder(jobId);
@@ -68,7 +83,7 @@ export async function transcribeAudio(
 
   if (durationSeconds > MAX_AUDIO_SECONDS) {
     throw new Error(
-      "This video is longer than 2 hours. The free speech-to-text service can handle up to 2 hours of audio per hour, so please upload a shorter video.",
+      "This video is longer than 2 hours. The free speech-to-text service allows only about 1 hour of audio per hour, so please upload a shorter video.",
     );
   }
 
@@ -76,11 +91,15 @@ export async function transcribeAudio(
   const pieces = await choosePieces(jobFolder, audioFileName, durationSeconds, { maxPieceSeconds, searchSeconds });
 
   const segments = [];
+  const words = [];
   let detectedLanguage = null;
-  for (const piece of pieces) {
+  for (const [pieceIndex, piece] of pieces.entries()) {
+    if (pieces.length > 1) await report(jobId, `Transcribing part ${pieceIndex + 1} of ${pieces.length}`, { done: pieceIndex, total: pieces.length });
     const audio = await squeezeAudio(jobFolder, audioFileName, piece, durationSeconds);
-    const reply = await requestTranscript(audio, language);
-    segments.push(...readSegments(reply, piece.start));
+    const reply = await requestPieceTranscript(jobId, audio, language, pieceIndex, { maxWaitSeconds, sleepSeconds });
+    const pieceSegments = readSegments(reply, piece.start);
+    segments.push(...pieceSegments);
+    words.push(...readWords(reply, piece.start, pieceSegments));
     detectedLanguage ??= reply.language ?? null;
   }
 
@@ -88,7 +107,7 @@ export async function transcribeAudio(
     throw new Error("No speech was found in this video.");
   }
 
-  const transcript = { language: language ?? detectedLanguage, segments };
+  const transcript = { language: language ?? detectedLanguage, segments, words: cleanWordTimes(words) };
   await writeJobJson(jobId, "transcript.json", transcript);
   return transcript;
 }
@@ -191,17 +210,72 @@ async function runFfmpeg(args, jobFolder, failureMessage) {
   }
 }
 
+function getModels() {
+  const chosen = process.env.GROQ_WHISPER_MODEL?.trim();
+  return chosen ? [chosen] : DEFAULT_MODELS;
+}
+
+/*
+  Sends one piece to Groq and returns the answer, waiting for the free limit when it has to.
+  The piece goes to the first model that has room for it (the models take turns being first). When every model is full,
+  Groq says how long until there is room again: we wait that long, tell the page, and try again.
+  Any other problem (a wrong key, no connection) stops at once, as before.
+*/
+async function requestPieceTranscript(jobId, audio, language, pieceIndex, { maxWaitSeconds, sleepSeconds }) {
+  const models = getModels();
+  let waitedSeconds = 0;
+
+  for (;;) {
+    let soonest = null;
+    let lastError = null;
+    for (let turn = 0; turn < models.length; turn++) {
+      const model = models[(pieceIndex + turn) % models.length];
+      try {
+        return await requestTranscript(audio, language, model);
+      } catch (error) {
+        if (!isGroqUnavailable(error) || error.waitSeconds === null) throw error;
+        lastError = error;
+        soonest = soonest === null ? error.waitSeconds : Math.min(soonest, error.waitSeconds);
+      }
+    }
+
+    const wait = soonest + 1; // Groq rounds its number down
+    if (waitedSeconds + wait > maxWaitSeconds) throw lastError;
+    waitedSeconds += wait;
+    await report(jobId, `Waiting for Groq's free limit to refill (about ${describeWait(wait)})`);
+    await sleepSeconds(wait);
+    await report(jobId, null);
+  }
+}
+
+function describeWait(seconds) {
+  const minutes = Math.ceil(seconds / 60);
+  return minutes <= 1 ? "1 minute" : `${minutes} minutes`;
+}
+
+const sleep = (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+
+// Tells the page what is going on, but only while the page is following this video (a script run by hand has no status to update).
+async function report(jobId, label, progress = {}) {
+  const current = await readStatus(jobId);
+  if (current.state !== "running") return;
+  const { detail: _old, ...rest } = current;
+  await writeStatus(jobId, label ? { ...rest, detail: { label, ...progress } } : rest);
+}
+
 // Sends one piece of audio to Groq's Whisper and returns Groq's answer.
-function requestTranscript(audio, language) {
+function requestTranscript(audio, language, model) {
   const form = new FormData();
   form.append("file", new Blob([audio], { type: "audio/ogg" }), "audio.ogg"); // Groq checks how the file name ends
-  form.append("model", process.env.GROQ_WHISPER_MODEL?.trim() || DEFAULT_MODEL);
+  form.append("model", model);
   form.append("response_format", "verbose_json"); // the answer then has the start and end time of every segment
   form.append("timestamp_granularities[]", "segment");
+  form.append("timestamp_granularities[]", "word"); // also the time of every single word, for captions
   form.append("temperature", "0"); // always the most likely words, so the same audio gives the same text
   if (language) form.append("language", language);
 
-  return postToGroq("/audio/transcriptions", { body: form });
+  // maxWaitSeconds 0: do not wait inside this call. If this model is full, requestPieceTranscript tries the other one first.
+  return postToGroq("/audio/transcriptions", { body: form, maxWaitSeconds: 0 });
 }
 
 /*

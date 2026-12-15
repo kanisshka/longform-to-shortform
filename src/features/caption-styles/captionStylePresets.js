@@ -1,10 +1,11 @@
 /*
   Caption style presets: a STATIC TEMPLATE (data only).
 
-  Status: NOT used anywhere yet. Nothing imports this file, it runs no code and changes nothing
-  in the app. It only describes how captions and the hook line could look, so that the reframing
-  part (the vertical "final short") can read one preset later and draw the captions with it.
-  Making it work later = write the code that takes one preset and draws it with FFmpeg.
+  Status: the word-by-word captions of the final short use these presets (features/captions: buildAss.js turns one preset
+  into a subtitle file, burnCaptions.js draws it with FFmpeg). The "hookLine" blocks are the looks of the hook line: the user picks one on a clip's card and
+  hook-overlay/buildHookAss.js draws it. The /caption-styles page only shows the presets as pictures.
+  Not drawn exactly as described yet: "key-word" (only the most important word) and "spoken-word-box" (a box round the
+  spoken word) are drawn as "spoken-word": the word being said gets the highlight colour.
 
   Where the five styles come from
   They are the caption looks that came up again and again when I searched what creators use on
@@ -35,7 +36,7 @@
   Fonts
   All five fonts are free on Google Fonts (open licences, fine for commercial use). When this is
   made to work, the font files must ship with the app, because FFmpeg draws text from a font file
-  (today's hook overlay uses Arial Bold from Windows, or the file named in HOOK_FONT).
+  (the font files are in the project's "fonts" folder).
 */
 
 // The parts of the picture the apps cover with their own buttons and text. Rough numbers.

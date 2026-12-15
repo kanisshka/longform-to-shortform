@@ -1,5 +1,8 @@
+import { burnCaptions, getCaptionedVideoFileName } from "../captions/burnCaptions.js";
+import { chooseCaptionStyle, getCaptionStyleId } from "../captions/captionChoice.js";
 import { cutClip, getClipFileName } from "../hook-overlay/cutClip.js";
 import { overlayHook } from "../hook-overlay/overlayHook.js";
+import { chooseHookStyle, getHookStyleId } from "../hook-overlay/hookStyleChoice.js";
 import { chooseHook } from "../hook-overlay/runHookOverlay.js";
 import { getHooksFileName, writeHooks } from "../hook-overlay/writeHooks.js";
 import { detectFaces, getReframePlanFileName } from "../reframe/detectFaces.js";
@@ -8,7 +11,7 @@ import { readStatus, writeStatus } from "../viral-clip-detection/jobStatus.js";
 import { jobFileExists, readJobJsonIfExists } from "../viral-clip-detection/jobStorage.js";
 
 /*
-  The final short: Clip Detection's clip, made vertical by AI Reframe, with Hook Overlay's hook drawn on top.
+  The final short: Clip Detection's clip, made vertical by AI Reframe, with word-by-word captions, and Hook Overlay's hook drawn on top.
   It has no logic of its own. It runs the steps of the other features in order and keeps their files:
   a clip that was already cut, a hook that was already written or a vertical video that was already made is used as it is.
 */
@@ -22,23 +25,34 @@ const STEPS = [
   { stage: "cutting", output: getClipFileName, run: (jobId, rank) => cutClip(jobId, rank) },
   { stage: "detecting", output: getReframePlanFileName, run: (jobId, rank) => detectFaces(jobId, rank) },
   { stage: "rendering", output: getReframeVideoFileName, run: (jobId, rank) => renderReframe(jobId, rank) },
+  // Captions are drawn on the vertical video. When there is nothing to draw (captions are off, or the video has no word times)
+  // this step makes no file, and the hook is drawn on the plain vertical video instead.
+  { stage: "captioning", output: getCaptionedVideoFileName, run: (jobId, rank) => burnCaptions(jobId, rank) },
   { stage: "writing", output: getHooksFileName, run: (jobId, rank) => writeHooks(jobId, rank) },
   {
     stage: "overlaying",
     output: getFinalVideoFileName,
-    // The hook is drawn on the vertical video, not on the plain clip.
-    run: (jobId, rank) =>
-      overlayHook(jobId, rank, { sourceFileName: getReframeVideoFileName(rank), outputFileName: getFinalVideoFileName(rank) }),
+    // The hook is drawn on the vertical video (with its captions, when it has them), not on the plain clip.
+    run: async (jobId, rank) =>
+      overlayHook(jobId, rank, {
+        sourceFileName: (await jobFileExists(jobId, getCaptionedVideoFileName(rank)))
+          ? getCaptionedVideoFileName(rank)
+          : getReframeVideoFileName(rank),
+        outputFileName: getFinalVideoFileName(rank),
+      }),
   },
 ];
 
 // Step 1: mark the clip as "running" so the page shows progress at once. False when it already is.
-// `choice` (optional) switches to another written hook, so only the last step has to run again.
-export async function beginFinalShort(jobId, rank, choice) {
+// `choice` (optional) switches to another written hook, `captionStyle` (optional) to another caption look (or "off") and
+// `hookStyle` (optional) to another look of the hook line, so only the captions and the hook have to be drawn again.
+export async function beginFinalShort(jobId, rank, choice, captionStyle, hookStyle) {
   const { state } = await readStatus(jobId, statusFileName(rank));
   if (state === "running") return false;
 
   if (choice !== undefined) await chooseHook(jobId, rank, choice);
+  if (captionStyle !== undefined) await chooseCaptionStyle(jobId, rank, captionStyle);
+  if (hookStyle !== undefined) await chooseHookStyle(jobId, rank, hookStyle);
   await writeStatus(jobId, { state: "running", stage: STEPS[0].stage }, statusFileName(rank));
   return true;
 }
@@ -62,10 +76,20 @@ export async function runFinalShort(jobId, rank, steps = STEPS) {
   }
 }
 
-// What the page needs: the status, the hooks that were written, which one is drawn, and whether the final video exists.
+// What the page needs: the status, the hooks that were written, which one is drawn, whether the final video exists,
+// the caption look in use ("off" or a style id), the look of the hook line, and whether this video has the word times that captions need.
 export async function describeFinalShort(jobId, rank) {
   const status = await readStatus(jobId, statusFileName(rank));
   const written = await readJobJsonIfExists(jobId, getHooksFileName(rank));
   const ready = status.state === "done" && (await jobFileExists(jobId, getFinalVideoFileName(rank)));
-  return { status, hooks: written?.hooks ?? [], chosen: written?.chosen ?? 0, ready };
+  const transcript = await readJobJsonIfExists(jobId, "transcript.json");
+  return {
+    status,
+    hooks: written?.hooks ?? [],
+    chosen: written?.chosen ?? 0,
+    ready,
+    captionStyle: await getCaptionStyleId(jobId, rank),
+    hookStyle: await getHookStyleId(jobId, rank),
+    captionsPossible: Boolean(transcript?.words?.length),
+  };
 }

@@ -1,7 +1,8 @@
 // Automatic tests for planning the camera path. Run them with:  node --test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getCropSize, planCameraPath, splitIntoShots } from "./cameraPath.js";
+import { getCropSize, holdSteady, planCameraPath, splitIntoShots } from "./cameraPath.js";
+import { measureShakiness } from "./shakiness.js";
 
 const WIDTH = 1280;
 const HEIGHT = 720;
@@ -83,4 +84,57 @@ test("with no face, or hardly any, the middle of the picture is cropped", () => 
 
   const almost = plan([[500, 300, 200], ...Array(19).fill(null)]); // 1 of 20 pictures
   assert.equal(almost.mode, "centered");
+});
+
+// ---------- Shakiness ----------
+
+// A fixed pseudo-random wobble, so the test gives the same result every time.
+function wobble(count, size) {
+  let seed = 3;
+  return Array.from({ length: count }, () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 2 * size);
+}
+
+test("a face that only wobbles by a few pixels does not move the window at all", () => {
+  const shake = wobble(60, 12); // up to 12 px either way, 20 seconds of a speaker sitting still
+  const faces = shake.map((jitter, i) => [640 + jitter, 300 + wobble(60, 8)[i], 200]);
+  const { keyframes, crop } = plan(faces);
+
+  const sideways = measureShakiness(keyframes, crop.width, crop.height);
+  assert.equal(sideways.turnsX, 0);
+  assert.equal(sideways.turnsY, 0);
+  assert.equal(new Set(keyframes.map((k) => k.x)).size, 1, "the window should stay in one place");
+});
+
+test("a speaker who really moves is still followed, and the window glides there without turning back", () => {
+  // sits at 400, walks to 800 over 5 seconds (27 px per picture, not a cut), then stays
+  const faces = [...Array(9).fill([400, 300, 200]), ...Array.from({ length: 15 }, (_, i) => [400 + (i + 1) * 27, 300, 200]), ...Array(9).fill([800, 300, 200])];
+  const { keyframes, crop } = plan(faces);
+  assert.ok(keyframes.at(-1).x + crop.width / 2 > 750, "the window should end up around the new place");
+  assert.equal(measureShakiness(keyframes, crop.width, crop.height).turnsX, 0);
+  for (let i = 1; i < keyframes.length; i++) {
+    assert.ok(Math.abs(keyframes[i].x - keyframes[i - 1].x) < 15, `jump at ${keyframes[i].t}`); // no step bigger than a few pixels
+  }
+});
+
+test("the window position is set 30 times a second, so it moves in small steps, not a few big ones", () => {
+  const { keyframes } = plan(Array(30).fill([640, 300, 200]));
+  assert.ok(Math.abs(keyframes[1].t - keyframes[0].t - 1 / 30) < 0.002);
+});
+
+test("a cut from a close-up to a wide shot of the same person is a new shot, even if the face hardly moved sideways", () => {
+  const withFace = [
+    { t: 0, face: { cx: 600, cy: 265, height: 300 } },
+    { t: 0.33, face: { cx: 610, cy: 270, height: 310 } },
+    { t: 0.67, face: { cx: 520, cy: 170, height: 138 } },
+    { t: 1, face: { cx: 515, cy: 165, height: 136 } },
+  ];
+  assert.deepEqual(splitIntoShots(withFace, WIDTH).map((shot) => shot.length), [2, 2]);
+  // An ordinary change of size (the speaker leans in a little) is not a cut.
+  const lean = [{ t: 0, face: { cx: 600, height: 200 } }, { t: 0.33, face: { cx: 604, height: 230 } }];
+  assert.equal(splitIntoShots(lean, WIDTH).length, 1);
+});
+
+test("holdSteady leaves the camera alone inside the dead zone and follows with slack outside it", () => {
+  assert.deepEqual(holdSteady([100, 104, 96, 103, 99], 10), [100, 100, 100, 100, 100]);
+  assert.deepEqual(holdSteady([100, 130, 160, 100], 10), [100, 120, 150, 110]);
 });

@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { CAPTION_STYLE_PRESETS } from "@/features/caption-styles/captionStylePresets";
 import { FINAL_STAGES } from "@/features/final-short/finalStages";
 import styles from "./HookPanel.module.css";
 import { useHookJob } from "./useHookJob";
@@ -8,15 +10,21 @@ import { useHookJob } from "./useHookJob";
   The main button of a clip card: the final short (a vertical video that follows the speaker, with the hook on top).
   It looks and works like HookPanel (progress, try again, preview, switch hook, download) and uses its styles.
   The hooks are the same ones the hook overlay writes, so choosing one here is also the choice there.
+  The captions (the spoken word is highlighted) have a look the user picks here, one of the caption styles or none.
+  The look of the hook line is picked here too, from the same five styles (the hook is centred in each of them).
+  Before the short is made the picks are only remembered on the page and sent with "Create final short". After that, picking
+  another look makes the short again with it (only the captions and the hook are redrawn, which takes seconds).
 */
 export default function FinalPanel({ jobId, clip }) {
   const { hook, makeHook, requestFailed } = useHookJob(jobId, clip.rank, "final");
+  const [pickedStyle, setPickedStyle] = useState(null); // a caption look picked before the short exists
+  const [pickedHookStyle, setPickedHookStyle] = useState(null); // the same for the hook line
 
   if (!hook) return null; // the server hasn't answered yet; the card is complete without this part
 
-  const { status, hooks, chosen, ready } = hook;
-  // `v` changes with the chosen hook, so the browser never shows its copy of the previous video.
-  const videoUrl = `/api/clip-detection/jobs/${jobId}/clips/${clip.rank}/final/video?v=${chosen}`;
+  const { status, hooks, chosen, ready, captionStyle, hookStyle, captionsPossible } = hook;
+  // `v` changes with the chosen hook and the caption look, so the browser never shows its copy of the previous video.
+  const videoUrl = `/api/clip-detection/jobs/${jobId}/clips/${clip.rank}/final/video?v=${chosen}-${captionStyle}-${hookStyle}`;
 
   if (status.state === "running") {
     const stage = FINAL_STAGES.find((candidate) => candidate.key === status.stage) ?? FINAL_STAGES[0];
@@ -50,6 +58,14 @@ export default function FinalPanel({ jobId, clip }) {
           ))}
         </fieldset>
 
+        <StylePicker
+          legend="Hook style"
+          options={CAPTION_STYLE_PRESETS}
+          selected={hookStyle}
+          onPick={(style) => style !== hookStyle && makeHook(undefined, { hookStyle: style })}
+        />
+        <CaptionPicker selected={captionStyle} possible={captionsPossible} onPick={(style) => style !== captionStyle && makeHook(undefined, { captionStyle: style })} />
+
         <a className={styles.button} href={`${videoUrl}&download=1`} download>
           Download final short
           <span className="visually-hidden"> {clip.position}</span>
@@ -67,13 +83,50 @@ export default function FinalPanel({ jobId, clip }) {
           {FINAL_STAGES.find((candidate) => candidate.key === status.stage)?.label ?? "Making the short"} failed: {status.error}
         </p>
       )}
-      <button className={styles.button} type="button" onClick={() => makeHook()}>
+      <StylePicker legend="Hook style" options={CAPTION_STYLE_PRESETS} selected={pickedHookStyle ?? hookStyle} onPick={setPickedHookStyle} />
+      <CaptionPicker selected={pickedStyle ?? captionStyle} possible={captionsPossible} onPick={setPickedStyle} />
+      <button
+        className={styles.button}
+        type="button"
+        onClick={() => makeHook(undefined, { captionStyle: pickedStyle ?? undefined, hookStyle: pickedHookStyle ?? undefined })}
+      >
         {failed ? "Try again" : "Create final short"}
         <span className="visually-hidden"> for clip {clip.position}</span>
       </button>
       {!failed && <p className={styles.legend}>A vertical 9:16 video that follows the speaker, with the hook on top.</p>}
       {requestFailed && <RequestError />}
     </div>
+  );
+}
+
+// A row of looks to choose from. `selected` is the id of the one in use.
+function StylePicker({ legend, options, selected, onPick, disabled = false, note }) {
+  return (
+    <fieldset className={styles.hooks} disabled={disabled}>
+      <legend className={styles.legend}>{legend}</legend>
+      <div className={styles.captionOptions}>
+        {options.map((option) => (
+          <button key={option.id} type="button" className={styles.hookOption} aria-pressed={option.id === selected} onClick={() => onPick(option.id)}>
+            {option.name}
+          </button>
+        ))}
+      </div>
+      {note && <p className={styles.legend}>{note}</p>}
+    </fieldset>
+  );
+}
+
+// The caption looks: "No captions" and each style. `selected` is a style id or "off".
+function CaptionPicker({ selected, possible, onPick }) {
+  return (
+    <StylePicker
+      legend="Captions (the spoken word is highlighted)"
+      options={[{ id: "off", name: "No captions" }, ...CAPTION_STYLE_PRESETS]}
+      selected={selected}
+      onPick={onPick}
+      disabled={!possible}
+      note={!possible ? "This video was uploaded before word times were saved, so it cannot be captioned. Upload it again to get captions." : undefined}
+    />
   );
 }
 

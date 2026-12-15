@@ -124,3 +124,10 @@
   font-weight: 600;
   cursor: default;
 }
+
+/* The caption looks sit side by side and wrap on a narrow screen */
+.captionOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

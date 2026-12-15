@@ -91,6 +91,17 @@ test("clipExists only accepts numbers that are in clips.json", async () => {
   });
 });
 
+
+// How many pixels of two frames differ clearly (the subtitle filter converts colours, so a plain area can shift by a hair: not counted).
+function changedPixels(fileA, fileB, second) {
+  const raw = (file) => execFileSync("ffmpeg", ["-v", "error", "-ss", String(second), "-i", file, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { maxBuffer: 50_000_000 });
+  const a = raw(fileA);
+  const b = raw(fileB);
+  let changed = 0;
+  for (let i = 0; i < a.length; i += 3) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) changed++;
+  return changed;
+}
+
 test("the real overlay step draws the hook, including characters that are special to FFmpeg", async () => {
   await withTempJob(async (jobId) => {
     const folder = getJobFolder(jobId);
@@ -107,9 +118,8 @@ test("the real overlay step draws the hook, including characters that are specia
     await overlayHook(jobId, 1);
 
     // The picture at 1 s (hook on screen) must differ from the plain clip, and at 4 s (hook gone) must be the same.
-    const frameHash = (file, second) =>
-      execFileSync("ffmpeg", ["-v", "error", "-ss", String(second), "-i", path.join(folder, file), "-frames:v", "1", "-f", "md5", "-"]).toString();
-    assert.notEqual(frameHash("hook-1.mp4", 1), frameHash("clip-1.mp4", 1));
-    assert.equal(frameHash("hook-1.mp4", 4), frameHash("clip-1.mp4", 4));
+    const [hooked, plain] = [path.join(folder, "hook-1.mp4"), path.join(folder, "clip-1.mp4")];
+    assert.ok(changedPixels(hooked, plain, 1) > 300, "the hook should be on screen at 1 s");
+    assert.equal(changedPixels(hooked, plain, 4), 0);
   });
 });

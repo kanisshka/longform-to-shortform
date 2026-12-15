@@ -1,13 +1,11 @@
 import { PlayIcon } from "@/components/icons";
 import { formatTime } from "@/features/viral-clip-detection/formatTime";
 import FinalPanel from "./FinalPanel";
-import HookPanel from "./HookPanel";
-import ReframePanel from "./ReframePanel";
 import { getViralColor } from "./clipDisplay";
 import ScoreBreakdown from "./ScoreBreakdown";
 import styles from "./ClipCard.module.css";
 
-/* One top clip: its rank, title, score, time, the AI's reason, a button that plays it, the final short (vertical + hook), and the two tools it is made of: the hook overlay and the vertical reframe.
+/* One top clip: its rank, title, score, time, the AI's reason, a button that plays it, and the final short (vertical, with captions and a hook).
    The score is the viral score (0 to 100, see features/viral-score); the breakdown shows what it is made of. */
 export default function ClipCard({ jobId, clip, onPlay }) {
   const { position, title, start, end, viral, reason } = clip;
@@ -43,8 +41,6 @@ export default function ClipCard({ jobId, clip, onPlay }) {
       </button>
       <div className={styles.hook}>
         <FinalPanel jobId={jobId} clip={clip} />
-        <HookPanel jobId={jobId} clip={clip} />
-        <ReframePanel jobId={jobId} clip={clip} />
       </div>
     </article>
   );
