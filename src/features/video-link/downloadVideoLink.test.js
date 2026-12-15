@@ -104,3 +104,17 @@ test("explainFailure gives a plain message for each usual problem", () => {
   assert.match(say({ stderr: "ERROR: Unable to download webpage: getaddrinfo failed" }), /connection to YouTube/);
   assert.match(say({ stderr: "something odd" }), /could not be downloaded/);
 });
+
+test("tells the caller how far the download is, once per new percentage", async () => {
+  const percents = [];
+  const run = async (args, timeoutMs, onLine) => {
+    if (args.includes("--dump-single-json")) return JSON.stringify({ title: "x", duration: 60, filesize: 1000 });
+    for (const line of ["[download] starting", "PROGRESS 100 1000 NA", "PROGRESS 100 1000 NA", "PROGRESS 500 1000 NA", "PROGRESS 1000 1000 NA"]) onLine(line);
+    const template = args[args.indexOf("-o") + 1];
+    await writeFile(template.replace("%(ext)s", "mp4"), "pretend video");
+    return "";
+  };
+  const jobId = await downloadVideoLink(LINK, { runYtDlp: run, onProgress: (percent) => percents.push(percent) });
+  await rm(getJobFolder(jobId), { recursive: true, force: true });
+  assert.deepEqual(percents, [10, 50, 99]); // the repeated 10 is only reported once
+});
