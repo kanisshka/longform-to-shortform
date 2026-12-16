@@ -28,7 +28,8 @@ async function addTestAudio(jobId, seconds, expression) {
 
 // What one segment of Groq's Whisper answer looks like. (Groq always sends 0 for no_speech_prob, even in silence.)
 const segment = (start, end, text) => ({ id: 0, start, end, text, avg_logprob: -0.2, no_speech_prob: 0 });
-const groqAnswer = (segments, language = "English") => ({ body: { task: "transcribe", language, duration: 3, text: "", segments } });
+const word = (start, end, text) => ({ word: text, start, end });
+const groqAnswer = (segments, language = "English", words) => ({ body: { task: "transcribe", language, duration: 3, text: "", segments, ...(words && { words }) } });
 
 // Saves an uploaded Ogg file in the job folder and reports how long it is, and where it is quiet (as FFmpeg hears it).
 async function inspectOgg(jobId, bytes, name) {
@@ -52,6 +53,13 @@ test("sends the squeezed audio to Groq and saves the transcript in the shape the
       segment(2, 42, " Thank you"), // what Groq really answered for 40 seconds of silence: 2 words stretched over 40 s
       segment(42, 43, "   "), // nothing
       segment(45, 48, " Bye now."), // 2 words in 3 seconds is real speech: kept
+    ], "English", [
+      word(0, 0.5, " Hello"),
+      word(0.5, 1.2, " there."),
+      word(1.3, 1.8, " [MUSIC]"), // inside the dropped sound segment: dropped too
+      word(10, 10.4, " Thank"), // inside the dropped "Thank you" stretch
+      word(45.1, 45.6, " Bye"),
+      word(45.58, 46, " now."), // overlaps the word before by 20 ms: cleaned
     ]);
 
     await withFakeGroq([answer], async (requests) => {
@@ -63,6 +71,12 @@ test("sends the squeezed audio to Groq and saves the transcript in the shape the
           { start: 0, end: 1.2, text: "Hello there." },
           { start: 45, end: 48, text: "Bye now." },
         ],
+        words: [
+          { start: 0, end: 0.5, text: "Hello" },
+          { start: 0.5, end: 1.2, text: "there." },
+          { start: 45.1, end: 45.58, text: "Bye" },
+          { start: 45.58, end: 46, text: "now." },
+        ],
       });
       assert.deepEqual(await readJobJson(jobId, "transcript.json"), transcript);
 
@@ -73,7 +87,7 @@ test("sends the squeezed audio to Groq and saves the transcript in the shape the
       const form = await readForm(requests[0]);
       assert.equal(form.get("model"), "whisper-large-v3-turbo");
       assert.equal(form.get("response_format"), "verbose_json");
-      assert.deepEqual(form.getAll("timestamp_granularities[]"), ["segment"]);
+      assert.deepEqual(form.getAll("timestamp_granularities[]"), ["segment", "word"]);
       assert.equal(form.get("language"), "en");
       assert.equal(form.get("temperature"), "0");
       const file = form.get("file");
@@ -171,8 +185,71 @@ test("passes on a clear message when Groq's free limit is used up", async () => 
 
     const limit = { status: 429, headers: { "retry-after": "1500" }, body: { error: { message: "Rate limit reached" } } };
     await withFakeGroq([limit], async () => {
-      await assert.rejects(transcribeAudio(jobId), /free limit has been reached.*in about 25 minutes/);
+      // A wait of 25 minutes is longer than this test allows, so it stops and says when to come back.
+      await assert.rejects(transcribeAudio(jobId, { maxWaitSeconds: 60 }), /free limit has been reached.*in about 25 minutes/);
       assert.equal(await jobFileExists(jobId, "transcript.json"), false); // nothing half-saved
+    });
+  });
+});
+
+test("when every model is full it waits for the time Groq names, tells the page, and then goes on", async () => {
+  await withTempJob(async (jobId) => {
+    await addTestAudio(jobId, 2, STEADY_TONE);
+    await writeJobJson(jobId, "status.json", { state: "running", stage: "transcribing", pid: process.pid });
+    const limit = { status: 429, headers: { "retry-after": "108" }, body: { error: { message: "Rate limit reached ... ASPH" } } };
+    const waits = [];
+    const labels = [];
+
+    // Both models say "full" the first time (2 requests), then the next ask works.
+    await withFakeGroq([limit, limit, groqAnswer([segment(0, 1, "Hello there.")])], async (requests) => {
+      const transcript = await transcribeAudio(jobId, {
+        sleepSeconds: async (seconds) => {
+          waits.push(seconds);
+          labels.push((await readJobJson(jobId, "status.json")).detail?.label);
+        },
+      });
+      assert.equal(transcript.segments.length, 1);
+      assert.deepEqual(waits, [109]); // Groq's 108 s, plus one second because Groq rounds down
+      assert.match(labels[0], /Waiting for Groq's free limit to refill \(about 2 minutes\)/);
+      assert.equal((await readJobJson(jobId, "status.json")).detail, undefined); // the note is gone afterwards
+
+      const models = await Promise.all(requests.map(async (request) => (await readForm(request)).get("model")));
+      assert.deepEqual(models, ["whisper-large-v3-turbo", "whisper-large-v3", "whisper-large-v3-turbo"]);
+    });
+  });
+});
+
+test("when the first model is full the same piece goes to the other model at once, without waiting", async () => {
+  await withTempJob(async (jobId) => {
+    await addTestAudio(jobId, 2, STEADY_TONE);
+    const limit = { status: 429, headers: { "retry-after": "900" }, body: { error: { message: "Rate limit reached" } } };
+    await withFakeGroq([limit, groqAnswer([segment(0, 1, "Hello there.")])], async (requests) => {
+      const transcript = await transcribeAudio(jobId, { sleepSeconds: async () => assert.fail("must not wait") });
+      assert.equal(transcript.segments.length, 1);
+      const models = await Promise.all(requests.map(async (request) => (await readForm(request)).get("model")));
+      assert.deepEqual(models, ["whisper-large-v3-turbo", "whisper-large-v3"]);
+    });
+  });
+});
+
+test("GROQ_WHISPER_MODEL keeps to one model, and a too-long request gets an honest message", async () => {
+  await withTempJob(async (jobId) => {
+    await addTestAudio(jobId, 2, STEADY_TONE);
+    const tooLong = { status: 413, body: { error: { message: "Request too large for model x ... on seconds of audio per hour (ASPH): Limit 1800, Requested 2171" } } };
+    await withFakeGroq([tooLong], async (requests) => {
+      await assert.rejects(transcribeAudio(jobId), /longer than Groq's free limit of 30 minutes of audio per hour/);
+      assert.equal(requests.length, 1);
+    }, { env: { GROQ_WHISPER_MODEL: "my-model" } });
+  });
+});
+
+test("a reply without words still gives a transcript, with an empty word list", async () => {
+  await withTempJob(async (jobId) => {
+    await addTestAudio(jobId, 5, STEADY_TONE);
+    await withFakeGroq([groqAnswer([segment(0, 1, "Hi there.")])], async () => {
+      const transcript = await transcribeAudio(jobId);
+      assert.equal(transcript.segments.length, 1);
+      assert.deepEqual(transcript.words, []);
     });
   });
 });
@@ -183,10 +260,16 @@ test("cuts a very long audio into pieces at quiet moments, and keeps the times r
     // The first cut belongs at 6.67 s: the quiet stretch 4-6 s is close enough, so it moves to its middle, 5 s.
     // The second belongs at 13.33 s: no quiet stretch is within 2 s of it, so it stays.
     await addTestAudio(jobId, 20, TONE_WITH_GAPS);
-    const replies = ["first", "second", "third"].map((text) => groqAnswer([segment(0.5, 1.5, text)]));
+    const replies = ["first", "second", "third"].map((text) => groqAnswer([segment(0.5, 1.5, text)], "English", [word(0.6, 1, text)]));
 
     await withFakeGroq(replies, async (requests) => {
-      const { segments } = await transcribeAudio(jobId, { maxPieceSeconds: 12, searchSeconds: 2 });
+      const { segments, words } = await transcribeAudio(jobId, { maxPieceSeconds: 12, searchSeconds: 2 });
+
+      // The word times are moved by each piece's offset, just like the segments.
+      assert.deepEqual(words.map((each) => each.text), ["first", "second", "third"]);
+      for (const [index, expected] of [0.6, 5.6, 13.933].entries()) {
+        assert.ok(Math.abs(words[index].start - expected) < 0.05, `word ${index} starts at ${words[index].start}`);
+      }
 
       assert.equal(requests.length, 3);
       assert.deepEqual(segments.map((each) => each.text), ["first", "second", "third"]);

@@ -10,8 +10,8 @@ export const metadata = {
 
 /*
   A look at the caption style presets: /caption-styles
-  The page only SHOWS the template in features/caption-styles/captionStylePresets.js.
-  It is not connected to the video tools yet, so no clip uses these styles.
+  The page only SHOWS the template in features/caption-styles/captionStylePresets.js, as still pictures.
+  The same styles are used for the real captions: they are picked on each clip's card (see FinalPanel).
 */
 export default function CaptionStylesPage() {
   return (
@@ -26,8 +26,8 @@ export default function CaptionStylesPage() {
         <h1 className={styles.title}>Caption styles</h1>
         <p className={styles.description}>
           {CAPTION_STYLE_PRESETS.length} looks for the captions and the hook line on a vertical clip, taken from the styles creators use most on
-          TikTok, Reels and Shorts. This page only shows the template, as one still picture per style. It is not connected to the video tools
-          yet, so no clip uses these styles.
+          TikTok, Reels and Shorts. This page only shows them as one still picture per style. The real captions use the same styles, and you pick one
+          on the card of a clip when you make its final short.
         </p>
         <p className={styles.description}>
           The shaded strip at the bottom of each picture is where the apps put their own buttons and text ({CAPTION_SAFE_ZONE.bottomPercent}% of the

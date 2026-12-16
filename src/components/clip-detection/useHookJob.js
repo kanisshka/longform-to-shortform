@@ -15,8 +15,9 @@ const hookUrl = (jobId, rank, kind) => `/api/clip-detection/jobs/${jobId}/clips/
   While the video is being made we ask again every 1.5 seconds. Everything comes from the server,
   so reloading the page shows a finished hook video again.
 
-  `makeHook(choice)` asks the server to make the video (or to try again).
-  Giving `choice` (0, 1 or 2) draws that one of the written hooks instead.
+  `makeHook(choice, looks)` asks the server to make the video (or to try again).
+  Giving `choice` (0, 1 or 2) draws that one of the written hooks instead. `looks` is optional: { captionStyle } (a style id
+  or "off") and { hookStyle } (a style id) draw the final short with that look.
   `requestFailed` is true when the server could not be reached to do that.
 */
 export function useHookJob(jobId, rank, kind = "hook") {
@@ -49,14 +50,18 @@ export function useHookJob(jobId, rank, kind = "hook") {
     };
   }, [isWaiting, jobId, rank, kind]);
 
-  async function makeHook(choice) {
+  async function makeHook(choice, { captionStyle, hookStyle } = {}) {
     setRequestFailed(false);
     try {
       setHook(
         await fetchJson(hookUrl(jobId, rank, kind), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(choice === undefined ? {} : { choice }),
+          body: JSON.stringify({
+            ...(choice !== undefined && { choice }),
+            ...(captionStyle !== undefined && { captionStyle }),
+            ...(hookStyle !== undefined && { hookStyle }),
+          }),
         }),
       );
     } catch {

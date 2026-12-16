@@ -86,6 +86,17 @@ test("a hook that does not exist is refused", async () => {
   });
 });
 
+
+// How many pixels of two frames differ clearly (the subtitle filter converts colours, so a plain area can shift by a hair: not counted).
+function changedPixels(fileA, fileB, second) {
+  const raw = (file) => execFileSync("ffmpeg", ["-v", "error", "-ss", String(second), "-i", file, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { maxBuffer: 50_000_000 });
+  const a = raw(fileA);
+  const b = raw(fileB);
+  let changed = 0;
+  for (let i = 0; i < a.length; i += 3) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) changed++;
+  return changed;
+}
+
 test("the hook can be drawn on a vertical video and saved under another name", async () => {
   await withTempJob(async (jobId) => {
     const folder = getJobFolder(jobId);
@@ -100,10 +111,9 @@ test("the hook can be drawn on a vertical video and saved under another name", a
 
     await overlayHook(jobId, 1, { sourceFileName: "reframe-1.mp4", outputFileName: "final-1.mp4" });
 
-    const frame = (file, second) =>
-      execFileSync("ffmpeg", ["-v", "error", "-ss", String(second), "-i", path.join(folder, file), "-frames:v", "1", "-f", "md5", "-"]).toString();
-    assert.notEqual(frame("final-1.mp4", 1), frame("reframe-1.mp4", 1)); // hook on screen at 1 s
-    assert.equal(frame("final-1.mp4", 4), frame("reframe-1.mp4", 4)); // gone by 4 s
+    const [final, plain] = [path.join(folder, "final-1.mp4"), path.join(folder, "reframe-1.mp4")];
+    assert.ok(changedPixels(final, plain, 1) > 300, "the hook should be on screen at 1 s");
+    assert.equal(changedPixels(final, plain, 4), 0); // gone by 4 s
     assert.equal(await jobFileExists(jobId, "hook-1.mp4"), false); // the plain-clip version was not made
   });
 });

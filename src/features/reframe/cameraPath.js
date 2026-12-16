@@ -5,15 +5,23 @@
   The output picture is a tall 9:16 window cut out of the wide video:
   - it is as tall as the video, or a little shorter when the face is small (a gentle zoom in, the same for the whole clip)
   - it follows the face smoothly, with the face a bit above the middle, like a person filming would frame it
-  - when the video cuts to another shot, the face suddenly jumps; the window jumps with it instead of sliding across (smoothing happens inside each shot only)
+  - it holds still while the face only wobbles a little (a "dead zone", see below) and glides when the speaker really moves,
+    so the picture does not shake
+  - when the video cuts to another shot, the face suddenly jumps or changes size; the window jumps with it instead of sliding across (smoothing happens inside each shot only)
 */
 const OUTPUT_RATIO = 9 / 16;
 const FACE_SHARE_OF_HEIGHT = 0.22; // the face should fill about this much of the window's height
 const MAX_ZOOM = 1.5;
 const FACE_HEIGHT_POSITION = 0.38; // the face sits this far down from the top of the window
-const SMOOTHING = 0.35; // 1 = jump to the face at once, small = move slowly. Applied once forwards and once backwards.
-const KEYFRAMES_PER_SECOND = 12; // how often the window's position is set. Between them the video steps, but at this rate it looks smooth.
+const SMOOTHING = 0.25; // 1 = jump to the face at once, small = move slowly. Applied once forwards and once backwards.
+// The face box found by the model wobbles by a few pixels from picture to picture, and a speaker always sways a little.
+// The camera ignores a face that stays inside this "dead zone" around the window's middle (as a share of the window's size),
+// and only moves when the face leaves it. Sideways it is smaller than up and down, because a sideways move shows more.
+const DEAD_ZONE_X = 0.07;
+const DEAD_ZONE_Y = 0.1;
+const KEYFRAMES_PER_SECOND = 30; // how often the window's position is set: once per picture of the video, so it glides instead of stepping
 const CUT_JUMP = 0.15; // a face that moves more than this share of the video's width between two pictures is a new shot, not a movement
+const CUT_SIZE_CHANGE = 1.4; // a face that gets this many times bigger or smaller between two pictures is also a new shot (a cut from a close-up to a wide shot)
 const CUT_MAX_GAP_SECONDS = 0.5; // (only when the two pictures are this close in time; over a longer gap we cannot tell)
 const MIN_FACE_SHARE = 0.15; // if the face is found in less than this share of the pictures, follow nothing and crop the centre
 
@@ -48,8 +56,8 @@ export function planCameraPath({ samples, sourceWidth, sourceHeight, clipSeconds
   // One piece per shot. Each piece has the times and wanted window middles of its pictures, already smoothed.
   const shots = splitIntoShots(withFace, sourceWidth).map((shot) => ({
     times: shot.map((sample) => sample.t),
-    x: smoothBothWays(shot.map((sample) => sample.face.cx)),
-    y: smoothBothWays(shot.map((sample) => sample.face.cy + (0.5 - FACE_HEIGHT_POSITION) * crop.height)),
+    x: smoothBothWays(holdSteady(shot.map((sample) => sample.face.cx), DEAD_ZONE_X * crop.width)),
+    y: smoothBothWays(holdSteady(shot.map((sample) => sample.face.cy + (0.5 - FACE_HEIGHT_POSITION) * crop.height), DEAD_ZONE_Y * crop.height)),
   }));
 
   const keyframes = [];
@@ -58,8 +66,9 @@ export function planCameraPath({ samples, sourceWidth, sourceHeight, clipSeconds
     const shot = findShot(shots, t);
     keyframes.push({
       t: Math.round(t * 1000) / 1000,
-      x: even(clamp(interpolate(shot.times, shot.x, t) - crop.width / 2, 0, sourceWidth - crop.width)),
-      y: even(clamp(interpolate(shot.times, shot.y, t) - crop.height / 2, 0, sourceHeight - crop.height)),
+      // Not rounded to whole pixels: the video is made bigger before it is cut (see renderReframe.js), so a small move stays small.
+      x: tenths(clamp(interpolate(shot.times, shot.x, t) - crop.width / 2, 0, sourceWidth - crop.width)),
+      y: tenths(clamp(interpolate(shot.times, shot.y, t) - crop.height / 2, 0, sourceHeight - crop.height)),
     });
   }
   return { mode: "tracked", facesFoundShare, crop, keyframes };
@@ -76,13 +85,15 @@ export function getCropSize(sourceWidth, sourceHeight, zoom) {
   return { width: even(width), height: even(Math.min(height, sourceHeight)) };
 }
 
-// Splits the pictures that have a face into shots: a new shot starts where the face jumps (see CUT_JUMP).
+// Splits the pictures that have a face into shots: a new shot starts where the face jumps or suddenly changes size (see CUT_JUMP, CUT_SIZE_CHANGE).
 export function splitIntoShots(withFace, sourceWidth) {
   const shots = [[withFace[0]]];
   for (let i = 1; i < withFace.length; i++) {
     const before = withFace[i - 1];
     const now = withFace[i];
-    const isCut = now.t - before.t <= CUT_MAX_GAP_SECONDS && Math.abs(now.face.cx - before.face.cx) > CUT_JUMP * sourceWidth;
+    const jumped = Math.abs(now.face.cx - before.face.cx) > CUT_JUMP * sourceWidth;
+    const resized = Math.max(now.face.height, before.face.height) / Math.min(now.face.height, before.face.height) > CUT_SIZE_CHANGE;
+    const isCut = now.t - before.t <= CUT_MAX_GAP_SECONDS && (jumped || resized);
     if (isCut) shots.push([now]);
     else shots[shots.length - 1].push(now);
   }
@@ -97,6 +108,21 @@ function findShot(shots, t) {
     if (t < (lastTime + nextTime) / 2) return shots[i];
   }
   return shots[shots.length - 1];
+}
+
+/*
+  The "dead zone". `wanted` is where the face is, picture after picture. The camera starts on the first face and
+  stays exactly where it is while the face is within `deadZone` of it. When the face goes further away, the camera
+  moves just far enough to keep the face at the edge of the zone. A face that only wobbles gives a camera that
+  does not move at all; a speaker who walks away is followed.
+*/
+export function holdSteady(wanted, deadZone) {
+  let camera = wanted[0];
+  return wanted.map((value) => {
+    if (value > camera + deadZone) camera = value - deadZone;
+    else if (value < camera - deadZone) camera = value + deadZone;
+    return camera;
+  });
 }
 
 // Smooths a list of numbers by letting each one drift towards the next, once forwards and once backwards.
@@ -126,3 +152,4 @@ function median(numbers) {
 
 const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
 const even = (value) => Math.floor(value / 2) * 2;
+const tenths = (value) => Math.round(value * 10) / 10;

@@ -29,7 +29,13 @@ const DEFAULT_TIMEOUT_MS = 5 * 60 * 1000;
   withoutAI.js) catches this kind of error. Every other error (a wrong key, a wrong request, an answer that cannot be
   used) is a real problem to fix, so it is a plain Error and is never hidden behind a fallback.
 */
-export class GroqUnavailableError extends Error {}
+export class GroqUnavailableError extends Error {
+  // `waitSeconds` is set when Groq said "too many requests" and told how long to wait (so the caller may wait or try something else).
+  constructor(message, { cause, waitSeconds = null } = {}) {
+    super(message, { cause });
+    this.waitSeconds = waitSeconds;
+  }
+}
 
 export function isGroqUnavailable(error) {
   return error instanceof GroqUnavailableError;
@@ -56,8 +62,9 @@ export function checkGroqKey() {
 */
 export async function postToGroq(
   path,
-  { body, headers = {}, timeoutMs = DEFAULT_TIMEOUT_MS, backoffSeconds = DEFAULT_BACKOFF_SECONDS } = {},
+  { body, headers = {}, timeoutMs = DEFAULT_TIMEOUT_MS, backoffSeconds = DEFAULT_BACKOFF_SECONDS, maxWaitSeconds = MAX_WAIT_SECONDS, onWait } = {},
 ) {
+  let waitedSeconds = 0; // the time spent waiting for a "too many requests" limit, in all tries of this request
   const apiKey = checkGroqKey();
 
   for (let attempt = 1; ; attempt++) {
@@ -93,11 +100,18 @@ export async function postToGroq(
 
     if (reply.status === 429) {
       const waitSeconds = readSeconds(reply.retryAfter);
-      if (waitSeconds !== null && waitSeconds <= MAX_WAIT_SECONDS && !isLastTry) {
-        await sleep(waitSeconds);
+      // `maxWaitSeconds` is the most this request may spend waiting in total. Groq's number is rounded down, so a second is added.
+      // Normally a wait uses up one of the 3 tries. A caller that allows long waits (the speech-to-text, which may have to
+      // wait for the hourly limit to refill) can wait as often as it needs inside that time: the request is fine, only the limit is used up.
+      const patient = maxWaitSeconds > MAX_WAIT_SECONDS;
+      if (waitSeconds !== null && waitedSeconds + waitSeconds + 1 <= maxWaitSeconds && (patient || !isLastTry)) {
+        waitedSeconds += waitSeconds + 1;
+        await onWait?.(waitSeconds + 1);
+        await sleep(waitSeconds + 1);
+        if (patient) attempt--;
         continue;
       }
-      throw new GroqUnavailableError(limitReachedMessage(waitSeconds), { cause });
+      throw new GroqUnavailableError(limitReachedMessage(waitSeconds), { cause, waitSeconds });
     }
 
     if (reply.status >= 500) {
@@ -170,6 +184,11 @@ function explainStatus(status, groqMessage) {
     return "Groq does not offer the model this app asked for. Set GROQ_AI_MODEL (the AI) or GROQ_WHISPER_MODEL (the speech-to-text) in the file .env.local to a model your Groq account offers, then restart the app.";
   }
   if (status === 413) {
+    // Groq's free plan allows a number of seconds of audio per hour, and one request can never be more than that.
+    const limit = Number(/Limit (\d+)/.exec(groqMessage)?.[1]);
+    if (/seconds of audio per hour/i.test(groqMessage) && limit > 0) {
+      return `This part of the video is longer than Groq's free limit of ${Math.round(limit / 60)} minutes of audio per hour, so it cannot be sent in one piece.`;
+    }
     return "The audio file is too big for Groq's upload limit.";
   }
   if (status === 400) {

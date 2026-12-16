@@ -9,6 +9,8 @@ import { beginFinalShort, describeFinalShort, runFinalShort } from "@/features/f
   POST /api/clip-detection/jobs/<jobId>/clips/<rank>/final
        Makes the final short (vertical, with the hook). Also used to try again after a failure.
        Optional body { "choice": 1 } switches to another written hook and draws it.
+       Optional body { "captionStyle": "karaoke" } (or "off") switches the caption look and draws it again.
+       Optional body { "hookStyle": "word-pop" } switches the look of the hook line and draws it again.
 */
 export async function GET(_request, { params }) {
   const clip = await findClip(params);
@@ -21,14 +23,14 @@ export async function POST(request, { params }) {
   const clip = await findClip(params);
   if (!clip) return clipNotFound();
 
-  const { choice } = await request.json().catch(() => ({}));
+  const { choice, captionStyle, hookStyle } = await request.json().catch(() => ({}));
   if (choice !== undefined && !Number.isInteger(choice)) {
     return Response.json({ error: "That hook does not exist." }, { status: 400 });
   }
 
   let started;
   try {
-    started = await beginFinalShort(clip.jobId, clip.rank, choice);
+    started = await beginFinalShort(clip.jobId, clip.rank, choice, captionStyle, hookStyle);
   } catch (error) {
     return Response.json({ error: error.message }, { status: 400 });
   }

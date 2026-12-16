@@ -1,0 +1,49 @@
+import { rm } from "node:fs/promises";
+import path from "node:path";
+import { CAPTION_STYLE_PRESETS } from "../caption-styles/captionStylePresets.js";
+import { getJobFolder, readJobJsonIfExists, writeJobJson } from "../viral-clip-detection/jobStorage.js";
+
+/*
+  Which caption style one clip gets. The user picks it on the clip's card (see FinalPanel), and the choice is saved in
+  final-<rank>-captions.json, so every clip can have its own look, and the choice survives a page reload.
+
+  The style in use is, in this order:
+  1. the clip's own choice (a style id, or "off" for no captions),
+  2. CAPTIONS=off in .env.local (no captions at all),
+  3. CAPTION_STYLE in .env.local,
+  4. the default, "bold-highlight".
+*/
+export const CAPTIONS_OFF = "off";
+export const DEFAULT_CAPTION_STYLE = "bold-highlight";
+
+export const getCaptionChoiceFileName = (rank) => `final-${rank}-captions.json`;
+
+export function isCaptionChoice(value) {
+  return value === CAPTIONS_OFF || CAPTION_STYLE_PRESETS.some((preset) => preset.id === value);
+}
+
+export async function readCaptionChoice(jobId, rank) {
+  const saved = await readJobJsonIfExists(jobId, getCaptionChoiceFileName(rank));
+  return isCaptionChoice(saved?.style) ? saved.style : null;
+}
+
+// The style id that is in use for this clip, or "off". (An unknown CAPTION_STYLE is returned as it is, so burnCaptions can report it.)
+export async function getCaptionStyleId(jobId, rank) {
+  const own = await readCaptionChoice(jobId, rank);
+  if (own) return own;
+  if (["off", "false", "no", "0"].includes((process.env.CAPTIONS ?? "").trim().toLowerCase())) return CAPTIONS_OFF;
+  return (process.env.CAPTION_STYLE ?? "").trim().toLowerCase() || DEFAULT_CAPTION_STYLE;
+}
+
+/*
+  Saves the user's choice for one clip. The videos that have the old captions on them (the captioned vertical video and the
+  final short) are deleted, so the next run draws the new look and nothing out of date is left to show. The vertical video
+  itself is kept: only the captions and the hook are drawn again, which takes seconds.
+*/
+export async function chooseCaptionStyle(jobId, rank, style) {
+  if (!isCaptionChoice(style)) throw new Error("That caption style does not exist.");
+  await writeJobJson(jobId, getCaptionChoiceFileName(rank), { style });
+  for (const fileName of [`captioned-${rank}.mp4`, `final-${rank}.mp4`]) {
+    await rm(path.join(getJobFolder(jobId), fileName), { force: true });
+  }
+}
