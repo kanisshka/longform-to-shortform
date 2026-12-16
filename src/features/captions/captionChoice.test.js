@@ -1,5 +1,6 @@
 // Automatic tests for the caption look chosen for a clip. Run them with:  node --test
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { access, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
@@ -73,7 +74,6 @@ const pick = ({ captionStyle, captionsPossible }) => ({ captionStyle, captionsPo
 
 test("burnCaptions draws the clip's own look, and nothing when the pick is off", async () => {
   await withTempJob(async (jobId) => {
-    const { execFileSync } = await import("node:child_process");
     execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x335577:s=360x640:r=25:d=3", "-f", "lavfi", "-i", "sine=f=300:d=3", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", path.join(getJobFolder(jobId), "reframe-1.mp4")]);
     await writeJobJson(jobId, "clips.json", { clips: [{ rank: 1, start: 10, end: 13 }] });
     await writeJobJson(jobId, "transcript.json", { segments: [], words: [{ start: 10.5, end: 11, text: "hello" }] });
@@ -81,7 +81,11 @@ test("burnCaptions draws the clip's own look, and nothing when the pick is off",
     await withSettings({ CAPTIONS: undefined, CAPTION_STYLE: undefined }, async () => {
       await chooseCaptionStyle(jobId, 1, "word-pop");
       assert.equal((await burnCaptions(jobId, 1)).captioned, true);
-      assert.match(await readFile(path.join(getJobFolder(jobId), "captions-1.ass"), "utf8"), /Style: Default,Luckiest Guy,/);
+      // Word Pop's highlight is green #22E55E: the spoken word "hello" must be drawn in it at 0.75 s.
+      const frame = execFileSync("ffmpeg", ["-v", "error", "-ss", "0.75", "-i", path.join(getJobFolder(jobId), "captioned-1.mp4"), "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { maxBuffer: 10_000_000 });
+      let green = 0;
+      for (let i = 0; i < frame.length; i += 3) if (frame[i] < 90 && frame[i + 1] > 190 && frame[i + 2] < 140) green++;
+      assert.ok(green > 100, "the Word Pop highlight colour is expected on the spoken word");
 
       await chooseCaptionStyle(jobId, 1, "off");
       const off = await burnCaptions(jobId, 1);

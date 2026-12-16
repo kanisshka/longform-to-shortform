@@ -1,9 +1,9 @@
 /*
   Caption style presets: a STATIC TEMPLATE (data only).
 
-  Status: the word-by-word captions of the final short use these presets (features/captions: buildAss.js turns one preset
-  into a subtitle file, burnCaptions.js draws it with FFmpeg). The "hookLine" blocks are the looks of the hook line: the user picks one on a clip's card and
-  hook-overlay/buildHookAss.js draws it. The /caption-styles page only shows the presets as pictures.
+  Status: the word-by-word captions of the final short use these presets (features/captions and features/text-overlay: the
+  preset is drawn as pictures that FFmpeg lays over the video). The "hookLine" blocks are the looks of the hook line: the user picks one on a clip's card and
+  text-overlay/renderTextFrames.js draws it. The /caption-styles page only shows the presets as pictures.
   Not drawn exactly as described yet: "key-word" (only the most important word) and "spoken-word-box" (a box round the
   spoken word) are drawn as "spoken-word": the word being said gets the highlight colour.
 
