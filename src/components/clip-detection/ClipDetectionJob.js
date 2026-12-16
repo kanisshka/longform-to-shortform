@@ -21,7 +21,7 @@ export default function ClipDetectionJob({ jobId }) {
     );
   }
   if (job.status.state === "done") {
-    return <ClipResults jobId={jobId} result={job.result} />;
+    return <ClipResults jobId={jobId} result={job.result} shorts={job.shorts} />;
   }
   return <RunProgress status={job.status} onStart={startJob} startFailed={startFailed} />;
 }

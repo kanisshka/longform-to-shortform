@@ -1,6 +1,7 @@
 import { rm } from "node:fs/promises";
 import path from "node:path";
 import { CAPTION_STYLE_PRESETS } from "../caption-styles/captionStylePresets.js";
+import { readShortsSettings } from "../create-shorts/shortsSettings.js";
 import { getJobFolder, readJobJsonIfExists, writeJobJson } from "../viral-clip-detection/jobStorage.js";
 
 /*
@@ -14,10 +15,11 @@ export const getHookStyleFileName = (rank) => `final-${rank}-hookstyle.json`;
 
 export const isHookStyle = (value) => CAPTION_STYLE_PRESETS.some((preset) => preset.id === value);
 
-// The id of the look in use for this clip.
+// The id of the look in use for this clip: its own pick, else the one picked for the whole video on the home page, else the default.
 export async function getHookStyleId(jobId, rank) {
   const saved = await readJobJsonIfExists(jobId, getHookStyleFileName(rank));
-  return isHookStyle(saved?.style) ? saved.style : DEFAULT_HOOK_STYLE;
+  if (isHookStyle(saved?.style)) return saved.style;
+  return (await readShortsSettings(jobId))?.hookStyle ?? DEFAULT_HOOK_STYLE;
 }
 
 // Saves the user's pick. The videos that have the old hook on them are deleted (like in chooseHook), so the next run draws the new one.

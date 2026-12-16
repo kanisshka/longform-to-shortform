@@ -1,6 +1,6 @@
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import FeatureGrid from "@/components/dashboard/FeatureGrid";
-import VideoInput from "@/components/dashboard/VideoInput";
+import CreateShorts from "@/components/create-shorts/CreateShorts";
 import styles from "./page.module.css";
 
 export default function DashboardPage() {
@@ -8,7 +8,7 @@ export default function DashboardPage() {
     <main className={styles.page}>
       <div className={styles.hero}>
         <DashboardHeader />
-        <VideoInput />
+        <CreateShorts />
       </div>
       <FeatureGrid />
     </main>

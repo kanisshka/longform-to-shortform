@@ -1,4 +1,6 @@
 import { after } from "next/server";
+import { describeShortsBatch, makeAllShorts, markShortsComing } from "@/features/create-shorts/makeAllShorts";
+import { readShortsSettings, saveShortsSettings } from "@/features/create-shorts/shortsSettings";
 import { readStatus } from "@/features/viral-clip-detection/jobStatus";
 import { findJob, readJobJson, readJobJsonIfExists } from "@/features/viral-clip-detection/jobStorage";
 import { addViralScores, computeViralScores } from "@/features/viral-score/computeViralScores";
@@ -11,6 +13,9 @@ import { beginClipDetection, runClipDetection } from "@/features/viral-clip-dete
 
   POST /api/clip-detection/jobs/<jobId>
        Starts finding the clips. Also used to try again after a failure.
+       Optional body { "captionStyle": "karaoke", "hookStyle": "word-pop" } is "Create shorts": the looks are saved with the
+       video, and once the clips are found a short is made for every one of them (see create-shorts/makeAllShorts.js).
+       A "Try again" without a body keeps the looks that were saved before.
 */
 export async function GET(_request, { params }) {
   const { jobId } = await params;
@@ -19,25 +24,38 @@ export async function GET(_request, { params }) {
   return Response.json(await describeJob(jobId));
 }
 
-export async function POST(_request, { params }) {
+export async function POST(request, { params }) {
   const { jobId } = await params;
   if (!(await findJob(jobId))) return videoNotFound();
+
+  const looks = await request.json().catch(() => null);
+  if (looks?.captionStyle !== undefined || looks?.hookStyle !== undefined) {
+    try {
+      await saveShortsSettings(jobId, looks);
+    } catch (error) {
+      return Response.json({ error: error.message }, { status: 400 });
+    }
+  }
 
   // Finding the clips takes minutes, so it carries on after this response is sent.
   // The page follows its progress through GET.
   if (await beginClipDetection(jobId)) {
-    after(() => runClipDetection(jobId));
+    if (await readShortsSettings(jobId)) await markShortsComing(jobId);
+    after(async () => {
+      await runClipDetection(jobId);
+      await makeAllShorts(jobId); // does nothing unless the video was started with "Create shorts"
+    });
   }
   return Response.json(await describeJob(jobId), { status: 202 });
 }
 
 async function describeJob(jobId) {
   const status = await readStatus(jobId);
-  if (status.state !== "done") return { status, result: null };
+  if (status.state !== "done") return { status, result: null, shorts: await describeShortsBatch(jobId) };
 
   // Videos finished before Viral Score Analysis existed have no viral-score.json yet. It takes a second to make.
   const viralScore = (await readJobJsonIfExists(jobId, "viral-score.json")) ?? (await computeViralScores(jobId));
-  return { status, result: addViralScores(await readJobJson(jobId, "clips.json"), viralScore) };
+  return { status, result: addViralScores(await readJobJson(jobId, "clips.json"), viralScore), shorts: await describeShortsBatch(jobId) };
 }
 
 function videoNotFound() {

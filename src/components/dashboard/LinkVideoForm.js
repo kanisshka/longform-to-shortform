@@ -1,13 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LinkIcon } from "@/components/icons";
 import { checkVideoLink } from "@/features/video-link/linkRules";
 import styles from "./VideoInput.module.css";
 
 const NOTE_ID = "link-input-note";
-const HELP = "Paste a YouTube link. The video is downloaded, then the clips are found.";
+const HELP = "Paste a YouTube link and press Add video. The video is downloaded; then you choose the look and create the shorts.";
 
 // Reads a streamed answer and calls `onMessage` with each line, turned from JSON text into an object.
 async function readLines(body, onMessage) {
@@ -27,14 +26,14 @@ async function readLines(body, onMessage) {
 }
 
 /*
-  The link field: paste a YouTube link and press Analyze.
-  The link is checked here first, then the server downloads the video into a new job folder (like an upload),
-  and then it starts finding the clips and opens the page that shows the progress, the same as for an upload.
+  The link field: paste a YouTube link and press "Add video".
+  The link is checked here first, then the server downloads the video into a new job folder (like an upload).
+  It does NOT start anything: it tells the parent the video is ready (`onReady({ jobId, label })`), and the user starts the
+  work with "Create shorts" after choosing the caption and hook styles (see CreateShorts).
 */
-export default function LinkVideoForm() {
-  const router = useRouter();
+export default function LinkVideoForm({ onReady, disabled = false }) {
   const [link, setLink] = useState("");
-  // status: "idle" | "downloading" | "error"  (after a successful download we leave this page)
+  // status: "idle" | "downloading" | "done" | "error"
   const [state, setState] = useState({ status: "idle", message: HELP });
 
   async function handleSubmit(event) {
@@ -74,10 +73,8 @@ export default function LinkVideoForm() {
         return;
       }
 
-      setState({ status: "downloading", message: "Download finished. Opening the progress page…", percent: 100 });
-      // Same as after an upload: start finding the clips. If starting fails, the progress page has a button for it.
-      await fetch(`/api/clip-detection/jobs/${jobId}`, { method: "POST" }).catch(() => {});
-      router.push(`/clip-detection/${jobId}`);
+      setState({ status: "done", message: "" }); // the "Ready" box of the page says what is next
+      onReady({ jobId, label: checked.url });
     } catch {
       setState({ status: "error", message: "The download failed. Check that the app is running and try again." });
     }
@@ -98,10 +95,10 @@ export default function LinkVideoForm() {
           aria-describedby={NOTE_ID}
           value={link}
           onChange={(event) => setLink(event.target.value)}
-          disabled={isDownloading}
+          disabled={isDownloading || disabled}
         />
-        <button className={styles.analyzeButton} type="submit" disabled={isDownloading || link.trim() === ""}>
-          {isDownloading ? "Downloading…" : "Analyze"}
+        <button className={styles.analyzeButton} type="submit" disabled={isDownloading || disabled || link.trim() === ""}>
+          {isDownloading ? "Downloading…" : "Add video"}
         </button>
       </form>
       {/* role="status" makes screen readers announce each new message */}

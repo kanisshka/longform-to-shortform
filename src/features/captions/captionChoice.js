@@ -1,6 +1,7 @@
 import { rm } from "node:fs/promises";
 import path from "node:path";
 import { CAPTION_STYLE_PRESETS } from "../caption-styles/captionStylePresets.js";
+import { readShortsSettings } from "../create-shorts/shortsSettings.js";
 import { getJobFolder, readJobJsonIfExists, writeJobJson } from "../viral-clip-detection/jobStorage.js";
 
 /*
@@ -9,9 +10,10 @@ import { getJobFolder, readJobJsonIfExists, writeJobJson } from "../viral-clip-d
 
   The style in use is, in this order:
   1. the clip's own choice (a style id, or "off" for no captions),
-  2. CAPTIONS=off in .env.local (no captions at all),
-  3. CAPTION_STYLE in .env.local,
-  4. the default, "bold-highlight".
+  2. the look picked for the whole video on the home page (see create-shorts/shortsSettings.js),
+  3. CAPTIONS=off in .env.local (no captions at all),
+  4. CAPTION_STYLE in .env.local,
+  5. the default, "bold-highlight".
 */
 export const CAPTIONS_OFF = "off";
 export const DEFAULT_CAPTION_STYLE = "bold-highlight";
@@ -31,6 +33,8 @@ export async function readCaptionChoice(jobId, rank) {
 export async function getCaptionStyleId(jobId, rank) {
   const own = await readCaptionChoice(jobId, rank);
   if (own) return own;
+  const forTheVideo = await readShortsSettings(jobId);
+  if (forTheVideo) return forTheVideo.captionStyle;
   if (["off", "false", "no", "0"].includes((process.env.CAPTIONS ?? "").trim().toLowerCase())) return CAPTIONS_OFF;
   return (process.env.CAPTION_STYLE ?? "").trim().toLowerCase() || DEFAULT_CAPTION_STYLE;
 }

@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 import { GlobalFonts } from "@napi-rs/canvas";
 import { FONTS_FOLDER } from "../captions/fontsFolder.js";
+import { fontFamilyOf, isFontFile } from "./fontNames.js";
 
 /*
   The free fonts that ship with the project (the "fonts" folder, licences in fonts/licenses) are registered once, under the
@@ -13,10 +14,8 @@ let registered = false;
 export function registerBundledFonts() {
   if (registered) return;
   for (const fileName of readdirSync(FONTS_FOLDER)) {
-    if (!/\.(ttf|otf)$/i.test(fileName)) continue;
-    // "LuckiestGuy-Regular.ttf" -> "Luckiest Guy", "Montserrat-Bold.ttf" -> "Montserrat"
-    const family = path.basename(fileName).split("-")[0].replace(/([a-z])([A-Z])/g, "$1 $2");
-    GlobalFonts.registerFromPath(path.join(FONTS_FOLDER, fileName), family);
+    if (!isFontFile(fileName)) continue;
+    GlobalFonts.registerFromPath(path.join(FONTS_FOLDER, fileName), fontFamilyOf(fileName));
   }
   registered = true;
 }

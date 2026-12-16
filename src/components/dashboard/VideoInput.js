@@ -1,21 +1,23 @@
+"use client";
+
 import UploadVideoButton from "@/components/clip-detection/UploadVideoButton";
 import LinkVideoForm from "./LinkVideoForm";
 import styles from "./VideoInput.module.css";
 
 /*
-  The two ways to bring in a video: paste a link or upload a file.
-
-  Uploading a video starts AI Viral Clip Detection and opens the page with its progress and results.
-  Pasting a YouTube link downloads the video and starts the same detection (see LinkVideoForm).
+  The two ways to bring in a video: paste a link or upload a file. They are separate buttons.
+  Neither starts the work. Each one only gets the video onto the server and calls `onVideoReady({ jobId, label })`;
+  the user then picks the caption and hook styles and presses "Create shorts" (see CreateShorts).
+  `disabled` locks both while the shorts are being started.
 */
-export default function VideoInput() {
+export default function VideoInput({ onVideoReady, disabled = false }) {
   return (
     <section className={styles.videoInput} aria-label="Add a video">
-      <LinkVideoForm />
+      <LinkVideoForm onReady={onVideoReady} disabled={disabled} />
 
       <p className={styles.separator}>or</p>
 
-      <UploadVideoButton buttonClassName={styles.uploadButton} />
+      <UploadVideoButton buttonClassName={styles.uploadButton} onReady={onVideoReady} disabled={disabled} />
     </section>
   );
 }

@@ -1,0 +1,30 @@
+/* A phone shape around the demo, so it reads as a vertical short */
+.phone {
+  width: 100%;
+  max-width: 270px;
+  margin: 0 auto;
+  padding: 8px;
+  border-radius: 34px;
+  background: #1c1b19;
+  box-shadow: 0 12px 32px rgb(28 27 25 / 0.18);
+}
+
+.screen {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: 27px;
+  background: linear-gradient(160deg, #3b556e, #1f2c3a); /* used when the demo video is missing */
+}
+
+.video,
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.video {
+  object-fit: cover;
+}

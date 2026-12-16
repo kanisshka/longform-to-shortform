@@ -1,50 +1,19 @@
-import { wrapHook } from "../hook-overlay/hookText.js";
 import { drawTextBlock } from "./drawTextBlock.js";
+import { captionBlock, hookBlock } from "./textBlocks.js";
 
 /*
-  Turns a caption style or a hook look into pictures (PNG, see-through, the size of the video).
-  The sizes are percentages of the video's size, like everywhere else.
+  Turns a caption style or a hook look into pictures (PNG, see-through, the size of the video) for FFmpeg to lay over the video.
+  What is painted is decided by textBlocks.js, which the browser preview uses too.
 */
 
 // One caption picture: the whole `line`, with the word number `wordIndex` highlighted (and drawn at `scale`).
 export function renderCaptionFrame({ preset, line, wordIndex, scale, width, height }) {
-  const { font, colors, highlight } = preset;
-  const fadedOpacity = highlight.fadedOpacity ?? 0.6;
-  const words = line.words.map((word, index) => {
-    const spoken = index === wordIndex;
-    return {
-      text: font.uppercase ? word.text.toUpperCase() : word.text,
-      color: spoken ? colors.highlight : colors.text,
-      alpha: highlight.mode === "spoken-word-bright" && !spoken ? fadedOpacity : 1,
-      scale: spoken ? scale : 1,
-    };
-  });
-  return drawTextBlock({
-    width,
-    height,
-    look: preset,
-    fontSize: (font.sizePercent / 100) * height,
-    lines: [words],
-    x: width / 2,
-    y: (preset.position.topPercent / 100) * height,
-  });
+  return drawTextBlock({ width, height, ...captionBlock({ preset, line, wordIndex, scale, width, height }) });
 }
 
-// The hook picture: the hook text wrapped into centred lines (wrapHook decides the line breaks).
+// The hook picture.
 export function renderHookFrame({ text, hookLine, width, height }) {
-  const shown = hookLine.font.uppercase ? text.toUpperCase() : text;
-  const lines = wrapHook(shown, hookLine.maxCharsPerLine)
-    .split("\n")
-    .map((line) => line.split(/\s+/).filter(Boolean).map((word) => ({ text: word, color: hookLine.colors.text })));
-  return drawTextBlock({
-    width,
-    height,
-    look: hookLine,
-    fontSize: (hookLine.font.sizePercent / 100) * height,
-    lines,
-    x: width / 2,
-    y: (hookLine.topPercent / 100) * height,
-  });
+  return drawTextBlock({ width, height, ...hookBlock({ text, hookLine, width, height }) });
 }
 
 // A picture with nothing on it, for the moments between caption lines.

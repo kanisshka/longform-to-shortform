@@ -4,14 +4,16 @@ import { useRef, useState } from "react";
 import ClipCard from "./ClipCard";
 import styles from "./ClipResults.module.css";
 import ClipTimeline from "./ClipTimeline";
+import ShortsProgress from "./ShortsProgress";
 import { sortByViralScore } from "./clipDisplay";
 
 /*
   The screen for a finished video: the video itself, a timeline showing where the best clips
   are, and a card for each clip. Clicking a clip, on the timeline or in the list, plays the video from there.
-  `result` is clips.json (see pickTopClips.js).
+  `result` is clips.json (see pickTopClips.js); `shorts` is how far "Create shorts" is (see create-shorts/makeAllShorts.js).
 */
-export default function ClipResults({ jobId, result }) {
+export default function ClipResults({ jobId, result, shorts }) {
+  const makingShorts = shorts?.state === "running";
   const { durationSeconds } = result;
   const clips = sortByViralScore(result.clips); // best viral score first
   const videoRef = useRef(null);
@@ -27,6 +29,7 @@ export default function ClipResults({ jobId, result }) {
 
   return (
     <div className={styles.results}>
+      <ShortsProgress shorts={shorts} clipCount={clips.length} />
       <section className={styles.player} aria-label="Video and timeline">
         <video
           ref={videoRef}
@@ -51,7 +54,7 @@ export default function ClipResults({ jobId, result }) {
         <ol className={styles.list}>
           {clips.map((clip) => (
             <li key={clip.rank}>
-              <ClipCard jobId={jobId} clip={clip} onPlay={playClip} />
+              <ClipCard jobId={jobId} clip={clip} onPlay={playClip} makingShorts={makingShorts} />
             </li>
           ))}
         </ol>

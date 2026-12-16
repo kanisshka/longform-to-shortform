@@ -1,7 +1,10 @@
 import { readJobJson, writeJobJson } from "./jobStorage.js";
 import { writeClipTitle } from "./writeClipTitle.js";
 
-export const MAX_CLIPS = 5;
+export const MAX_CLIPS = 10;
+// The lowest viral score a clip may have to be offered: "Good" and better (see viral-score/combine.js getScoreLabel). "Fair" and "Low" clips are left out.
+// The thresholds are rules of thumb, not checked against real view counts.
+export const MIN_CLIP_SCORE = 60;
 
 /*
   Step 7: choose the clips to show the user, and give each a title.
@@ -9,7 +12,9 @@ export const MAX_CLIPS = 5;
   1. Put the scored clips in order, best viral score first.
   2. Go down that list and keep a clip only if it doesn't overlap a clip we already kept.
      (A clip that overlaps a better one is mostly the same moment again.)
-  3. Stop at 5 clips. A short video may only have room for fewer.
+  3. Keep only clips that are good enough (a viral score of MIN_CLIP_SCORE or more, "Good" and better) and stop at
+     MAX_CLIPS (10). A video with only two good moments gets two clips. If nothing reaches the minimum, the single best
+     clip is still offered, so a video never ends up with no clip at all.
   4. The AI writes a title and a one-line reason for each of those clips, and only for those.
 
   The result is saved as clips.json, the final answer of clip detection.
@@ -38,13 +43,15 @@ export async function pickTopClips(jobId, { onProgress, writeTitle = writeClipTi
   return result;
 }
 
-// Returns the best clips that don't overlap each other, best first, each with its rank (1, 2, 3...).
-export function chooseTopClips(ratings, maxClips = MAX_CLIPS) {
+// Returns the good clips that don't overlap each other, best first, each with its rank (1, 2, 3...): at most `maxClips`,
+// none below `minScore` (except the single best clip when none reaches it).
+export function chooseTopClips(ratings, maxClips = MAX_CLIPS, minScore = MIN_CLIP_SCORE) {
   const bestFirst = [...ratings].sort(compareClips);
 
   const chosen = [];
   for (const clip of bestFirst) {
     if (chosen.length === maxClips) break;
+    if (chosen.length > 0 && clip.viralScore < minScore) break; // best first: every clip after this one is worse
     if (!chosen.some((kept) => overlaps(kept, clip))) chosen.push(clip);
   }
   return chosen.map((clip, index) => ({ rank: index + 1, ...clip }));

@@ -15,8 +15,8 @@ import { useHookJob } from "./useHookJob";
   Before the short is made the picks are only remembered on the page and sent with "Create final short". After that, picking
   another look makes the short again with it (only the captions and the hook are redrawn, which takes seconds).
 */
-export default function FinalPanel({ jobId, clip }) {
-  const { hook, makeHook, requestFailed } = useHookJob(jobId, clip.rank, "final");
+export default function FinalPanel({ jobId, clip, makingShorts = false }) {
+  const { hook, makeHook, requestFailed } = useHookJob(jobId, clip.rank, "final", { keepWatching: makingShorts });
   const [pickedStyle, setPickedStyle] = useState(null); // a caption look picked before the short exists
   const [pickedHookStyle, setPickedHookStyle] = useState(null); // the same for the hook line
 
@@ -76,6 +76,16 @@ export default function FinalPanel({ jobId, clip }) {
   }
 
   const failed = status.state === "failed";
+  if (makingShorts && status.state === "idle") {
+    return (
+      <div className={styles.panel}>
+        <p className={styles.working} role="status">
+          <span className={styles.spinner} aria-hidden="true" />
+          Waiting for its turn…
+        </p>
+      </div>
+    );
+  }
   return (
     <div className={styles.panel}>
       {failed && (

@@ -1,0 +1,56 @@
+.slider {
+  position: relative;
+}
+
+/* One row that scrolls sideways; each card snaps into place. The scrollbar is hidden because the arrows do the job. */
+.track {
+  display: flex;
+  gap: 10px;
+  padding: 4px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.track > * {
+  flex-shrink: 0;
+  scroll-snap-align: start;
+}
+
+.arrow {
+  position: absolute;
+  top: 80px; /* about the middle of the pictures */
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.arrow[data-side="left"] {
+  left: -10px;
+}
+
+.arrow[data-side="right"] {
+  right: -10px;
+}
+
+.arrow:hover:not(:disabled) {
+  border-color: var(--color-accent);
+}
+
+.arrow:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
