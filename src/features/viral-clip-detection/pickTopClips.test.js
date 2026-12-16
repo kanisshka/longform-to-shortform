@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readJobJsonIfExists, writeJobJson } from "./jobStorage.js";
-import { chooseTopClips, pickTopClips } from "./pickTopClips.js";
+import { chooseTopClips, MAX_CLIPS, MIN_CLIP_SCORE, pickTopClips } from "./pickTopClips.js";
 import { withTempJob } from "./withTempJob.js";
 
 // A scored clip (viral score 0 to 100). Only the fields the ranking looks at matter here.
@@ -43,13 +43,27 @@ test("a worse clip is kept when the better one it overlapped was itself dropped"
   assert.deepEqual(startsOf(top), [0, 40]);
 });
 
-test("keeps at most 5 clips", () => {
-  const sevenClips = Array.from({ length: 7 }, (_, index) => clip(index * 30, index * 30 + 25, 90 - index));
-  assert.equal(chooseTopClips(sevenClips).length, 5);
-  assert.equal(chooseTopClips(sevenClips, 2).length, 2);
+test("keeps at most 10 clips, or as many as the caller allows", () => {
+  const twelveClips = Array.from({ length: 12 }, (_, index) => clip(index * 30, index * 30 + 25, 95 - index));
+  assert.equal(MAX_CLIPS, 10);
+  assert.equal(chooseTopClips(twelveClips).length, 10);
+  assert.equal(chooseTopClips(twelveClips, 2).length, 2);
 });
 
-test("gives fewer than 5 when not enough clips fit without overlapping", () => {
+test("clips below the minimum score are left out, so a video with two good moments gets two clips", () => {
+  const clips = [clip(0, 25, 80), clip(30, 55, 65), clip(60, 85, 59), clip(90, 115, 45), clip(120, 145, 20)];
+  assert.deepEqual(startsOf(chooseTopClips(clips)), [0, 30]); // "Fair" (45-59) and "Low" clips are left out
+  assert.equal(MIN_CLIP_SCORE, 60); // "Good" and better
+  assert.deepEqual(startsOf(chooseTopClips([clip(0, 25, 60), clip(30, 55, 59)])), [0]); // 60 is good enough, 59 is not
+});
+
+test("when nothing reaches the minimum, the single best clip is still offered", () => {
+  const top = chooseTopClips([clip(0, 25, 30), clip(30, 55, 40), clip(60, 85, 20)]);
+  assert.deepEqual(startsOf(top), [30]);
+  assert.deepEqual(chooseTopClips([]), []);
+});
+
+test("gives fewer than the limit when not enough clips fit without overlapping", () => {
   const top = chooseTopClips([clip(0, 25, 90), clip(10, 35, 89), clip(20, 45, 88)]);
   assert.deepEqual(startsOf(top), [0]);
 });
@@ -90,7 +104,7 @@ async function prepareJob(jobId) {
   });
 }
 
-test("writes a title for the 5 top clips only, and saves them in clips.json", async () => {
+test("writes a title for every clip that is offered, and only those, and saves them in clips.json", async () => {
   await withTempJob(async (jobId) => {
     await prepareJob(jobId);
     const asked = [];
@@ -104,10 +118,10 @@ test("writes a title for the 5 top clips only, and saves them in clips.json", as
       onProgress: (state) => progress.push(state),
     });
 
-    // Seven clips were scored, so only the best five (the starts 180, 150, 120, 90, 60) get a title.
-    assert.deepEqual(asked, ["Long text at 180", "Long text at 150", "Long text at 120", "Long text at 90", "Long text at 60"]);
-    assert.deepEqual(progress.map(({ done }) => done), [1, 2, 3, 4, 5]);
-    assert.ok(progress.every(({ total }) => total === 5));
+    // Seven clips were scored (70-76), all good enough and none overlapping, so all seven get a title, best first.
+    assert.deepEqual(asked, [180, 150, 120, 90, 60, 30, 0].map((start) => `Long text at ${start}`));
+    assert.deepEqual(progress.map(({ done }) => done), [1, 2, 3, 4, 5, 6, 7]);
+    assert.ok(progress.every(({ total }) => total === 7));
 
     assert.equal(result.durationSeconds, 210);
     assert.deepEqual(result.clips[0], {
@@ -119,7 +133,7 @@ test("writes a title for the 5 top clips only, and saves them in clips.json", as
       title: "Title of: Long text at 180",
       reason: "A reason.",
     });
-    assert.deepEqual(startsOf(result.clips), [180, 150, 120, 90, 60]);
+    assert.deepEqual(startsOf(result.clips), [180, 150, 120, 90, 60, 30, 0]);
   });
 });
 

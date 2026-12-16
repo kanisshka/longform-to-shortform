@@ -9,7 +9,7 @@ const jobUrl = (jobId) => `/api/clip-detection/jobs/${jobId}`;
 /*
   Keeps one video's status up to date on the page.
 
-  `job` is null until the server first answers, and then { status, result }
+  `job` is null until the server first answers, and then { status, result, shorts }
   (see the route in app/api/clip-detection/jobs/[jobId]). While the video is being
   processed we ask again every 1.5 seconds. Everything comes from the server, so
   reloading the page, or coming back later, shows the same thing.
@@ -21,8 +21,8 @@ export function useClipDetectionJob(jobId) {
   const [job, setJob] = useState(null);
   const [startFailed, setStartFailed] = useState(false);
 
-  // Nothing more to wait for once the video is done, failed, or was never started.
-  const isWaiting = job === null || job.status.state === "running";
+  // Nothing more to wait for once the video is done (and its shorts are made), failed, or was never started.
+  const isWaiting = job === null || job.status.state === "running" || isMakingShorts(job);
 
   useEffect(() => {
     if (!isWaiting) return;
@@ -34,7 +34,7 @@ export function useClipDetectionJob(jobId) {
           const latest = await fetchJson(jobUrl(jobId));
           if (stopped) return;
           setJob(latest);
-          if (latest.status.state !== "running") return;
+          if (latest.status.state !== "running" && !isMakingShorts(latest)) return;
         } catch {
           // The server didn't answer. Wait, then ask again.
         }
@@ -58,6 +58,11 @@ export function useClipDetectionJob(jobId) {
   }
 
   return { job, startJob, startFailed };
+}
+
+// The clips are found, but the shorts of "Create shorts" are still being made.
+function isMakingShorts(job) {
+  return job.status.state === "done" && job.shorts?.state === "running";
 }
 
 async function fetchJson(url, options) {

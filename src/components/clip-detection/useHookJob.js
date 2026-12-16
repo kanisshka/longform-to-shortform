@@ -20,11 +20,12 @@ const hookUrl = (jobId, rank, kind) => `/api/clip-detection/jobs/${jobId}/clips/
   or "off") and { hookStyle } (a style id) draw the final short with that look.
   `requestFailed` is true when the server could not be reached to do that.
 */
-export function useHookJob(jobId, rank, kind = "hook") {
+export function useHookJob(jobId, rank, kind = "hook", { keepWatching = false } = {}) {
   const [hook, setHook] = useState(null);
   const [requestFailed, setRequestFailed] = useState(false);
 
-  const isWaiting = hook === null || hook.status.state === "running";
+  // `keepWatching` is true while "Create shorts" is making the shorts one by one: a clip that is waiting for its turn is "idle" for now.
+  const isWaiting = hook === null || hook.status.state === "running" || (keepWatching && hook.status.state === "idle");
 
   useEffect(() => {
     if (!isWaiting) return;
@@ -36,7 +37,7 @@ export function useHookJob(jobId, rank, kind = "hook") {
           const latest = await fetchJson(hookUrl(jobId, rank, kind));
           if (stopped) return;
           setHook(latest);
-          if (latest.status.state !== "running") return;
+          if (latest.status.state !== "running" && !(keepWatching && latest.status.state === "idle")) return;
         } catch {
           // The server didn't answer. Wait, then ask again.
         }
@@ -48,7 +49,7 @@ export function useHookJob(jobId, rank, kind = "hook") {
     return () => {
       stopped = true;
     };
-  }, [isWaiting, jobId, rank, kind]);
+  }, [isWaiting, jobId, rank, kind, keepWatching]);
 
   async function makeHook(choice, { captionStyle, hookStyle } = {}) {
     setRequestFailed(false);

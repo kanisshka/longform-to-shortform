@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { UploadIcon } from "@/components/icons";
 import {
@@ -10,17 +9,17 @@ import {
 import styles from "./UploadVideoButton.module.css";
 
 /*
-  Upload button for AI Viral Clip Detection.
+  Upload button.
   Lets the user pick a video, checks it, and sends it to the server, which saves it in a new job folder.
-  Then it starts finding the clips and opens the page that shows the progress and, later, the clips.
+  It does NOT start anything: it tells the parent the video is ready (`onReady({ jobId, label })`), and the user starts the
+  work with "Create shorts" after choosing the caption and hook styles (see CreateShorts).
 
   The button's look comes from the parent (VideoInput) through `buttonClassName`,
   so it stays identical to the Analyze button.
 */
-export default function UploadVideoButton({ buttonClassName }) {
-  const router = useRouter();
+export default function UploadVideoButton({ buttonClassName, onReady, disabled = false }) {
   const fileInputRef = useRef(null);
-  // status: "idle" | "uploading" | "error"  (after "uploading" succeeds, we leave this page)
+  // status: "idle" | "uploading" | "done" | "error"
   const [upload, setUpload] = useState({ status: "idle", message: "" });
 
   async function handleFileChosen(event) {
@@ -49,12 +48,8 @@ export default function UploadVideoButton({ buttonClassName }) {
         return;
       }
 
-      setUpload({ status: "uploading", message: "Upload finished. Opening the progress page…" });
-
-      // The video is saved: start finding the clips. If starting fails, the progress page
-      // has a button to start again, so a failure here doesn't need to be shown.
-      await fetch(`/api/clip-detection/jobs/${result.jobId}`, { method: "POST" }).catch(() => {});
-      router.push(`/clip-detection/${result.jobId}`);
+      setUpload({ status: "done", message: "" }); // the "Ready" box of the page says what is next
+      onReady({ jobId: result.jobId, label: file.name });
     } catch {
       setUpload({
         status: "error",
@@ -78,7 +73,7 @@ export default function UploadVideoButton({ buttonClassName }) {
         className={buttonClassName}
         type="button"
         onClick={() => fileInputRef.current.click()}
-        disabled={isUploading}
+        disabled={isUploading || disabled}
       >
         <UploadIcon size={18} />
         {isUploading ? "Uploading…" : "Upload video"}
