@@ -43,18 +43,18 @@ test("a worse clip is kept when the better one it overlapped was itself dropped"
   assert.deepEqual(startsOf(top), [0, 40]);
 });
 
-test("keeps at most 10 clips, or as many as the caller allows", () => {
+test("keeps every good clip (no limit), unless the caller sets one", () => {
   const twelveClips = Array.from({ length: 12 }, (_, index) => clip(index * 30, index * 30 + 25, 95 - index));
-  assert.equal(MAX_CLIPS, 10);
-  assert.equal(chooseTopClips(twelveClips).length, 10);
+  assert.equal(MAX_CLIPS, Infinity);
+  assert.equal(chooseTopClips(twelveClips).length, 12);
   assert.equal(chooseTopClips(twelveClips, 2).length, 2);
 });
 
 test("clips below the minimum score are left out, so a video with two good moments gets two clips", () => {
-  const clips = [clip(0, 25, 80), clip(30, 55, 65), clip(60, 85, 59), clip(90, 115, 45), clip(120, 145, 20)];
-  assert.deepEqual(startsOf(chooseTopClips(clips)), [0, 30]); // "Fair" (45-59) and "Low" clips are left out
-  assert.equal(MIN_CLIP_SCORE, 60); // "Good" and better
-  assert.deepEqual(startsOf(chooseTopClips([clip(0, 25, 60), clip(30, 55, 59)])), [0]); // 60 is good enough, 59 is not
+  const clips = [clip(0, 25, 80), clip(30, 55, 65), clip(60, 85, 55), clip(90, 115, 49), clip(120, 145, 20)];
+  assert.deepEqual(startsOf(chooseTopClips(clips)), [0, 30, 60]); // "Fair" clips from 50 up are kept, the red zone (below 50) is left out
+  assert.equal(MIN_CLIP_SCORE, 50);
+  assert.deepEqual(startsOf(chooseTopClips([clip(0, 25, 50), clip(30, 55, 49)])), [0]); // 50 is good enough, 49 is not
 });
 
 test("when nothing reaches the minimum, the single best clip is still offered", () => {

@@ -1,4 +1,6 @@
 import { downloadVideoLink, LinkError } from "@/features/video-link/downloadVideoLink";
+import { friendlyVideoTitle } from "@/features/video-title/videoTitle";
+import { findJob } from "@/features/viral-clip-detection/jobStorage";
 
 /*
   POST /api/clip-detection/jobs/from-link
@@ -8,7 +10,7 @@ import { downloadVideoLink, LinkError } from "@/features/video-link/downloadVide
   The answer is not one block but a stream of lines (one small JSON object per line), so the page can show a
   progress bar while the download is running:
       {"progress": 37}                       (many times, 0 to 99)
-      {"jobId": "..."}                       (the last line when it worked: the video is saved)
+      {"jobId": "...", "title": "..."}       (the last line when it worked: the video is saved, with a short readable title)
       {"error": "This video is private."}    (the last line when it did not work)
   The answer always has status 200, because the status is sent before the download starts; a failure is the "error" line.
 */
@@ -24,15 +26,12 @@ export async function POST(request) {
       const send = (message) => controller.enqueue(encoder.encode(`${JSON.stringify(message)}\n`));
       try {
         const jobId = await downloadVideoLink(body.url, { onProgress: (percent) => send({ progress: percent }) });
-        send({ jobId });
+        const job = await findJob(jobId);
+        send({ jobId, title: friendlyVideoTitle(job?.originalFileName) });
       } catch (error) {
-        if (error instanceof LinkError) {
-          console.error("Video link failed:", error.message, error.cause?.stderr ?? "");
-          send({ error: error.message });
-        } else {
-          console.error("Video link failed:", error);
-          send({ error: "The video could not be downloaded. Please try again." });
-        }
+        // The real reason stays in the server log. A LinkError is already a plain sentence made for the user; anything else becomes a general one.
+        console.error("Video link failed:", error.message, error.cause?.stderr ?? "");
+        send({ error: error instanceof LinkError ? error.message : "The video could not be downloaded. Please try again." });
       }
       controller.close();
     },

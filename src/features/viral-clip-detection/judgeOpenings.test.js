@@ -203,7 +203,7 @@ test("a judge that gives back the wrong number of scores is an error, not silent
 // Many made-up videos (a fixed seed, so a failure can be repeated): the top 5 found by asking about only
 // the promising openings must be exactly the top 5 found by asking about every opening. It is checked one at a
 // time and in batches of 3 and 10.
-const LIMITS = [TOP_FIVE, {}, { maxClips: 3, minScore: 60 }, { maxClips: 10, minScore: 70 }]; // {} = the real defaults: 10 clips, minimum 60
+const LIMITS = [TOP_FIVE, {}, { maxClips: 3, minScore: 60 }, { maxClips: 10, minScore: 70 }]; // {} = the real defaults: no limit on clips, minimum 50
 
 for (const [limitIndex, limits] of LIMITS.entries()) test(`the offered clips are the same as when every opening is judged (limits ${JSON.stringify(limits)})`, async () => {
   let seed = 12345 + limitIndex;
@@ -250,5 +250,9 @@ for (const [limitIndex, limits] of LIMITS.entries()) test(`the offered clips are
     assert.deepEqual(fromPromising, fromEverything, `trial ${trial} gave different clips`);
   }
   // The test only means something if the early stop really happened in many of the trials.
-  assert.ok(timesItStoppedEarly > 15, `it only stopped early ${timesItStoppedEarly} times`);
+  // With the real defaults (no limit on clips, minimum 50) it cannot: the lowest ceiling a start can have is 50 (a perfect hook
+  // on a clip measured 0), so no opening is ever safe to skip, and the AI is asked about all of them (up to maxJudged).
+  const canStopEarly = limits.maxClips !== undefined || limits.minScore > 50;
+  if (canStopEarly) assert.ok(timesItStoppedEarly > 15, `it only stopped early ${timesItStoppedEarly} times`);
+  else assert.equal(timesItStoppedEarly, 0);
 });

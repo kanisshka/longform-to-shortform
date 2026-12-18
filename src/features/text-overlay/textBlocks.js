@@ -28,10 +28,19 @@ export function captionBlock({ preset, line, wordIndex, scale = 1, width, height
   };
 }
 
-// The hook picture: the hook text wrapped into centred lines (wrapHook decides the line breaks).
+// The hook never takes more than this many lines, and never wider than this share of the video (the text gets smaller when it must).
+const HOOK_MAX_LINES = 2;
+const HOOK_MAX_WIDTH_PERCENT = 88;
+
+// The hook picture: the hook text wrapped into centred lines (wrapHook decides the line breaks), in two lines at most.
 export function hookBlock({ text, hookLine, width, height }) {
   const shown = hookLine.font.uppercase ? text.toUpperCase() : text;
-  const lines = wrapHook(shown, hookLine.maxCharsPerLine)
+  let wrapped = wrapHook(shown, hookLine.maxCharsPerLine);
+  // A long hook would need three lines or more: split it into two even halves instead.
+  for (let chars = Math.ceil(shown.length / 2); wrapped.split("\n").length > HOOK_MAX_LINES && chars < shown.length; chars++) {
+    wrapped = wrapHook(shown, chars);
+  }
+  const lines = wrapped
     .split("\n")
     .map((line) => line.split(/\s+/).filter(Boolean).map((word) => ({ text: word, color: hookLine.colors.text })));
   return {
@@ -40,5 +49,6 @@ export function hookBlock({ text, hookLine, width, height }) {
     lines,
     x: width / 2,
     y: (hookLine.topPercent / 100) * height,
+    maxWidth: (HOOK_MAX_WIDTH_PERCENT / 100) * width,
   };
 }

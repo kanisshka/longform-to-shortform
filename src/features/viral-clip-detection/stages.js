@@ -6,9 +6,9 @@
   import anything server-only.
 */
 export const STAGES = [
-  { key: "extracting", label: "Extracting audio" },
-  { key: "transcribing", label: "Transcribing" },
-  { key: "finding", label: "Finding moments" },
-  { key: "rating", label: "Rating" },
-  { key: "analyzing", label: "Scoring engagement" },
+  { key: "extracting", label: "Preparing your video" },
+  { key: "transcribing", label: "Listening to what is said" },
+  { key: "finding", label: "Finding the best moments" },
+  { key: "rating", label: "Picking the strongest ones" },
+  { key: "analyzing", label: "Checking how they will do" },
 ];

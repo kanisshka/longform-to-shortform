@@ -1,10 +1,13 @@
 import { readJobJson, writeJobJson } from "./jobStorage.js";
 import { writeClipTitle } from "./writeClipTitle.js";
 
-export const MAX_CLIPS = 10;
-// The lowest viral score a clip may have to be offered: "Good" and better (see viral-score/combine.js getScoreLabel). "Fair" and "Low" clips are left out.
+// No limit on the number of clips: every clip that is good enough is offered. (How many openings the AI judges is still
+// limited, see MAX_OPENINGS in rateOpenings.js, so the wait has an end.)
+export const MAX_CLIPS = Infinity;
+// The lowest viral score a clip may have to be offered: 50. That is the upper part of "Fair" (45 to 59) and everything above it
+// (see viral-score/combine.js getScoreLabel). Clips below 50 (the red zone) are left out.
 // The thresholds are rules of thumb, not checked against real view counts.
-export const MIN_CLIP_SCORE = 60;
+export const MIN_CLIP_SCORE = 50;
 
 /*
   Step 7: choose the clips to show the user, and give each a title.
@@ -12,9 +15,9 @@ export const MIN_CLIP_SCORE = 60;
   1. Put the scored clips in order, best viral score first.
   2. Go down that list and keep a clip only if it doesn't overlap a clip we already kept.
      (A clip that overlaps a better one is mostly the same moment again.)
-  3. Keep only clips that are good enough (a viral score of MIN_CLIP_SCORE or more, "Good" and better) and stop at
-     MAX_CLIPS (10). A video with only two good moments gets two clips. If nothing reaches the minimum, the single best
-     clip is still offered, so a video never ends up with no clip at all.
+  3. Keep every clip that is good enough (a viral score of MIN_CLIP_SCORE (50) or more). There is no limit on how many:
+     a video with two good moments gets two clips, one with twenty gets twenty. If nothing reaches the minimum, the single
+     best clip is still offered, so a video never ends up with no clip at all.
   4. The AI writes a title and a one-line reason for each of those clips, and only for those.
 
   The result is saved as clips.json, the final answer of clip detection.
@@ -43,7 +46,7 @@ export async function pickTopClips(jobId, { onProgress, writeTitle = writeClipTi
   return result;
 }
 
-// Returns the good clips that don't overlap each other, best first, each with its rank (1, 2, 3...): at most `maxClips`,
+// Returns the good clips that don't overlap each other, best first, each with its rank (1, 2, 3...): at most `maxClips` (no limit by default),
 // none below `minScore` (except the single best clip when none reaches it).
 export function chooseTopClips(ratings, maxClips = MAX_CLIPS, minScore = MIN_CLIP_SCORE) {
   const bestFirst = [...ratings].sort(compareClips);

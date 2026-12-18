@@ -94,7 +94,7 @@ export async function transcribeAudio(
   const words = [];
   let detectedLanguage = null;
   for (const [pieceIndex, piece] of pieces.entries()) {
-    if (pieces.length > 1) await report(jobId, `Transcribing part ${pieceIndex + 1} of ${pieces.length}`, { done: pieceIndex, total: pieces.length });
+    if (pieces.length > 1) await report(jobId, `Listening to part ${pieceIndex + 1} of ${pieces.length}`, { done: pieceIndex, total: pieces.length });
     const audio = await squeezeAudio(jobFolder, audioFileName, piece, durationSeconds);
     const reply = await requestPieceTranscript(jobId, audio, language, pieceIndex, { maxWaitSeconds, sleepSeconds });
     const pieceSegments = readSegments(reply, piece.start);
@@ -242,7 +242,7 @@ async function requestPieceTranscript(jobId, audio, language, pieceIndex, { maxW
     const wait = soonest + 1; // Groq rounds its number down
     if (waitedSeconds + wait > maxWaitSeconds) throw lastError;
     waitedSeconds += wait;
-    await report(jobId, `Waiting for Groq's free limit to refill (about ${describeWait(wait)})`);
+    await report(jobId, `We're very busy right now. Waiting about ${describeWait(wait)}, then we'll carry on`);
     await sleepSeconds(wait);
     await report(jobId, null);
   }

@@ -210,7 +210,7 @@ test("when every model is full it waits for the time Groq names, tells the page,
       });
       assert.equal(transcript.segments.length, 1);
       assert.deepEqual(waits, [109]); // Groq's 108 s, plus one second because Groq rounds down
-      assert.match(labels[0], /Waiting for Groq's free limit to refill \(about 2 minutes\)/);
+      assert.match(labels[0], /We're very busy right now\. Waiting about 2 minutes/);
       assert.equal((await readJobJson(jobId, "status.json")).detail, undefined); // the note is gone afterwards
 
       const models = await Promise.all(requests.map(async (request) => (await readForm(request)).get("model")));

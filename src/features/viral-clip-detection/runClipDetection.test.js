@@ -65,7 +65,7 @@ test("a failing step stops the run and says which stage failed and why", async (
     assert.deepEqual(await readStatus(jobId), {
       state: "failed",
       stage: "transcribing",
-      error: "No speech was found in this video.",
+      error: "We couldn't hear anyone speaking in this video. Try a video where someone is talking.",
     });
   });
 });

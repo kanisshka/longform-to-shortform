@@ -4,14 +4,14 @@ import { access, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { CAPTION_STYLE_PRESETS } from "../caption-styles/captionStylePresets.js";
 import { describeFinalShort } from "../final-short/runFinalShort.js";
 import { getJobFolder } from "../viral-clip-detection/jobStorage.js";
 import { withTempJob } from "../viral-clip-detection/withTempJob.js";
 import { renderHookFrame } from "../text-overlay/renderTextFrames.js";
 import { chooseHookStyle, DEFAULT_HOOK_STYLE, getHookStyleId, isHookStyle } from "./hookStyleChoice.js";
+import { HOOK_STYLE_PRESETS } from "./hookStylePresets.js";
 
-const hookLineOf = (id) => CAPTION_STYLE_PRESETS.find((preset) => preset.id === id).hookLine;
+const hookLineOf = (id) => HOOK_STYLE_PRESETS.find((preset) => preset.id === id);
 const exists = (jobId, name) => access(path.join(getJobFolder(jobId), name)).then(() => true, () => false);
 
 // Where the drawn (not see-through) pixels of a PNG are: { count, left, right, top, bottom }.
@@ -35,23 +35,24 @@ async function inkOf(png) {
 }
 
 test("every look draws a centred hook near the top, for as many seconds as its preset says", async () => {
-  for (const preset of CAPTION_STYLE_PRESETS) {
-    const png = await renderHookFrame({ text: "Most people quit way too early in business", hookLine: preset.hookLine, width: 720, height: 1280 });
+  assert.equal(HOOK_STYLE_PRESETS.length, 10);
+  for (const preset of HOOK_STYLE_PRESETS) {
+    const png = await renderHookFrame({ text: "Most people quit way too early in business", hookLine: preset, width: 720, height: 1280 });
     const ink = await inkOf(png);
     assert.ok(ink.count > 1000, `${preset.id} draws something`);
     assert.ok(Math.abs((ink.left + ink.right) / 2 - 360) < 12, `${preset.id} is centred`);
     assert.ok(ink.top < 1280 * 0.2 && ink.bottom < 1280 * 0.3, `${preset.id} is near the top`);
     assert.ok(ink.right - ink.left < 720 * 0.95, `${preset.id} fits the width`);
-    assert.equal(preset.hookLine.seconds, 3);
+    assert.equal(preset.seconds, 3);
   }
 });
 
 test("a longer hook uses more lines, and each look has its own box", async () => {
-  const short = await inkOf(await renderHookFrame({ text: "Stop doing this", hookLine: hookLineOf("karaoke"), width: 720, height: 1280 }));
-  const long = await inkOf(await renderHookFrame({ text: "Most people quit way too early in business", hookLine: hookLineOf("karaoke"), width: 720, height: 1280 }));
+  const short = await inkOf(await renderHookFrame({ text: "Stop doing this", hookLine: hookLineOf("dark-glass"), width: 720, height: 1280 }));
+  const long = await inkOf(await renderHookFrame({ text: "Most people quit way too early in business", hookLine: hookLineOf("dark-glass"), width: 720, height: 1280 }));
   assert.ok(long.bottom - long.top > (short.bottom - short.top) * 1.5);
 
-  // Bold Highlight has a solid yellow box (#FFE600): its colour must be in the picture. Word Pop has none.
+  // Yellow Tag has a solid yellow box (#FFE600): its colour must be in the picture. Loud Comic has none.
   const yellow = async (id) => {
     const image = await loadImage(await renderHookFrame({ text: "Stop doing this today", hookLine: hookLineOf(id), width: 720, height: 1280 }));
     const canvas = createCanvas(image.width, image.height);
@@ -62,25 +63,31 @@ test("a longer hook uses more lines, and each look has its own box", async () =>
     for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 250 && data[i] > 240 && data[i + 1] > 215 && data[i + 2] < 20) found++;
     return found;
   };
-  assert.ok((await yellow("bold-highlight")) > 2000);
-  assert.equal(await yellow("word-pop"), 0);
+  assert.ok((await yellow("yellow-tag")) > 2000);
+  assert.equal(await yellow("loud-comic"), 0);
 });
 
 test("a hook cannot smuggle anything in", async () => {
-  const png = await renderHookFrame({ text: "{\\fs300}Huge {\\p1} 100% \"quoted\": it's", hookLine: hookLineOf("karaoke"), width: 720, height: 1280 });
+  const png = await renderHookFrame({ text: "{\\fs300}Huge {\\p1} 100% \"quoted\": it's", hookLine: hookLineOf("dark-glass"), width: 720, height: 1280 });
   assert.ok((await inkOf(png)).count > 1000);
 });
 
 test("the hook look is the default until the user picks one, an unknown pick is refused", async () => {
   await withTempJob(async (jobId) => {
     assert.equal(await getHookStyleId(jobId, 1), DEFAULT_HOOK_STYLE);
-    await chooseHookStyle(jobId, 1, "word-pop");
-    assert.equal(await getHookStyleId(jobId, 1), "word-pop");
+    await chooseHookStyle(jobId, 1, "loud-comic");
+    assert.equal(await getHookStyleId(jobId, 1), "loud-comic");
     assert.equal(await getHookStyleId(jobId, 2), DEFAULT_HOOK_STYLE); // another clip is untouched
     await assert.rejects(chooseHookStyle(jobId, 1, "neon"), /does not exist/);
-    assert.equal(await getHookStyleId(jobId, 1), "word-pop");
-    assert.equal(isHookStyle("karaoke"), true);
-    assert.equal(isHookStyle("off"), false); // a hook is always there
+    assert.equal(await getHookStyleId(jobId, 1), "loud-comic");
+    assert.equal(isHookStyle("neon-sign"), true);
+    assert.equal(isHookStyle("karaoke"), true); // an old id, still understood
+    await chooseHookStyle(jobId, 3, "karaoke");
+    assert.equal(await getHookStyleId(jobId, 3), "dark-glass"); // ...and turned into the matching new look
+    assert.equal(isHookStyle("off"), true); // "no hook" is a pick too
+    assert.equal(isHookStyle("nothing"), false);
+    await chooseHookStyle(jobId, 4, "off");
+    assert.equal(await getHookStyleId(jobId, 4), "off");
   });
 });
 
@@ -89,7 +96,7 @@ test("picking a hook look deletes the videos that have the old hook, but keeps t
     for (const name of ["captioned-1.mp4", "reframe-1.mp4", "hook-1.mp4", "final-1.mp4"]) {
       await writeFile(path.join(getJobFolder(jobId), name), "x");
     }
-    await chooseHookStyle(jobId, 1, "highlight-box");
+    await chooseHookStyle(jobId, 1, "orange-pill");
     assert.equal(await exists(jobId, "final-1.mp4"), false);
     assert.equal(await exists(jobId, "hook-1.mp4"), false);
     assert.equal(await exists(jobId, "captioned-1.mp4"), true);
@@ -100,7 +107,34 @@ test("picking a hook look deletes the videos that have the old hook, but keeps t
 test("the page is told the hook look in use", async () => {
   await withTempJob(async (jobId) => {
     assert.equal((await describeFinalShort(jobId, 1)).hookStyle, DEFAULT_HOOK_STYLE);
-    await chooseHookStyle(jobId, 1, "clean-minimal");
-    assert.equal((await describeFinalShort(jobId, 1)).hookStyle, "clean-minimal");
+    await chooseHookStyle(jobId, 1, "soft-shadow");
+    assert.equal((await describeFinalShort(jobId, 1)).hookStyle, "soft-shadow");
+  });
+});
+
+test("a hook never takes more than two lines, and it sits a bit lower than the very top", async () => {
+  const { hookBlock } = await import("../text-overlay/textBlocks.js");
+  const longest = "Why almost every first time founder quits before the second year and what to do instead";
+  for (const preset of HOOK_STYLE_PRESETS) {
+    for (const text of ["Stop doing this", "Most people quit way too early in business", longest.slice(0, 80)]) {
+      const block = hookBlock({ text, hookLine: preset, width: 720, height: 1280 });
+      assert.ok(block.lines.length <= 2, `${preset.id}: "${text}" has ${block.lines.length} lines`);
+      assert.equal(block.y, 0.17 * 1280, `${preset.id} sits at 17% of the height`);
+    }
+    // even the longest hook, in the widest look, stays inside the picture (a glow spreads a little past the letters, so a bit of room is allowed)
+    const ink = await inkOf(await renderHookFrame({ text: longest.slice(0, 80), hookLine: preset, width: 720, height: 1280 }));
+    assert.ok(ink.left >= 0 && ink.right <= 719 && ink.right - ink.left <= 720 * 0.97, `${preset.id} fits the width`);
+  }
+});
+
+test('"No hook" passes the video on as it is, without drawing anything', async () => {
+  const { overlayHook } = await import("./overlayHook.js");
+  const { readFile } = await import("node:fs/promises");
+  await withTempJob(async (jobId) => {
+    await chooseHookStyle(jobId, 1, "off");
+    await writeFile(path.join(getJobFolder(jobId), "source.mp4"), "the video");
+    const result = await overlayHook(jobId, 1, { sourceFileName: "source.mp4", outputFileName: "final-1.mp4" }); // no hooks file, no FFmpeg needed
+    assert.equal(result.videoFileName, "final-1.mp4");
+    assert.equal(await readFile(path.join(getJobFolder(jobId), "final-1.mp4"), "utf8"), "the video");
   });
 });

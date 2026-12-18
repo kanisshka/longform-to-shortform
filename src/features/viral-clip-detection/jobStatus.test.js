@@ -28,7 +28,7 @@ test("failed and done are reported as they were saved", async () => {
     assert.deepEqual(await readStatus(jobId), {
       state: "failed",
       stage: "transcribing",
-      error: "No speech was found in this video.",
+      error: "We couldn't hear anyone speaking in this video. Try a video where someone is talking.",
     });
 
     await writeStatus(jobId, { state: "done" });
@@ -45,7 +45,7 @@ test("a running video whose server is gone is reported as failed", async () => {
     assert.deepEqual(await readStatus(jobId), {
       state: "failed",
       stage: "transcribing",
-      error: "The server stopped before this finished. Try again.",
+      error: "This was interrupted before it finished. Please try again.",
     });
   });
 });

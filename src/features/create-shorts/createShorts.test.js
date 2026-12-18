@@ -14,15 +14,15 @@ test("the looks picked for the video are saved, checked, and become the default 
   await withTempJob(async (jobId) => {
     assert.equal(await readShortsSettings(jobId), null);
     assert.equal(await getCaptionStyleId(jobId, 1), "bold-highlight"); // the usual defaults
-    assert.equal(await getHookStyleId(jobId, 1), "bold-highlight");
+    assert.equal(await getHookStyleId(jobId, 1), "yellow-tag");
 
-    await saveShortsSettings(jobId, { captionStyle: "karaoke", hookStyle: "word-pop" });
-    assert.deepEqual(await readShortsSettings(jobId), { captionStyle: "karaoke", hookStyle: "word-pop" });
+    await saveShortsSettings(jobId, { captionStyle: "karaoke", hookStyle: "loud-comic" });
+    assert.deepEqual(await readShortsSettings(jobId), { captionStyle: "karaoke", hookStyle: "loud-comic" });
     assert.equal(await getCaptionStyleId(jobId, 1), "karaoke");
     assert.equal(await getCaptionStyleId(jobId, 4), "karaoke");
-    assert.equal(await getHookStyleId(jobId, 2), "word-pop");
+    assert.equal(await getHookStyleId(jobId, 2), "loud-comic");
 
-    await saveShortsSettings(jobId, { captionStyle: "off", hookStyle: "clean-minimal" }); // "no captions" is a valid pick
+    await saveShortsSettings(jobId, { captionStyle: "off", hookStyle: "soft-shadow" }); // "no captions" is a valid pick
     assert.equal(await getCaptionStyleId(jobId, 1), "off");
   });
 });
@@ -31,20 +31,20 @@ test("a clip's own pick wins over the video's pick, and unknown looks are refuse
   await withTempJob(async (jobId) => {
     await saveShortsSettings(jobId, { captionStyle: "karaoke", hookStyle: "word-pop" });
     await writeJobJson(jobId, "final-2-captions.json", { style: "clean-minimal" });
-    await writeJobJson(jobId, "final-2-hookstyle.json", { style: "highlight-box" });
+    await writeJobJson(jobId, "final-2-hookstyle.json", { style: "orange-pill" });
     assert.equal(await getCaptionStyleId(jobId, 2), "clean-minimal");
-    assert.equal(await getHookStyleId(jobId, 2), "highlight-box");
+    assert.equal(await getHookStyleId(jobId, 2), "orange-pill");
     assert.equal(await getCaptionStyleId(jobId, 1), "karaoke"); // the other clips keep the video's pick
 
-    await assert.rejects(saveShortsSettings(jobId, { captionStyle: "neon", hookStyle: "word-pop" }), /caption style/);
-    await assert.rejects(saveShortsSettings(jobId, { captionStyle: "karaoke", hookStyle: "off" }), /hook style/); // a hook is always there
-    assert.deepEqual(await readShortsSettings(jobId), { captionStyle: "karaoke", hookStyle: "word-pop" });
+    await assert.rejects(saveShortsSettings(jobId, { captionStyle: "neon", hookStyle: "loud-comic" }), /caption style/);
+    await assert.rejects(saveShortsSettings(jobId, { captionStyle: "karaoke", hookStyle: "nothing" }), /hook style/);
+    assert.deepEqual(await readShortsSettings(jobId), { captionStyle: "karaoke", hookStyle: "loud-comic" });
   });
 });
 
 test("a short is made for every clip, one after the other, and the progress counts them", async () => {
   await withTempJob(async (jobId) => {
-    await saveShortsSettings(jobId, { captionStyle: "karaoke", hookStyle: "karaoke" });
+    await saveShortsSettings(jobId, { captionStyle: "karaoke", hookStyle: "dark-glass" });
     await writeJobJson(jobId, "clips.json", clipsOf(1, 2, 3));
     const order = [];
     const seen = [];
@@ -65,7 +65,7 @@ test("a short is made for every clip, one after the other, and the progress coun
 
 test("one short that fails does not stop the others, and it is counted", async () => {
   await withTempJob(async (jobId) => {
-    await saveShortsSettings(jobId, { captionStyle: "karaoke", hookStyle: "karaoke" });
+    await saveShortsSettings(jobId, { captionStyle: "karaoke", hookStyle: "dark-glass" });
     await writeJobJson(jobId, "clips.json", clipsOf(1, 2, 3));
     const made = [];
     await makeAllShorts(jobId, { makeShort: async (_id, rank) => (made.push(rank), rank === 2 ? "failed" : "made") });
@@ -76,12 +76,12 @@ test("one short that fails does not stop the others, and it is counted", async (
 
 test("an unexpected error stops the batch and says so", async () => {
   await withTempJob(async (jobId) => {
-    await saveShortsSettings(jobId, { captionStyle: "karaoke", hookStyle: "karaoke" });
+    await saveShortsSettings(jobId, { captionStyle: "karaoke", hookStyle: "dark-glass" });
     await writeJobJson(jobId, "clips.json", clipsOf(1, 2));
     await makeAllShorts(jobId, { makeShort: async () => { throw new Error("disk full"); } });
     const batch = await describeShortsBatch(jobId);
     assert.equal(batch.state, "failed");
-    assert.equal(batch.error, "disk full");
+    assert.equal(batch.error, "We couldn't save your video. Please try again."); // the page gets a plain sentence, not "disk full"
   });
 });
 

@@ -22,9 +22,9 @@ const STEPS = [
   { stage: "transcribing", output: "transcript.json", run: transcribeAudio },
   { stage: "finding", output: "thoughts.json", run: groupIntoThoughts },
   { stage: "finding", output: "candidates.json", run: findCandidates },
-  { stage: "rating", output: "openings.json", run: rateOpenings, progressLabel: "Scoring the openings" },
-  { stage: "rating", output: "ratings.json", run: rateClips, progressLabel: "Measuring the best clips" },
-  { stage: "rating", output: "clips.json", run: pickTopClips, progressLabel: "Writing titles for the top clips" },
+  { stage: "rating", output: "openings.json", run: rateOpenings, progressLabel: "Checking how each moment starts" },
+  { stage: "rating", output: "ratings.json", run: rateClips, progressLabel: "Checking the strongest moments" },
+  { stage: "rating", output: "clips.json", run: pickTopClips, progressLabel: "Writing titles for your shorts" },
   // Viral Score Analysis (its own feature, see features/viral-score): needs no AI, so it takes a second.
   { stage: "analyzing", output: "viral-score.json", run: computeViralScores },
 ];

@@ -1,3 +1,4 @@
+import { friendlyMessage } from "@/features/errors/friendlyMessage";
 import { after } from "next/server";
 import { clipNotFound, findClip } from "@/features/hook-overlay/findClip";
 import { beginFinalShort, describeFinalShort, runFinalShort } from "@/features/final-short/runFinalShort";
@@ -32,7 +33,8 @@ export async function POST(request, { params }) {
   try {
     started = await beginFinalShort(clip.jobId, clip.rank, choice, captionStyle, hookStyle);
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 400 });
+    console.error("Request refused:", error); // the real reason stays here, the page gets a plain sentence
+    return Response.json({ error: friendlyMessage(error) }, { status: 400 });
   }
 
   // Making the video takes a while, so it carries on after this response is sent.

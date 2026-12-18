@@ -1,12 +1,12 @@
-import { stat } from "node:fs/promises";
+import { copyFile, stat } from "node:fs/promises";
 import path from "node:path";
-import { CAPTION_STYLE_PRESETS } from "../caption-styles/captionStylePresets.js";
 import { readClipSize } from "../reframe/renderReframe.js";
 import { drawStill } from "../text-overlay/overlayImages.js";
 import { renderHookFrame } from "../text-overlay/renderTextFrames.js";
 import { getJobFolder, readJobJson } from "../viral-clip-detection/jobStorage.js";
 import { getClipFileName } from "./cutClip.js";
 import { getHookStyleId } from "./hookStyleChoice.js";
+import { HOOK_OFF, hookPresetOf } from "./hookStylePresets.js";
 import { getHooksFileName } from "./writeHooks.js";
 
 export function getHookVideoFileName(rank) {
@@ -27,10 +27,16 @@ export function getHookVideoFileName(rank) {
     and says so with `sourceFileName` and `outputFileName`.
 */
 export async function overlayHook(jobId, rank, { sourceFileName = getClipFileName(rank), outputFileName = getHookVideoFileName(rank) } = {}) {
-  const { hooks, chosen } = await readJobJson(jobId, getHooksFileName(rank));
   const jobFolder = getJobFolder(jobId);
   const styleId = await getHookStyleId(jobId, rank);
-  const { hookLine } = CAPTION_STYLE_PRESETS.find((preset) => preset.id === styleId);
+  if (styleId === HOOK_OFF) {
+    // "No hook": nothing is drawn, the video is passed on as it is.
+    await copyFile(path.join(jobFolder, sourceFileName), path.join(jobFolder, outputFileName));
+    const { size } = await stat(path.join(jobFolder, outputFileName));
+    return { videoFileName: outputFileName, sizeBytes: size };
+  }
+  const { hooks, chosen } = await readJobJson(jobId, getHooksFileName(rank));
+  const hookLine = hookPresetOf(styleId); // the look has the font, colours, position and seconds of a hook line
 
   const { width, height } = await readClipSize(path.join(jobFolder, sourceFileName));
   try {
