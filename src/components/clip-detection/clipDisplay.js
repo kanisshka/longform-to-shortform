@@ -16,9 +16,19 @@ export function getBandPosition({ start, end }, durationSeconds) {
   };
 }
 
-// The same colours for a viral score, which runs from 0 to 100 (so 50 or less is red and 100 is green).
+// The colour of a viral score. One colour per label (see viral-score/combine.js getScoreLabel), from green (excellent) to red (low), so
+// the colour and the word always agree. All of them are light enough for dark text (#100f0e) to read clearly on a dark page.
+const SCORE_COLORS = [
+  { from: 88, color: "#34d399" }, // Excellent: green
+  { from: 75, color: "#a3e635" }, // High: lime
+  { from: 60, color: "#fbbf24" }, // Good: amber
+  { from: 45, color: "#fb923c" }, // Fair: orange
+  { from: -Infinity, color: "#f87171" }, // Low: red
+];
+export const SCORE_TEXT_COLOR = "#100f0e";
+
 export function getViralColor(score) {
-  return getScoreColor(score / 10);
+  return SCORE_COLORS.find(({ from }) => score >= from).color;
 }
 
 // Clips in the order the page shows them: best viral score first. Clips with the same score keep their clip detection order.
@@ -27,11 +37,4 @@ export function sortByViralScore(clips) {
   return [...clips]
     .sort((a, b) => b.viral.score - a.viral.score || a.rank - b.rank)
     .map((clip, index) => ({ ...clip, position: index + 1 }));
-}
-
-// Red for a weak score, through yellow, to green for a strong one.
-// A score of 5 or less is all the same red, because clips that weak never reach the top.
-export function getScoreColor(score) {
-  const strength = Math.min(Math.max((score - 5) / 5, 0), 1);
-  return `hsl(${Math.round(strength * 120)} 65% 62%)`;
 }

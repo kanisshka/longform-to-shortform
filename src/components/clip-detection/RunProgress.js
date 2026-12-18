@@ -81,13 +81,13 @@ export default function RunProgress({ status, onStart, startFailed }) {
 
       {startFailed && (
         <p className={styles.error} role="alert">
-          Could not reach the app. Check that it is still running, then try again.
+          We couldn&apos;t connect. Please check your internet connection and try again.
         </p>
       )}
 
       {state !== "running" && (
         <button className={styles.startButton} type="button" onClick={onStart}>
-          {state === "failed" ? "Try again" : "Find viral clips"}
+          {state === "failed" ? "Try again" : "Start"}
         </button>
       )}
     </section>
@@ -95,9 +95,9 @@ export default function RunProgress({ status, onStart, startFailed }) {
 }
 
 function getHeading({ state, stage }) {
-  if (state === "running") return "Finding viral clips…";
-  if (state === "failed") return `${STAGES.find(({ key }) => key === stage).label} failed`;
-  return "Find the best moments in this video";
+  if (state === "running") return "Making your shorts…";
+  if (state === "failed") return "We couldn't finish this";
+  return "Ready to find the best moments";
 }
 
 // A step is done, in progress ("current"), failed or waiting, depending on where the current one is.

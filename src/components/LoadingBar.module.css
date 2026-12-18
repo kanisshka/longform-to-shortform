@@ -1,0 +1,50 @@
+.track {
+  position: relative;
+  width: min(100%, 420px);
+  height: 8px;
+  margin: 0 auto;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-muted);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+}
+
+/* The real percentage is known: grow smoothly to it */
+.fill[data-known="true"] {
+  transition: width 300ms ease;
+}
+
+/* Not known yet: a bar that slides across, so the wait never looks stuck */
+.fill[data-known="false"] {
+  position: absolute;
+  width: 40%;
+  animation: slide 1.2s ease-in-out infinite;
+}
+
+@keyframes slide {
+  0% {
+    left: -40%;
+  }
+  100% {
+    left: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill[data-known="false"] {
+    left: 0;
+    width: 100%;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    50% {
+      opacity: 0.4;
+    }
+  }
+}

@@ -1,0 +1,22 @@
+.header {
+  border-bottom: 1px solid #24221f;
+  background: var(--color-page);
+}
+.inner {
+  max-width: 1288px;
+  margin: 0 auto;
+  padding: 0 24px;
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.home {
+  color: var(--color-text);
+  text-decoration: none;
+  font-size: 15px;
+}
+.home:hover {
+  color: var(--color-accent);
+}
