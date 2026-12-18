@@ -1,0 +1,17 @@
+import { getDashboard } from "@/features/dashboard/listVideos";
+
+export const dynamic = "force-dynamic";
+
+/*
+  GET /api/dashboard
+  What the dashboard shows: the recent videos, the one being worked on, and the best clips ready to review.
+  The page asks this again every few seconds while something is being worked on.
+*/
+export async function GET() {
+  try {
+    return Response.json(await getDashboard(), { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    console.error("The dashboard could not be read:", error); // the real reason stays here
+    return Response.json({ error: "We couldn't load your videos. Please try again." }, { status: 500 });
+  }
+}
