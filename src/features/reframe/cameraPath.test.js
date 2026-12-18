@@ -138,3 +138,25 @@ test("holdSteady leaves the camera alone inside the dead zone and follows with s
   assert.deepEqual(holdSteady([100, 104, 96, 103, 99], 10), [100, 100, 100, 100, 100]);
   assert.deepEqual(holdSteady([100, 130, 160, 100], 10), [100, 120, 150, 110]);
 });
+
+test("a stretch with no speaker (a slide, a screen recording) is shown whole, not cropped", async () => {
+  const { findFaceless } = await import("./cameraPath.js");
+  const face = { cx: 640, cy: 300, height: 120 };
+  const samples = [];
+  for (let i = 0; i < 30; i++) samples.push({ t: i / 3, face: i >= 6 && i < 18 ? null : face }); // no face from 2.0 s to 6.0 s
+  assert.deepEqual(findFaceless(samples, 10), [{ start: 2, end: 6 }]);
+});
+
+test("a short moment without a face (a turned head) does not switch to the whole picture", async () => {
+  const { findFaceless } = await import("./cameraPath.js");
+  const face = { cx: 640, cy: 300, height: 120 };
+  const samples = [];
+  for (let i = 0; i < 30; i++) samples.push({ t: i / 3, face: i >= 6 && i < 9 ? null : face }); // 1 second
+  assert.deepEqual(findFaceless(samples, 10), []);
+});
+
+test("a clip with too few faces is shown whole, and the plan says so", () => {
+  const plan = planCameraPath({ samples: [{ t: 0, face: null }, { t: 0.33, face: null }], sourceWidth: 1280, sourceHeight: 720, clipSeconds: 20 });
+  assert.equal(plan.mode, "centered");
+  assert.deepEqual(plan.fitSegments, [{ start: 0, end: 20 }]);
+});

@@ -23,14 +23,18 @@ const KEYFRAMES_PER_SECOND = 30; // how often the window's position is set: once
 const CUT_JUMP = 0.15; // a face that moves more than this share of the video's width between two pictures is a new shot, not a movement
 const CUT_SIZE_CHANGE = 1.4; // a face that gets this many times bigger or smaller between two pictures is also a new shot (a cut from a close-up to a wide shot)
 const CUT_MAX_GAP_SECONDS = 0.5; // (only when the two pictures are this close in time; over a longer gap we cannot tell)
+const FIT_AFTER_SECONDS = 1.5; // no face for this long (a slide, a screen recording, an animation): show the whole picture instead of a crop
 const MIN_FACE_SHARE = 0.15; // if the face is found in less than this share of the pictures, follow nothing and crop the centre
 
 /*
   `samples`: one per picture taken from the clip, in time order: { t (seconds), face } where face is
   { cx, cy, height } in the video's own pixels (the middle of the face and its height), or null when none was found.
 
-  Returns { mode, facesFoundShare, crop: { width, height }, keyframes: [{ t, x, y }] }.
+  Returns { mode, facesFoundShare, crop: { width, height }, keyframes: [{ t, x, y }], fitSegments: [{ start, end }] }.
   mode is "tracked", or "centered" when there were too few faces to follow. x and y are the window's top-left corner.
+  fitSegments are the stretches (in seconds) with no speaker on screen, like a slide or a screen recording. A crop would show a
+  random piece of such a picture (often a blank one), so renderReframe.js shows the whole picture there instead, fitted in the tall
+  frame on a blurred copy of itself. With too few faces ("centered") that is the whole clip.
 */
 export function planCameraPath({ samples, sourceWidth, sourceHeight, clipSeconds }) {
   const withFace = samples.filter((sample) => sample.face);
@@ -43,6 +47,7 @@ export function planCameraPath({ samples, sourceWidth, sourceHeight, clipSeconds
       facesFoundShare,
       crop,
       keyframes: [{ t: 0, x: even((sourceWidth - crop.width) / 2), y: even((sourceHeight - crop.height) / 2) }],
+      fitSegments: [{ start: 0, end: Math.max(clipSeconds, samples.length ? samples[samples.length - 1].t : 0) }],
     };
   }
 
@@ -71,7 +76,22 @@ export function planCameraPath({ samples, sourceWidth, sourceHeight, clipSeconds
       y: tenths(clamp(interpolate(shot.times, shot.y, t) - crop.height / 2, 0, sourceHeight - crop.height)),
     });
   }
-  return { mode: "tracked", facesFoundShare, crop, keyframes };
+  return { mode: "tracked", facesFoundShare, crop, keyframes, fitSegments: findFaceless(samples, lastTime) };
+}
+
+// The stretches with no face for at least FIT_AFTER_SECONDS. A stretch runs from its first picture without a face to the next picture with one.
+export function findFaceless(samples, endTime) {
+  const segments = [];
+  let start = null;
+  for (const sample of samples) {
+    if (!sample.face && start === null) start = sample.t;
+    if (sample.face && start !== null) {
+      if (sample.t - start >= FIT_AFTER_SECONDS) segments.push({ start, end: sample.t });
+      start = null;
+    }
+  }
+  if (start !== null && endTime - start >= FIT_AFTER_SECONDS) segments.push({ start, end: endTime });
+  return segments;
 }
 
 // The window's size: as tall as the video divided by the zoom, 9:16, and never wider than the video. Sizes are even, which video needs.

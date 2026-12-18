@@ -1,14 +1,18 @@
 import { execFile, spawn } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
-import { getJobFolder, readJobJson, writeJobJson } from "../viral-clip-detection/jobStorage.js";
+import { getJobFolder, readJobJson, readJobJsonIfExists, writeJobJson } from "../viral-clip-detection/jobStorage.js";
 import { getClipFileName } from "../hook-overlay/cutClip.js";
 import { planCameraPath } from "./cameraPath.js";
 import { findFaces, MODEL_SIZE } from "./faceModel.js";
+import { findAnchors, isAtAnchor } from "./speakerAnchor.js";
 
 const execFileAsync = promisify(execFile);
 
 const PICTURES_PER_SECOND = 3;
+const ANCHOR_SECONDS_BETWEEN = 15; // for finding the speaker's place, one picture every 15 seconds of the whole video...
+const ANCHOR_MAX_PICTURES = 240; // ...and never more than this many, however long the video is
+const ANCHOR_FILE = "speaker-anchor.json";
 const FRAME_BYTES = MODEL_SIZE * MODEL_SIZE * 3;
 
 export function getReframePlanFileName(rank) {
@@ -22,6 +26,8 @@ export function getReframePlanFileName(rank) {
   2. The face model finds the faces in each picture. When there are several, the largest one wins,
      unless another face is close to where the speaker was just before and almost as large
      (so the camera doesn't jump between two people who are about the same size).
+     The speaker is looked for where a face keeps turning up in the whole video (see speakerAnchor.js), so a photo on a slide is not
+     mistaken for the speaker.
   3. cameraPath.js turns the faces into a smooth path for the 9:16 window.
   The plan is saved as reframe-<rank>.json.
 */
@@ -34,6 +40,7 @@ export async function detectFaces(jobId, rank) {
   const padX = (MODEL_SIZE - sourceWidth * scale) / 2;
   const padY = (MODEL_SIZE - sourceHeight * scale) / 2;
 
+  const anchors = await getSpeakerAnchors(jobId, sourceWidth, sourceHeight);
   const samples = [];
   let previous = null; // where the speaker was in the last picture
   await readPictures(clipPath, async (bgr, index) => {
@@ -42,7 +49,9 @@ export async function detectFaces(jobId, rank) {
       cy: (box.y + box.height / 2 - padY) / scale,
       height: box.height / scale,
     }));
-    const face = chooseSpeaker(faces, previous);
+    // With a known speaker place only faces there count; a picture with no face there (a full-screen slide) has no speaker.
+    const candidates = anchors ? faces.filter((face) => isAtAnchor(face, anchors, sourceWidth)) : faces;
+    const face = chooseSpeaker(candidates, previous);
     if (face) previous = face;
     samples.push({ t: index / PICTURES_PER_SECOND, face });
   });
@@ -53,11 +62,41 @@ export async function detectFaces(jobId, rank) {
     sourceWidth,
     sourceHeight,
     picturesChecked: samples.length,
+    speakerPlaces: anchors, // where the speaker was found in the whole video (null = no fixed place, so the biggest face was used)
     // What the model saw in each picture, kept so a strange camera movement can be explained.
     samples: samples.map(({ t, face }) => ({ t: Math.round(t * 100) / 100, face: face && { cx: Math.round(face.cx), cy: Math.round(face.cy), height: Math.round(face.height) } })),
   };
   await writeJobJson(jobId, getReframePlanFileName(rank), plan);
   return plan;
+}
+
+/*
+  Where the real speaker sits in the whole video (see speakerAnchor.js), worked out once per video and saved, so every clip of the
+  video uses the same answer. Returns a list of places { cx, cy, height, support } or null.
+*/
+async function getSpeakerAnchors(jobId, sourceWidth, sourceHeight) {
+  const saved = await readJobJsonIfExists(jobId, ANCHOR_FILE);
+  if (saved) return saved.anchors;
+
+  const job = await readJobJson(jobId, "job.json");
+  const videoPath = path.join(getJobFolder(jobId), job.videoFileName);
+  const { seconds } = await readClipInfo(videoPath);
+  const perSecond = Math.max(Math.min(1 / ANCHOR_SECONDS_BETWEEN, ANCHOR_MAX_PICTURES / seconds), 1 / 3600);
+
+  const scale = Math.min(MODEL_SIZE / sourceWidth, MODEL_SIZE / sourceHeight);
+  const padX = (MODEL_SIZE - sourceWidth * scale) / 2;
+  const padY = (MODEL_SIZE - sourceHeight * scale) / 2;
+  const pictures = [];
+  await readPictures(videoPath, async (bgr) => {
+    const faces = await findFaces(bgr);
+    pictures.push(
+      faces.map((box) => ({ cx: (box.x + box.width / 2 - padX) / scale, cy: (box.y + box.height / 2 - padY) / scale, height: box.height / scale })),
+    );
+  }, perSecond);
+
+  const anchors = findAnchors(pictures, sourceWidth);
+  await writeJobJson(jobId, ANCHOR_FILE, { anchors, picturesChecked: pictures.length });
+  return anchors;
 }
 
 // The largest face, but a face near the previous speaker that is at least 70% as large wins over a bigger one far away.
@@ -87,13 +126,13 @@ async function readClipInfo(clipPath) {
 
 // Hands the pictures to `onPicture(bgr, index)` one at a time, as FFmpeg makes them.
 // They are never all in memory together: FFmpeg waits while we are busy with one.
-async function readPictures(clipPath, onPicture) {
+async function readPictures(clipPath, onPicture, picturesPerSecond = PICTURES_PER_SECOND) {
   const ffmpeg = spawn(
     "ffmpeg",
     [
       "-v", "error",
       "-i", clipPath,
-      "-vf", `fps=${PICTURES_PER_SECOND},scale=${MODEL_SIZE}:${MODEL_SIZE}:force_original_aspect_ratio=decrease,pad=${MODEL_SIZE}:${MODEL_SIZE}:(ow-iw)/2:(oh-ih)/2:black`,
+      "-vf", `fps=${picturesPerSecond},scale=${MODEL_SIZE}:${MODEL_SIZE}:force_original_aspect_ratio=decrease,pad=${MODEL_SIZE}:${MODEL_SIZE}:(ow-iw)/2:(oh-ih)/2:black`,
       "-f", "rawvideo", "-pix_fmt", "bgr24",
       "pipe:1",
     ],

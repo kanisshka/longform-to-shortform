@@ -46,8 +46,10 @@ export async function renderReframe(jobId, rank) {
     y: clamp(Math.round(y * scaleY), 0, bigHeight - OUTPUT_HEIGHT),
   });
 
+  const fitSegments = plan.fitSegments ?? []; // plans made before this existed have none
+  const wholeClipFit = plan.mode === "centered" && fitSegments.length > 0;
   const filters = [`scale=${bigWidth}:${bigHeight}:flags=lanczos`];
-  if (rest.length > 0) {
+  if (rest.length > 0 && !wholeClipFit) {
     // One line per moment: "<seconds> crop@window x <left>, crop@window y <top>;"
     const commands = rest
       .map((key) => ({ t: key.t, ...inBigPicture(key) }))
@@ -67,7 +69,9 @@ export async function renderReframe(jobId, rank) {
         "-v", "error",
         "-y",
         "-i", clipFileName,
-        "-vf", filters.join(","),
+        ...(fitSegments.length > 0
+          ? ["-filter_complex", buildFilterGraph({ trackedFilters: filters, fitSegments, wholeClipFit }), "-map", "[out]", "-map", "0:a?"]
+          : ["-vf", filters.join(",")]),
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
         "-c:a", "copy",
         "-movflags", "+faststart",
@@ -84,6 +88,31 @@ export async function renderReframe(jobId, rank) {
 
   const { size } = await stat(path.join(jobFolder, outputFileName));
   return { videoFileName: outputFileName, sizeBytes: size };
+}
+
+/*
+  The filter graph when some stretches have no speaker (a slide, a screen recording): the tracked crop is drawn for the whole clip, and
+  over the stretches without a face the whole picture is laid, fitted in the tall frame on a blurred, enlarged copy of itself.
+  With no face to follow at all (wholeClipFit) only the fitted picture is made.
+*/
+export function buildFilterGraph({ trackedFilters, fitSegments, wholeClipFit = false }) {
+  // The whole picture, fitted in the tall frame over a blurred copy that fills it. Reads [bg] and [front], writes [name].
+  const fit = (name) =>
+    [
+      `[bg]scale=${OUTPUT_WIDTH}:${OUTPUT_HEIGHT}:force_original_aspect_ratio=increase,crop=${OUTPUT_WIDTH}:${OUTPUT_HEIGHT},boxblur=24:2[back]`,
+      `[front]scale=${OUTPUT_WIDTH}:-2:flags=lanczos[small]`,
+      `[back][small]overlay=(W-w)/2:(H-h)/2[${name}]`,
+    ].join(";");
+
+  if (wholeClipFit) return `[0:v]split=2[bg][front];${fit("fit")};[fit]setsar=1,format=yuv420p[out]`;
+
+  const enable = fitSegments.map(({ start, end }) => `between(t,${start},${end})`).join("+");
+  return [
+    "[0:v]split=3[a][bg][front]",
+    `[a]${trackedFilters.join(",")}[track]`,
+    fit("fit"),
+    `[track][fit]overlay=enable='${enable}',setsar=1,format=yuv420p[out]`,
+  ].join(";");
 }
 
 const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
