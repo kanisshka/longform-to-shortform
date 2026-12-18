@@ -24,9 +24,9 @@
   width: var(--length);
   min-width: var(--band-min-width);
   padding: 0 4px;
-  border: 1px solid rgb(28 27 25 / 0.3);
+  border: 1px solid rgb(0 0 0 / 0.35);
   border-radius: 6px;
-  color: var(--color-text); /* dark text: readable on every colour the score can give */
+  color: #100f0e; /* dark text: readable on every colour the score can give */
   font-size: 0.8125rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

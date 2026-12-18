@@ -16,7 +16,7 @@ export const metadata = {
 export default function CaptionStylesPage() {
   return (
     <main className={styles.page}>
-      <Link className={styles.backLink} href="/">
+      <Link className={styles.backLink} href="/create">
         <ArrowLeftIcon size={16} />
         Back to dashboard
       </Link>

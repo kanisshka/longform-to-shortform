@@ -56,7 +56,7 @@ test("a failing step names its stage, and Try again continues from there", async
     const calls = [];
     await runFinalShort(jobId, 1, fakeSteps(calls, { failAt: "writing" }));
     const failed = (await describeFinalShort(jobId, 1)).status;
-    assert.deepEqual([failed.state, failed.stage, failed.error], ["failed", "writing", "writing broke"]);
+    assert.deepEqual([failed.state, failed.stage, failed.error], ["failed", "writing", "We couldn't save your video. Please try again."]);
 
     calls.length = 0;
     await runFinalShort(jobId, 1, fakeSteps(calls));

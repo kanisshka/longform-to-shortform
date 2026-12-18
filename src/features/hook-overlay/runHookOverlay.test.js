@@ -44,7 +44,7 @@ test("a failing step stops the run, names the stage, and Try again skips the fin
     const failed = (await describeHook(jobId, 1)).status;
     assert.equal(failed.state, "failed");
     assert.equal(failed.stage, "writing");
-    assert.equal(failed.error, "writing broke");
+    assert.equal(failed.error, "We couldn't save your video. Please try again.");
     assert.deepEqual(calls, ["cutting", "writing"]); // the last step never ran
 
     calls.length = 0;

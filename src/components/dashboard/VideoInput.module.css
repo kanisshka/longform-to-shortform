@@ -131,31 +131,3 @@
 .linkNote[data-status="error"] {
   color: var(--color-error);
 }
-
-/* The download progress bar under the note. Each browser draws a <progress> with its own parts, so the colours are set twice. */
-.linkBar {
-  display: block;
-  width: min(100%, 420px);
-  height: 8px;
-  margin: 0 auto;
-  appearance: none;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: var(--color-surface-muted);
-  overflow: hidden;
-}
-
-.linkBar::-webkit-progress-bar {
-  background: var(--color-surface-muted);
-}
-
-.linkBar::-webkit-progress-value {
-  background: var(--color-accent);
-  border-radius: var(--radius-full);
-  transition: width 300ms ease;
-}
-
-.linkBar::-moz-progress-bar {
-  background: var(--color-accent);
-  border-radius: var(--radius-full);
-}

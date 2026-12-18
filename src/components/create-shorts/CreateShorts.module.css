@@ -1,22 +1,42 @@
-/* The three steps, one under the other */
+/* The flow: a row of numbered steps, and the one step that is open */
 .flow {
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 28px;
 }
 
-.step {
-  scroll-margin-top: 96px; /* when the page scrolls here by itself, the "Video ready" box above stays in view */
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.stepTitle {
+/* The numbered steps at the top: done (check), current (strong), waiting (faded) */
+.stepper {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 1.125rem;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stepperItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+/* A thin line between the steps */
+.stepperItem + .stepperItem::before {
+  content: "";
+  width: 28px;
+  height: 2px;
+  margin-right: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-border-strong);
+}
+
+.stepperItem[data-state="current"] {
+  color: var(--color-text);
   font-weight: 600;
 }
 
@@ -26,11 +46,58 @@
   justify-content: center;
   width: 26px;
   height: 26px;
+  flex-shrink: 0;
   border-radius: var(--radius-full);
-  background: var(--color-button);
-  color: var(--color-text-inverse);
+  background: var(--color-border);
+  color: var(--color-text-muted);
   font-size: 0.8125rem;
   font-weight: 600;
+}
+
+.stepperItem[data-state="current"] .number {
+  background: var(--color-button);
+  color: var(--color-text-inverse);
+}
+
+.stepperItem[data-state="done"] .number {
+  background: var(--color-success);
+  color: var(--color-text-inverse);
+}
+
+/* On a narrow screen only the open step keeps its name */
+@media (max-width: 560px) {
+  .stepperItem[data-state="done"] .stepperLabel,
+  .stepperItem[data-state="waiting"] .stepperLabel {
+    display: none;
+  }
+}
+
+/* The open step. It slides in a little when it opens. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: open 220ms ease both;
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}
+
+.stepTitle {
+  font-size: 1.375rem;
+  font-weight: 600;
+  text-align: center;
+  outline: none; /* it only takes the keyboard focus when a step opens, so it is announced */
 }
 
 .ready {
@@ -52,7 +119,7 @@
   flex-shrink: 0;
 }
 
-/* The choices on the left, the phone-shaped preview on the right (under them on a narrow screen) */
+/* Step 2: the choices on the left, the phone-shaped preview on the right (under them on a narrow screen) */
 .looks {
   display: grid;
   gap: 24px;
@@ -86,47 +153,86 @@
   }
 }
 
-/* The bar with the Create shorts button: it stays at the bottom of the screen while the page is scrolled, until its own place is reached */
-.bar {
-  position: sticky;
-  bottom: 16px;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 18px;
-  border: 1px solid var(--color-border-strong);
+/* Step 3: what was chosen */
+.summary {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 10px 20px;
+  max-width: 520px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 20px;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: 0 8px 28px rgb(28 27 25 / 0.14);
 }
 
-@media (min-width: 720px) {
-  .bar {
-    flex-direction: row;
-    justify-content: space-between;
-    gap: 20px;
-  }
-}
-
-.barText {
+.summary dt {
   color: var(--color-text-muted);
   font-size: 0.9375rem;
+}
+
+.summary dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.explain {
+  max-width: 520px;
+  margin: 0 auto;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  text-align: center;
   text-wrap: balance;
 }
 
-.barText[data-status="error"] {
+.error {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 12px 16px;
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-error-soft);
   color: var(--color-error);
+  font-size: 0.9375rem;
+  text-align: center;
 }
 
+/* The buttons under a step: Back on the left, the main one on the right */
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.footer > :only-child {
+  margin-left: auto;
+}
+
+.backButton {
+  height: 48px;
+  padding: 0 24px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.backButton:hover:not(:disabled) {
+  background: var(--color-surface-muted);
+}
+
+.nextButton,
 .createButton {
-  flex-shrink: 0;
-  height: 52px;
-  padding: 0 40px;
+  height: 48px;
+  padding: 0 36px;
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--color-accent);
   color: var(--color-text-inverse);
   font-size: 1rem;
   font-weight: 600;
@@ -134,12 +240,23 @@
   transition: opacity 150ms ease;
 }
 
+.nextButton {
+  background: var(--color-button);
+}
+
+.createButton {
+  height: 52px;
+  padding: 0 40px;
+  background: var(--color-accent);
+}
+
+.nextButton:hover:not(:disabled),
 .createButton:hover:not(:disabled) {
   opacity: 0.9;
 }
 
+.backButton:disabled,
 .createButton:disabled {
   cursor: not-allowed;
   opacity: 0.45;
 }
-

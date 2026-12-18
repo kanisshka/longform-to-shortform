@@ -25,7 +25,7 @@ export default function ShortsProgress({ shorts, clipCount }) {
     return (
       <section className={styles.banner} data-tone="error" aria-label="Shorts progress">
         <p className={styles.text} role="alert">
-          Your shorts could not all be made{shorts.error ? `: ${shorts.error}` : ""}. Use the buttons on the clips below to make the missing ones.
+          {shorts.error ?? "Your shorts could not all be made."} Use the buttons on the clips below to make the missing ones.
         </p>
       </section>
     );

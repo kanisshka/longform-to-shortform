@@ -1,11 +1,9 @@
 import { Fragment } from "react";
-import { wrapHook } from "@/features/hook-overlay/hookText";
 import { captionFonts } from "./captionFonts";
 import { makeTextShadow, pickCaptionLines, withOpacity } from "./captionPreview";
 import styles from "./CaptionStyleCard.module.css";
 
 // The same sample words on every card, so the five styles are easy to compare.
-const SAMPLE_HOOK = "The real reason you quit";
 const SAMPLE_CAPTION = "Most people quit in week two";
 const HIGHLIGHTED_WORD = 2; // the word "quit" (counting from 0)
 
@@ -94,28 +92,14 @@ function Swatch({ color, label }) {
   It only draws what the preset says; nothing here is connected to the video tools yet.
 */
 export default function CaptionStyleCard({ preset, safeZone }) {
-  const { font, colors, stroke, shadow, box, position, hookLine } = preset;
+  const { font, colors, stroke, shadow, box, position } = preset;
 
   const captionLines = pickCaptionLines(preset.lines, SAMPLE_CAPTION.split(" "), HIGHLIGHTED_WORD);
-  const hookTextLines = wrapHook(SAMPLE_HOOK, hookLine.maxCharsPerLine)
-    .split("\n")
-    .map((line) => line.split(" ").map((word) => ({ word, highlighted: false })));
 
   const captionStyle = {
     ...makeTextStyle({ font, textColor: colors.text, stroke, shadow, top: position.topPercent }),
     width: `${position.maxWidthPercent}%`,
   };
-  const hookStyle = {
-    ...makeTextStyle({
-      font: hookLine.font,
-      textColor: hookLine.colors.text,
-      stroke: hookLine.stroke,
-      shadow: hookLine.shadow,
-      top: hookLine.topPercent,
-    }),
-    width: `${position.maxWidthPercent}%`,
-  };
-
   return (
     <article className={styles.card}>
       <header>
@@ -124,9 +108,6 @@ export default function CaptionStyleCard({ preset, safeZone }) {
       </header>
 
       <div className={styles.phone} role="img" aria-label={`A sample of the ${preset.name} style`}>
-        <div className={styles.hook} style={hookStyle}>
-          <TextLines lines={hookTextLines} lineStyle={makeBoxStyle(hookLine.box)} />
-        </div>
         <div className={styles.caption} style={captionStyle}>
           <TextLines lines={captionLines} lineStyle={makeBoxStyle(box)} wordStyle={makeCaptionWordStyle(preset)} />
         </div>
@@ -177,11 +158,6 @@ export default function CaptionStyleCard({ preset, safeZone }) {
         <dt>Lines</dt>
         <dd>
           {plural(preset.lines.wordsPerLine, "word")} a line, up to {plural(preset.lines.maxLines, "line")}
-        </dd>
-
-        <dt>Hook line</dt>
-        <dd>
-          {hookLine.font.family}, {hookLine.topPercent}% down from the top, shown for {plural(hookLine.seconds, "second")}
         </dd>
 
         <dt>Best for</dt>

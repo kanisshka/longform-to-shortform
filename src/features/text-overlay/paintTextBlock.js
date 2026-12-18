@@ -15,7 +15,9 @@
 const LINE_HEIGHT = 1.25; // times the font size
 const SPACE = 0.28; // a space is this many font sizes wide
 
-export function paintTextBlock(ctx, { look, fontSize, lines, x, y, opacity = 1 }) {
+export function paintTextBlock(ctx, { look, fontSize, lines, x, y, opacity = 1, maxWidth }) {
+  ctx.font = `${fontSize}px "${look.font.family}"`;
+  if (maxWidth) fontSize *= fitScale(ctx, look, lines, fontSize, maxWidth);
   ctx.font = `${fontSize}px "${look.font.family}"`;
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
@@ -94,6 +96,17 @@ export function paintTextBlock(ctx, { look, fontSize, lines, x, y, opacity = 1 }
     ctx.fillText(word.text, left, middle);
   });
 
+}
+
+// When the widest line, with its box or outline around it, is wider than `maxWidth`, the number to multiply the font size with so it just fits (never above 1).
+function fitScale(ctx, look, lines, fontSize, maxWidth) {
+  ctx.font = `${fontSize}px "${look.font.family}"`;
+  const space = fontSize * SPACE;
+  const widest = Math.max(
+    ...lines.map((words) => words.reduce((sum, word) => sum + ctx.measureText(word.text).width, 0) + space * Math.max(0, words.length - 1)),
+  );
+  const around = 2 * fontSize * Math.max(look.box ? look.box.paddingPercent / 100 : 0, look.stroke ? look.stroke.widthPercent / 100 : 0);
+  return Math.min(1, maxWidth / (widest + around));
 }
 
 // "#RRGGBB" and an opacity from 0 to 1 -> "rgba(r, g, b, a)"

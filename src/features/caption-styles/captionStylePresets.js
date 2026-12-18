@@ -2,15 +2,16 @@
   Caption style presets: a STATIC TEMPLATE (data only).
 
   Status: the word-by-word captions of the final short use these presets (features/captions and features/text-overlay: the
-  preset is drawn as pictures that FFmpeg lays over the video). The "hookLine" blocks are the looks of the hook line: the user picks one on a clip's card and
-  text-overlay/renderTextFrames.js draws it. The /caption-styles page only shows the presets as pictures.
+  preset is drawn as pictures that FFmpeg lays over the video). The looks of the hook line (the title in the first seconds) are
+  a separate list: see hook-overlay/hookStylePresets.js. The /caption-styles page only shows the presets as pictures.
   Not drawn exactly as described yet: "key-word" (only the most important word) and "spoken-word-box" (a box round the
   spoken word) are drawn as "spoken-word": the word being said gets the highlight colour.
 
-  Where the five styles come from
-  They are the caption looks that came up again and again when I searched what creators use on
+  Where the ten styles come from
+  The first five are the caption looks that came up again and again when I searched what creators use on
   TikTok, Instagram Reels and YouTube Shorts today (OpusClip, Submagic, CapCut, Kapwing and
-  BlitzCut write-ups). The sizes and positions are good starting points taken from those blogs.
+  BlitzCut write-ups). The other five (Neon Glow, Comic Burst, Marker, Retro 3D, Elegant) are our own looks in the spirit of
+  the text styles of the phone editing apps (Meta's Edits, CapCut). The sizes and positions are good starting points taken from those blogs.
   They are not official platform rules, and the blogs disagree a little, so check the final look
   in each app's own preview before trusting any number.
 
@@ -34,7 +35,7 @@
       "bounce"   the highlighted word jumps up a little, then settles
 
   Fonts
-  All five fonts are free on Google Fonts (open licences, fine for commercial use). When this is
+  All the fonts are free on Google Fonts (open licences, fine for commercial use). When this is
   made to work, the font files must ship with the app, because FFmpeg draws text from a font file
   (the font files are in the project's "fonts" folder).
 */
@@ -63,17 +64,6 @@ export const CAPTION_STYLE_PRESETS = [
     position: { topPercent: 62, horizontal: "center", maxWidthPercent: 78 },
     lines: { wordsPerLine: 3, maxLines: 2 },
 
-    // The hook line: the short title shown on top of the video for the first seconds.
-    hookLine: {
-      font: { family: "Montserrat", weight: 800, uppercase: true, sizePercent: 3 },
-      colors: { text: "#000000" },
-      stroke: null,
-      shadow: null,
-      box: { color: "#FFE600", opacity: 1, paddingPercent: 40, radiusPercent: 20 },
-      topPercent: 10,
-      maxCharsPerLine: 18,
-      seconds: 3,
-    },
   },
 
   {
@@ -93,16 +83,6 @@ export const CAPTION_STYLE_PRESETS = [
     position: { topPercent: 50, horizontal: "center", maxWidthPercent: 78 },
     lines: { wordsPerLine: 2, maxLines: 1 },
 
-    hookLine: {
-      font: { family: "Luckiest Guy", weight: 400, uppercase: true, sizePercent: 3.6 },
-      colors: { text: "#FFFFFF" },
-      stroke: { color: "#000000", widthPercent: 14 },
-      shadow: { color: "#000000", opacity: 1, offsetPercent: 6, blurPercent: 0 },
-      box: null,
-      topPercent: 11,
-      maxCharsPerLine: 16,
-      seconds: 3,
-    },
   },
 
   {
@@ -122,16 +102,6 @@ export const CAPTION_STYLE_PRESETS = [
     position: { topPercent: 64, horizontal: "center", maxWidthPercent: 78 },
     lines: { wordsPerLine: 4, maxLines: 2 },
 
-    hookLine: {
-      font: { family: "Poppins", weight: 700, uppercase: false, sizePercent: 3 },
-      colors: { text: "#FFFFFF" },
-      stroke: { color: "#000000", widthPercent: 8 },
-      shadow: null,
-      box: { color: "#000000", opacity: 0.45, paddingPercent: 50, radiusPercent: 0 }, // like today's hook overlay
-      topPercent: 10,
-      maxCharsPerLine: 24,
-      seconds: 3,
-    },
   },
 
   {
@@ -151,16 +121,6 @@ export const CAPTION_STYLE_PRESETS = [
     position: { topPercent: 66, horizontal: "center", maxWidthPercent: 78 },
     lines: { wordsPerLine: 4, maxLines: 2 },
 
-    hookLine: {
-      font: { family: "Inter", weight: 800, uppercase: false, sizePercent: 3 },
-      colors: { text: "#FFFFFF" },
-      stroke: null,
-      shadow: null,
-      box: { color: "#FF5A1F", opacity: 1, paddingPercent: 40, radiusPercent: 30 },
-      topPercent: 10,
-      maxCharsPerLine: 24,
-      seconds: 3,
-    },
   },
 
   {
@@ -180,15 +140,95 @@ export const CAPTION_STYLE_PRESETS = [
     position: { topPercent: 70, horizontal: "center", maxWidthPercent: 78 },
     lines: { wordsPerLine: 6, maxLines: 2 },
 
-    hookLine: {
-      font: { family: "Lato", weight: 700, uppercase: false, sizePercent: 2.8 },
-      colors: { text: "#FFFFFF" },
-      stroke: null,
-      shadow: { color: "#000000", opacity: 0.6, offsetPercent: 6, blurPercent: 25 },
-      box: null,
-      topPercent: 9,
-      maxCharsPerLine: 28,
-      seconds: 3,
-    },
+  },
+
+  {
+    id: "neon-glow",
+    name: "Neon Glow",
+    inspiredBy: "Glowing sign letters, popular on music and night-life clips",
+    description: "Bright white letters with a cyan glow. The word being said turns neon cyan. Stands out on dark video.",
+    bestFor: "Music, gaming, tech and night-time clips",
+
+    font: { family: "Righteous", weight: 400, uppercase: true, sizePercent: 3.4 },
+    colors: { text: "#FFFFFF", highlight: "#00F0FF", otherHighlights: ["#FF2DF1", "#B6FF00"] },
+    stroke: { color: "#06203A", widthPercent: 8 },
+    shadow: { color: "#00E5FF", opacity: 1, offsetPercent: 0, blurPercent: 60 },
+    box: null,
+    highlight: { mode: "spoken-word", animation: "pop" },
+
+    position: { topPercent: 64, horizontal: "center", maxWidthPercent: 78 },
+    lines: { wordsPerLine: 3, maxLines: 2 },
+  },
+
+  {
+    id: "comic-burst",
+    name: "Comic Burst",
+    inspiredBy: "Comic-book speech lettering",
+    description: "Yellow comic letters with a thick black outline and a hard shadow. The word being said turns hot pink and jumps.",
+    bestFor: "Funny, reaction and story-time clips",
+
+    font: { family: "Bangers", weight: 400, uppercase: true, sizePercent: 4.4 },
+    colors: { text: "#FFE600", highlight: "#FF3D71", otherHighlights: ["#FFFFFF", "#22E55E"] },
+    stroke: { color: "#000000", widthPercent: 14 },
+    shadow: { color: "#000000", opacity: 1, offsetPercent: 6, blurPercent: 0 },
+    box: null,
+    highlight: { mode: "spoken-word", animation: "bounce" },
+
+    position: { topPercent: 58, horizontal: "center", maxWidthPercent: 78 },
+    lines: { wordsPerLine: 3, maxLines: 1 },
+  },
+
+  {
+    id: "marker",
+    name: "Marker",
+    inspiredBy: "Hand-written marker notes",
+    description: "Thick hand-drawn letters, white with a black outline. The key word of each line turns bright yellow.",
+    bestFor: "Personal, creative and how-to clips",
+
+    font: { family: "Permanent Marker", weight: 400, uppercase: false, sizePercent: 3.4 },
+    colors: { text: "#FFFFFF", highlight: "#FFEB3B", otherHighlights: ["#FF8A00", "#7CFF6B"] },
+    stroke: { color: "#000000", widthPercent: 12 },
+    shadow: null,
+    box: null,
+    highlight: { mode: "key-word", animation: "pop" },
+
+    position: { topPercent: 64, horizontal: "center", maxWidthPercent: 78 },
+    lines: { wordsPerLine: 3, maxLines: 2 },
+  },
+
+  {
+    id: "retro-3d",
+    name: "Retro 3D",
+    inspiredBy: "80s block lettering with a solid pink shadow",
+    description: "Chunky block letters with a black outline and a solid pink 3D shadow. The word being said turns gold.",
+    bestFor: "Lifestyle, music and fun, colourful clips",
+
+    font: { family: "Bungee", weight: 400, uppercase: true, sizePercent: 3.2 },
+    colors: { text: "#FFFFFF", highlight: "#FFD60A", otherHighlights: ["#00F0FF", "#B6FF00"] },
+    stroke: { color: "#000000", widthPercent: 6 },
+    shadow: { color: "#FF2D87", opacity: 1, offsetPercent: 9, blurPercent: 0 },
+    box: null,
+    highlight: { mode: "spoken-word", animation: "pop" },
+
+    position: { topPercent: 62, horizontal: "center", maxWidthPercent: 78 },
+    lines: { wordsPerLine: 3, maxLines: 2 },
+  },
+
+  {
+    id: "elegant-serif",
+    name: "Elegant",
+    inspiredBy: "Magazine-style serif titles",
+    description: "Refined serif letters with a soft shadow. The word being said glows gold while the others stay a little faded.",
+    bestFor: "Premium, travel, fashion and storytelling clips",
+
+    font: { family: "Abril Fatface", weight: 400, uppercase: false, sizePercent: 3.4 },
+    colors: { text: "#FFFFFF", highlight: "#FFD27A", otherHighlights: [] },
+    stroke: null,
+    shadow: { color: "#000000", opacity: 0.75, offsetPercent: 5, blurPercent: 30 },
+    box: null,
+    highlight: { mode: "spoken-word-bright", animation: "none", fadedOpacity: 0.6 },
+
+    position: { topPercent: 68, horizontal: "center", maxWidthPercent: 78 },
+    lines: { wordsPerLine: 4, maxLines: 2 },
   },
 ];

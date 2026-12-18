@@ -1,11 +1,6 @@
-import { Instrument_Sans } from "next/font/google";
+import { archivo } from "@/components/landing/landingFonts";
 import "./globals.css";
 
-// next/font downloads the font at build time and serves it from our own app,
-// so visitors' browsers never contact Google.
-const instrumentSans = Instrument_Sans({
-  subsets: ["latin"],
-});
 
 export const metadata = {
   title: "Video AI Dashboard",
@@ -14,7 +9,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={instrumentSans.className}>
+    <html lang="en" className={archivo.className}>
       <body>{children}</body>
     </html>
   );

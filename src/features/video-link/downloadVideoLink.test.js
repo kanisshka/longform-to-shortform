@@ -4,7 +4,7 @@ import { access, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 import { getJobFolder, readJobJson } from "../viral-clip-detection/jobStorage.js";
-import { downloadVideoLink, explainFailure, LinkError } from "./downloadVideoLink.js";
+import { cookieArgs, downloadVideoLink, explainFailure, LinkError } from "./downloadVideoLink.js";
 
 const LINK = "https://youtu.be/Dg3yC82J7To?si=abc";
 const exists = (folder) => access(folder).then(() => true, () => false);
@@ -95,11 +95,11 @@ test("explainFailure gives a plain message for each usual problem", () => {
       return thrown.message;
     }
   };
-  assert.match(say(Object.assign(new Error(), { code: "ENOENT" })), /yt-dlp was not found/);
+  assert.match(say(Object.assign(new Error(), { code: "ENOENT" })), /isn't available right now\. Please upload/);
   assert.match(say(Object.assign(new Error(), { killed: true, signal: "SIGTERM" })), /took too long/);
   assert.match(say({ stderr: "ERROR: Video unavailable" }), /unavailable/);
   assert.match(say({ stderr: "ERROR: [youtube] aaaaaaaaaaa: This video is unavailable" }), /unavailable. It may have been removed/);
-  assert.match(say({ stderr: "Sign in to confirm you're not a bot" }), /not a robot/);
+  assert.match(say({ stderr: "Sign in to confirm you're not a bot" }), /upload the video file/);
   assert.match(say({ stderr: "ERROR: Sign in to confirm your age" }), /age-restricted/);
   assert.match(say({ stderr: "ERROR: Unable to download webpage: getaddrinfo failed" }), /connection to YouTube/);
   assert.match(say({ stderr: "something odd" }), /could not be downloaded/);
@@ -117,4 +117,11 @@ test("tells the caller how far the download is, once per new percentage", async 
   const jobId = await downloadVideoLink(LINK, { runYtDlp: run, onProgress: (percent) => percents.push(percent) });
   await rm(getJobFolder(jobId), { recursive: true, force: true });
   assert.deepEqual(percents, [10, 50, 99]); // the repeated 10 is only reported once
+});
+
+test("cookie settings: none by default, a known browser or a file when set, and nothing odd is passed on", () => {
+  assert.deepEqual(cookieArgs({}), []);
+  assert.deepEqual(cookieArgs({ YTDLP_COOKIES_FROM_BROWSER: "Firefox" }), ["--cookies-from-browser", "firefox"]);
+  assert.deepEqual(cookieArgs({ YTDLP_COOKIES_FROM_BROWSER: "firefox --exec calc" }), []);
+  assert.deepEqual(cookieArgs({ YTDLP_COOKIES_FILE: "C:/cookies.txt" }), ["--cookies", "C:/cookies.txt"]);
 });

@@ -7,11 +7,11 @@ import path from "node:path";
   It holds the video and, in later steps, one file per processing step.
   This replaces a database for now.
 */
-const JOBS_FOLDER = path.join(process.cwd(), "storage", "jobs");
+export const JOBS_FOLDER = path.join(process.cwd(), "storage", "jobs");
 
 // Job ids are UUIDs we create ourselves. Checking the format means an id that
 // came from a URL (e.g. "../../") can never point outside the jobs folder.
-const JOB_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const JOB_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export function getJobFolder(jobId) {
   if (!JOB_ID_PATTERN.test(jobId)) {

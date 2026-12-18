@@ -40,7 +40,7 @@ test("a failing step names its stage, and Try again skips the finished steps", a
     const calls = [];
     await runReframe(jobId, 1, fakeSteps(calls, { failAt: "detecting" }));
     const failed = (await describeReframe(jobId, 1)).status;
-    assert.deepEqual([failed.state, failed.stage, failed.error], ["failed", "detecting", "detecting broke"]);
+    assert.deepEqual([failed.state, failed.stage, failed.error], ["failed", "detecting", "Something went wrong on our side. Please try again."]); // an unplanned message is never shown as it is
 
     calls.length = 0;
     await runReframe(jobId, 1, fakeSteps(calls));
@@ -105,4 +105,13 @@ test("with no face to follow, the window stays in one place", async () => {
     const size = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", path.join(folder, "reframe-1.mp4")]).toString().trim();
     assert.equal(size, "720,1280");
   });
+});
+
+test("the filter graph lays the whole picture over the stretches with no speaker", async () => {
+  const { buildFilterGraph } = await import("./renderReframe.js");
+  const partial = buildFilterGraph({ trackedFilters: ["crop=720:1280"], fitSegments: [{ start: 1, end: 3 }, { start: 5, end: 6 }] });
+  assert.match(partial, /between\(t,1,3\)\+between\(t,5,6\)/);
+  assert.match(partial, /\[out\]$/);
+  const whole = buildFilterGraph({ trackedFilters: [], fitSegments: [{ start: 0, end: 5 }], wholeClipFit: true });
+  assert.doesNotMatch(whole, /track/);
 });

@@ -3,6 +3,7 @@ import { chooseCaptionStyle, getCaptionStyleId } from "../captions/captionChoice
 import { cutClip, getClipFileName } from "../hook-overlay/cutClip.js";
 import { overlayHook } from "../hook-overlay/overlayHook.js";
 import { chooseHookStyle, getHookStyleId } from "../hook-overlay/hookStyleChoice.js";
+import { HOOK_OFF } from "../hook-overlay/hookStylePresets.js";
 import { chooseHook } from "../hook-overlay/runHookOverlay.js";
 import { getHooksFileName, writeHooks } from "../hook-overlay/writeHooks.js";
 import { detectFaces, getReframePlanFileName } from "../reframe/detectFaces.js";
@@ -28,7 +29,8 @@ const STEPS = [
   // Captions are drawn on the vertical video. When there is nothing to draw (captions are off, or the video has no word times)
   // this step makes no file, and the hook is drawn on the plain vertical video instead.
   { stage: "captioning", output: getCaptionedVideoFileName, run: (jobId, rank) => burnCaptions(jobId, rank) },
-  { stage: "writing", output: getHooksFileName, run: (jobId, rank) => writeHooks(jobId, rank) },
+  // With "no hook" there is nothing to write (and no AI question is spent on it). If a hook look is picked later, this runs then.
+  { stage: "writing", output: getHooksFileName, run: async (jobId, rank) => (await getHookStyleId(jobId, rank)) === HOOK_OFF || writeHooks(jobId, rank) },
   {
     stage: "overlaying",
     output: getFinalVideoFileName,

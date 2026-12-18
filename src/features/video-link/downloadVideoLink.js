@@ -94,11 +94,21 @@ async function lookUpVideo(url, runYtDlp) {
   }
 }
 
+// YouTube sometimes refuses a computer ("Sign in to confirm you're not a bot"). The free fix is to let yt-dlp use the cookies of a
+// browser where the owner is signed in to YouTube, set in .env.local (see .env.example). Nothing is set by default.
+const COOKIE_BROWSERS = ["firefox", "edge", "chrome", "chromium", "brave", "opera", "vivaldi", "safari"];
+export function cookieArgs(env = process.env) {
+  const file = (env.YTDLP_COOKIES_FILE ?? "").trim();
+  if (file) return ["--cookies", file];
+  const browser = (env.YTDLP_COOKIES_FROM_BROWSER ?? "").trim().toLowerCase();
+  return COOKIE_BROWSERS.includes(browser) ? ["--cookies-from-browser", browser] : [];
+}
+
 // Runs yt-dlp and gives back what it printed. `onLine` (optional) is called with each line as it arrives, for the progress bar.
 // On failure the error has `.stderr` (what yt-dlp complained about), `.code` ("ENOENT" = yt-dlp is not installed) and `.killed` (timed out).
 function defaultRunYtDlp(args, timeoutMs, onLine) {
   return new Promise((resolve, reject) => {
-    const child = spawn("yt-dlp", args, { windowsHide: true });
+    const child = spawn("yt-dlp", [...cookieArgs(), ...args], { windowsHide: true });
     let stdout = "";
     let stderr = "";
     let unfinishedLine = "";
@@ -143,7 +153,7 @@ function defaultRunYtDlp(args, timeoutMs, onLine) {
 export function explainFailure(error) {
   if (error instanceof LinkError) throw error;
   if (error.code === "ENOENT") {
-    throw new LinkError("yt-dlp was not found. Install it (see the README) and restart the app.", { cause: error });
+    throw new LinkError("Adding a video from a link isn't available right now. Please upload your video file instead.", { cause: error });
   }
   if (error.killed || error.signal) {
     throw new LinkError("The download took too long and was stopped. Please try again.", { cause: error });
@@ -153,7 +163,7 @@ export function explainFailure(error) {
   const known = [
     [/private video/i, "This video is private."],
     [/(confirm your age|age-restricted|age restricted)/i, "This video is age-restricted, so it cannot be downloaded."],
-    [/(sign in to confirm|not a bot)/i, "YouTube asked this computer to prove it is not a robot, so the video cannot be downloaded right now."],
+    [/(sign in to confirm|not a bot)/i, "YouTube is not letting us download this video right now. Please upload the video file instead."],
     [/(not available in your country|blocked it in your country|geo)/i, "This video is not available in your country."],
     [/(video (is )?unavailable|has been removed|does not exist|no longer available)/i, "This video is unavailable. It may have been removed."],
     [/larger than max-filesize|File is larger/i, "This video is larger than 4 GB."],

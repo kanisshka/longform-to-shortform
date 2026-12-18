@@ -1,3 +1,4 @@
+import { friendlyMessage } from "@/features/errors/friendlyMessage";
 import { after } from "next/server";
 import { describeShortsBatch, makeAllShorts, markShortsComing } from "@/features/create-shorts/makeAllShorts";
 import { readShortsSettings, saveShortsSettings } from "@/features/create-shorts/shortsSettings";
@@ -33,7 +34,8 @@ export async function POST(request, { params }) {
     try {
       await saveShortsSettings(jobId, looks);
     } catch (error) {
-      return Response.json({ error: error.message }, { status: 400 });
+      console.error("Request refused:", error); // the real reason stays here, the page gets a plain sentence
+      return Response.json({ error: friendlyMessage(error) }, { status: 400 });
     }
   }
 

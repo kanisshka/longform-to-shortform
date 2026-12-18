@@ -1,38 +1,65 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckIcon } from "@/components/icons";
 import VideoInput from "@/components/dashboard/VideoInput";
+import { CAPTION_STYLE_PRESETS } from "@/features/caption-styles/captionStylePresets";
+import { DEFAULT_HOOK_STYLE, HOOK_OFF, HOOK_STYLE_PRESETS } from "@/features/hook-overlay/hookStylePresets";
 import LooksPicker from "./LooksPicker";
 import PhonePreview from "./PhonePreview";
 import { useBundledFonts } from "./useBundledFonts";
 import styles from "./CreateShorts.module.css";
 
+const STEPS = [
+  { number: 1, label: "Add video" },
+  { number: 2, label: "Choose the look" },
+  { number: 3, label: "Create shorts" },
+];
+
 /*
-  The home page's main flow, in three steps (like Opus Clip):
-  1. Add a video: paste a link or upload a file. Nothing starts yet.
-  2. Choose how the shorts look: a caption style and a hook style, each shown as a small picture, and a phone-shaped demo that
-     plays the chosen look on a real video.
-  3. "Create shorts": finds the best moments (up to 10, only the good ones) and makes a short from each, with the chosen looks.
-     The page then shows the progress and the shorts (see the clip-detection page).
-  Once a video is added, the page scrolls to step 2 by itself and says what to do next. The Create shorts button sits in a bar that
-  stays at the bottom of the screen, so it is always in view while the user chooses.
+  The home page's main flow, one step on the screen at a time (like Opus Clip):
+  1. Add a video: paste a link or upload a file. Nothing starts yet. As soon as the video is on the server, step 2 opens by itself.
+     (Once a video is added both ways stay locked: one video at a time. "Change video" clears it and unlocks them again.)
+  2. Choose how the shorts look: a caption style and a hook style, each a small tile, and a phone-shaped demo that plays the chosen
+     look on a demo video. "Continue" opens step 3.
+  3. Create shorts: a short summary of the choices and the "Create shorts" button. It finds every good moment (a score of 50 or
+     more) and makes a short from each. The page then shows the progress and the shorts (see the clip-detection page).
+  "Back" goes to the step before. A row of numbers at the top shows where the user is.
 */
-export default function CreateShorts() {
+export default function CreateShorts({ initialVideo = null }) {
   const router = useRouter();
   const fontsReady = useBundledFonts();
-  const [video, setVideo] = useState(null); // { jobId, label } once a video is on the server
+  const [step, setStep] = useState(initialVideo ? 2 : 1); // a video added on the landing page skips the first step
+  const [video, setVideo] = useState(initialVideo); // { jobId, label } once a video is on the server
+  const [inputVersion, setInputVersion] = useState(0); // a new number gives fresh, empty link and upload fields (see handleChangeVideo)
   const [captionStyle, setCaptionStyle] = useState("bold-highlight"); // a style id, or "off"
-  const [hookStyle, setHookStyle] = useState("bold-highlight");
+  const [hookStyle, setHookStyle] = useState(DEFAULT_HOOK_STYLE);
   const [creating, setCreating] = useState({ status: "idle", message: "" });
-  const looksRef = useRef(null);
+  const headingRef = useRef(null);
+  const firstRender = useRef(true);
 
-  // A video is on the server: take the user to the next step.
+  // When another step opens, bring it into view and move the keyboard focus to its heading (so screen readers announce it).
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    headingRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    headingRef.current?.focus({ preventScroll: true });
+  }, [step]);
+
+  // A video is on the server: open the next step.
   function handleVideoReady(added) {
     setVideo(added);
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    looksRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    setStep(2);
+  }
+
+  // "Change video": forget the added video, so another one can be pasted or uploaded. (The old one is just not used any more.)
+  function handleChangeVideo() {
+    setVideo(null);
+    setInputVersion((version) => version + 1);
   }
 
   async function handleCreate() {
@@ -45,67 +72,123 @@ export default function CreateShorts() {
       });
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
-        setCreating({ status: "error", message: result.error ?? "Could not start. Please try again." });
+        setCreating({ status: "error", message: result.error ?? "We couldn't start. Please try again." });
         return;
       }
       router.push(`/clip-detection/${video.jobId}`);
     } catch {
-      setCreating({ status: "error", message: "Could not reach the app. Check that it is running and try again." });
+      setCreating({ status: "error", message: "We couldn't connect. Please check your internet connection and try again." });
     }
   }
 
   const starting = creating.status === "starting";
+  const captionName = captionStyle === "off" ? "No captions" : CAPTION_STYLE_PRESETS.find(({ id }) => id === captionStyle)?.name;
+  const hookName = hookStyle === HOOK_OFF ? "No hook" : HOOK_STYLE_PRESETS.find(({ id }) => id === hookStyle)?.name;
 
   return (
     <div className={styles.flow}>
-      <section className={styles.step} aria-labelledby="step-video">
-        <h2 id="step-video" className={styles.stepTitle}>
-          <span className={styles.number} aria-hidden="true">1</span>
-          Add your video
-        </h2>
-        <VideoInput onVideoReady={handleVideoReady} disabled={starting} />
-        {video && (
-          <p className={styles.ready} role="status">
-            <CheckIcon size={16} />
-            <span>
-              Video ready: <strong>{video.label}</strong>. Next, choose how your shorts look below.
-            </span>
-          </p>
-        )}
-      </section>
+      <ol className={styles.stepper} aria-label="Steps">
+        {STEPS.map(({ number, label }) => {
+          const state = number < step ? "done" : number === step ? "current" : "waiting";
+          return (
+            <li key={number} className={styles.stepperItem} data-state={state} aria-current={state === "current" ? "step" : undefined}>
+              <span className={styles.number} aria-hidden="true">
+                {state === "done" ? <CheckIcon size={14} /> : number}
+              </span>
+              <span className={styles.stepperLabel}>{label}</span>
+              <span className="visually-hidden">{state === "done" ? " (done)" : ""}</span>
+            </li>
+          );
+        })}
+      </ol>
 
-      <section ref={looksRef} className={styles.step} aria-labelledby="step-looks">
-        <h2 id="step-looks" className={styles.stepTitle}>
-          <span className={styles.number} aria-hidden="true">2</span>
-          Choose how your shorts look
-        </h2>
-        <div className={styles.looks}>
-          <LooksPicker
-            captionStyle={captionStyle}
-            hookStyle={hookStyle}
-            onCaptionStyle={setCaptionStyle}
-            onHookStyle={setHookStyle}
-            fontsReady={fontsReady}
-          />
-          <div className={styles.preview}>
-            <PhonePreview captionStyle={captionStyle} hookStyle={hookStyle} fontsReady={fontsReady} />
-            <p className={styles.previewNote}>A preview of your choice. Your shorts look like this.</p>
+      {step === 1 && (
+        <section key="step-1" className={styles.panel} aria-labelledby="step-heading">
+          <h2 id="step-heading" ref={headingRef} tabIndex={-1} className={styles.stepTitle}>
+            Add your video
+          </h2>
+          <VideoInput key={inputVersion} onVideoReady={handleVideoReady} disabled={video !== null} />
+          {video && (
+            <>
+              <p className={styles.ready} role="status">
+                <CheckIcon size={16} />
+                <span>
+                  Ready: <strong>{video.label}</strong>
+                </span>
+              </p>
+              <div className={styles.footer}>
+                <button className={styles.backButton} type="button" onClick={handleChangeVideo}>
+                  Change video
+                </button>
+                <button className={styles.nextButton} type="button" onClick={() => setStep(2)}>
+                  Continue
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      {step === 2 && (
+        <section key="step-2" className={styles.panel} aria-labelledby="step-heading">
+          <h2 id="step-heading" ref={headingRef} tabIndex={-1} className={styles.stepTitle}>
+            Choose how your shorts look
+          </h2>
+          <div className={styles.looks}>
+            <LooksPicker
+              captionStyle={captionStyle}
+              hookStyle={hookStyle}
+              onCaptionStyle={setCaptionStyle}
+              onHookStyle={setHookStyle}
+              fontsReady={fontsReady}
+            />
+            <div className={styles.preview}>
+              <PhonePreview captionStyle={captionStyle} hookStyle={hookStyle} fontsReady={fontsReady} />
+              <p className={styles.previewNote}>A preview of your choice. Your shorts look like this.</p>
+            </div>
           </div>
-        </div>
-      </section>
+          <div className={styles.footer}>
+            <button className={styles.backButton} type="button" onClick={() => setStep(1)}>
+              Back
+            </button>
+            <button className={styles.nextButton} type="button" onClick={() => setStep(3)}>
+              Continue
+            </button>
+          </div>
+        </section>
+      )}
 
-      <div className={styles.bar}>
-        <p className={styles.barText} data-status={creating.status} role="status">
-          {creating.status === "error"
-            ? creating.message
-            : video
-              ? "Happy with the look? Press Create shorts. We find the best moments (up to 10 good ones) and make a short from each."
-              : "Step 3: add a video, choose a look, then press Create shorts."}
-        </p>
-        <button className={styles.createButton} type="button" onClick={handleCreate} disabled={!video || starting}>
-          {starting ? "Starting…" : "Create shorts"}
-        </button>
-      </div>
+      {step === 3 && (
+        <section key="step-3" className={styles.panel} aria-labelledby="step-heading">
+          <h2 id="step-heading" ref={headingRef} tabIndex={-1} className={styles.stepTitle}>
+            Ready to create your shorts
+          </h2>
+          <dl className={styles.summary}>
+            <dt>Video</dt>
+            <dd>{video?.label}</dd>
+            <dt>Hook</dt>
+            <dd>{hookName}</dd>
+            <dt>Captions</dt>
+            <dd>{captionName}</dd>
+          </dl>
+          <p className={styles.explain}>
+            We find every good moment in your video (a score of 50 or more) and make a short from each one. This takes a few minutes.
+          </p>
+          {creating.status === "error" && (
+            <p className={styles.error} role="alert">
+              {creating.message}
+            </p>
+          )}
+          <div className={styles.footer}>
+            <button className={styles.backButton} type="button" onClick={() => setStep(2)} disabled={starting}>
+              Back
+            </button>
+            <button className={styles.createButton} type="button" onClick={handleCreate} disabled={!video || starting}>
+              {starting ? "Starting…" : "Create shorts"}
+            </button>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

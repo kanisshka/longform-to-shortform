@@ -2,21 +2,23 @@
 
 import { useState } from "react";
 import { CAPTION_STYLE_PRESETS } from "@/features/caption-styles/captionStylePresets";
+import { HOOK_OFF, HOOK_STYLE_PRESETS } from "@/features/hook-overlay/hookStylePresets";
+
+const HOOK_OPTIONS = [{ id: HOOK_OFF, name: "No hook" }, ...HOOK_STYLE_PRESETS];
 import { FINAL_STAGES } from "@/features/final-short/finalStages";
 import styles from "./HookPanel.module.css";
-import { useHookJob } from "./useHookJob";
 
 /*
-  The main button of a clip card: the final short (a vertical video that follows the speaker, with the hook on top).
+  The main part of a clip's detail window: the final short (a vertical video that follows the speaker, with the hook on top).
   It looks and works like HookPanel (progress, try again, preview, switch hook, download) and uses its styles.
   The hooks are the same ones the hook overlay writes, so choosing one here is also the choice there.
   The captions (the spoken word is highlighted) have a look the user picks here, one of the caption styles or none.
-  The look of the hook line is picked here too, from the same five styles (the hook is centred in each of them).
+  The look of the hook line is picked here too, from the ten hook styles (the hook is centred in each of them).
   Before the short is made the picks are only remembered on the page and sent with "Create final short". After that, picking
   another look makes the short again with it (only the captions and the hook are redrawn, which takes seconds).
 */
-export default function FinalPanel({ jobId, clip, makingShorts = false }) {
-  const { hook, makeHook, requestFailed } = useHookJob(jobId, clip.rank, "final", { keepWatching: makingShorts });
+export default function FinalPanel({ jobId, clip, job, makingShorts = false }) {
+  const { hook, makeHook, requestFailed } = job; // from useHookJob (kept by the clip's tile, so the tile and this panel always agree)
   const [pickedStyle, setPickedStyle] = useState(null); // a caption look picked before the short exists
   const [pickedHookStyle, setPickedHookStyle] = useState(null); // the same for the hook line
 
@@ -43,6 +45,7 @@ export default function FinalPanel({ jobId, clip, makingShorts = false }) {
       <div className={styles.panel}>
         <video key={chosen} className={styles.verticalVideo} src={videoUrl} controls preload="metadata" />
 
+        {hookStyle !== HOOK_OFF && hooks.length > 0 && (
         <fieldset className={styles.hooks}>
           <legend className={styles.legend}>Hook shown in the first 3 seconds</legend>
           {hooks.map((text, index) => (
@@ -57,10 +60,11 @@ export default function FinalPanel({ jobId, clip, makingShorts = false }) {
             </button>
           ))}
         </fieldset>
+        )}
 
         <StylePicker
           legend="Hook style"
-          options={CAPTION_STYLE_PRESETS}
+          options={HOOK_OPTIONS}
           selected={hookStyle}
           onPick={(style) => style !== hookStyle && makeHook(undefined, { hookStyle: style })}
         />
@@ -90,10 +94,10 @@ export default function FinalPanel({ jobId, clip, makingShorts = false }) {
     <div className={styles.panel}>
       {failed && (
         <p className={styles.error} role="alert">
-          {FINAL_STAGES.find((candidate) => candidate.key === status.stage)?.label ?? "Making the short"} failed: {status.error}
+          {status.error}
         </p>
       )}
-      <StylePicker legend="Hook style" options={CAPTION_STYLE_PRESETS} selected={pickedHookStyle ?? hookStyle} onPick={setPickedHookStyle} />
+      <StylePicker legend="Hook style" options={HOOK_OPTIONS} selected={pickedHookStyle ?? hookStyle} onPick={setPickedHookStyle} />
       <CaptionPicker selected={pickedStyle ?? captionStyle} possible={captionsPossible} onPick={setPickedStyle} />
       <button
         className={styles.button}
@@ -143,7 +147,7 @@ function CaptionPicker({ selected, possible, onPick }) {
 function RequestError() {
   return (
     <p className={styles.error} role="alert">
-      The server could not be reached. Check that the app is running and try again.
+      We couldn&apos;t connect. Please check your internet connection and try again.
     </p>
   );
 }

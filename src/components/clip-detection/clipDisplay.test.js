@@ -1,7 +1,7 @@
 // Automatic tests for how clips are drawn. Run them with:  node --test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getBandPosition, getScoreColor } from "./clipDisplay.js";
+import { getBandPosition } from "./clipDisplay.js";
 
 test("a clip's band starts and ends where the clip does, as shares of the video", () => {
   // A 120 second video: the clip from 30 s to 60 s starts a quarter of the way in and is a quarter long.
@@ -14,22 +14,17 @@ test("a clip at the very start or end of the video reaches the edge", () => {
   assert.deepEqual(getBandPosition({ start: 90, end: 120 }, 120), { "--start": "75%", "--length": "25%" });
 });
 
-test("scores go from red (weak) through yellow to green (strong)", () => {
-  assert.equal(getScoreColor(5), "hsl(0 65% 62%)");
-  assert.equal(getScoreColor(7.5), "hsl(60 65% 62%)");
-  assert.equal(getScoreColor(10), "hsl(120 65% 62%)");
-});
-
-test("scores outside 5 to 10 get the nearest end colour", () => {
-  assert.equal(getScoreColor(2), getScoreColor(5));
-  assert.equal(getScoreColor(11), getScoreColor(10));
-});
-
-test("a viral score of 0 to 100 uses the same colours, so 50 is red and 100 is green", async () => {
+test("a viral score has one colour per label, from green (excellent) to red (low)", async () => {
   const { getViralColor } = await import("./clipDisplay.js");
-  assert.equal(getViralColor(50), getScoreColor(5));
-  assert.equal(getViralColor(75), getScoreColor(7.5));
-  assert.equal(getViralColor(100), getScoreColor(10));
+  const { getScoreLabel } = await import("../../features/viral-score/combine.js");
+  assert.equal(getScoreLabel(90), "Excellent");
+  assert.equal(getViralColor(90), "#34d399");
+  assert.equal(getViralColor(75), "#a3e635");
+  assert.equal(getViralColor(69), "#fbbf24");
+  assert.equal(getViralColor(50), "#fb923c");
+  assert.equal(getViralColor(30), "#f87171");
+  // every score with the same label has the same colour
+  for (const [low, high] of [[88, 100], [75, 87], [60, 74], [45, 59], [0, 44]]) assert.equal(getViralColor(low), getViralColor(high));
 });
 
 test("clips are shown best viral score first, ties keep their clip detection order, and each gets a position", async () => {

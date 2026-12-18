@@ -1,7 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { UploadIcon } from "@/components/icons";
+import { addVideoFile } from "@/features/add-video/addVideo";
+import LoadingBar from "@/components/LoadingBar";
 import {
   ALLOWED_VIDEO_EXTENSIONS,
   getVideoFileError,
@@ -17,7 +19,7 @@ import styles from "./UploadVideoButton.module.css";
   The button's look comes from the parent (VideoInput) through `buttonClassName`,
   so it stays identical to the Analyze button.
 */
-export default function UploadVideoButton({ buttonClassName, onReady, disabled = false }) {
+export default function UploadVideoButton({ buttonClassName, onReady, disabled = false, onBusyChange }) {
   const fileInputRef = useRef(null);
   // status: "idle" | "uploading" | "done" | "error"
   const [upload, setUpload] = useState({ status: "idle", message: "" });
@@ -33,32 +35,22 @@ export default function UploadVideoButton({ buttonClassName, onReady, disabled =
       return;
     }
 
-    setUpload({ status: "uploading", message: `Uploading “${file.name}”…` });
+    setUpload({ status: "uploading", message: "Uploading your video…" });
 
     try {
-      const response = await fetch("/api/clip-detection/jobs", {
-        method: "POST",
-        headers: { "X-File-Name": encodeURIComponent(file.name) },
-        body: file, // the file itself, so the server can save it while it streams in
-      });
-      const result = await response.json();
-
-      if (!response.ok) {
-        setUpload({ status: "error", message: result.error });
-        return;
-      }
-
+      const { jobId, label } = await addVideoFile(file);
       setUpload({ status: "done", message: "" }); // the "Ready" box of the page says what is next
-      onReady({ jobId: result.jobId, label: file.name });
-    } catch {
-      setUpload({
-        status: "error",
-        message: "The upload failed. Check that the app is running and try again.",
-      });
+      onReady({ jobId, label }); // a short readable title, not the raw file name
+    } catch (error) {
+      setUpload({ status: "error", message: error.message });
     }
   }
 
   const isUploading = upload.status === "uploading";
+  // Tells the page while an upload is running, so the link field can lock itself until it is finished.
+  useEffect(() => {
+    onBusyChange?.(isUploading);
+  }, [isUploading, onBusyChange]);
 
   return (
     <div className={styles.upload}>
@@ -82,6 +74,7 @@ export default function UploadVideoButton({ buttonClassName, onReady, disabled =
       <p className={styles.message} data-status={upload.status} role="status">
         {upload.message}
       </p>
+      {isUploading && <LoadingBar label="Upload progress" />}
     </div>
   );
 }

@@ -7,30 +7,31 @@
 */
 
 :root {
+  /* The product's look: the same dark page with one orange accent as the landing page */
   /* Neutrals */
-  --color-page: #f6f5f2;
-  --color-surface: #ffffff;
-  --color-surface-muted: #f1efeb;
-  --color-border: #e4e1db;
-  --color-border-strong: #cdc8bf;
-  --color-text: #1c1b19;
-  --color-text-muted: #6b675f;
-  --color-text-inverse: #ffffff;
+  --color-page: #100f0e;
+  --color-surface: #1c1b19;
+  --color-surface-muted: #161513;
+  --color-border: #2e2c28;
+  --color-border-strong: #46433d;
+  --color-text: #f6f5f2;
+  --color-text-muted: #a39e94;
+  --color-text-inverse: #100f0e; /* text on an orange button */
 
-  /* Buttons */
-  --color-button: #1c1b19;
-  --color-button-hover: #3a3834;
+  /* Buttons: orange, like "Start clipping" on the landing page */
+  --color-button: #ff5a2c;
+  --color-button-hover: #ff7448;
 
-  /* Accent: used sparingly, for focus and for the feature in development */
-  --color-accent: #b8441c;
-  --color-accent-soft: #fcefe9;
-  --color-accent-border: #efcdbf;
+  /* Accent: orange, for focus and highlights */
+  --color-accent: #ff6b3d;
+  --color-accent-soft: rgb(255 90 44 / 0.12);
+  --color-accent-border: rgb(255 90 44 / 0.4);
 
   /* Messages */
-  --color-error: #b42318;
-  --color-error-soft: #fdf1ef;
-  --color-error-border: #f2c8c2;
-  --color-success: #1f7a4d;
+  --color-error: #ff8f80;
+  --color-error-soft: rgb(255 90 70 / 0.12);
+  --color-error-border: rgb(255 120 100 / 0.4);
+  --color-success: #3ecf8e;
 
   /* Shape */
   --radius-sm: 8px;
@@ -39,11 +40,11 @@
   --radius-full: 999px;
 
   /* Depth and focus */
-  --shadow-sm: 0 1px 2px rgb(28 27 25 / 0.05);
-  --focus-ring: 0 0 0 3px rgb(184 68 28 / 0.2);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --focus-ring: 0 0 0 3px rgb(255 90 44 / 0.3);
 
-  /* Keep native controls (inputs, scrollbars) light to match the design */
-  color-scheme: light;
+  /* Native controls (inputs, scrollbars) dark to match */
+  color-scheme: dark;
 }
 
 *,

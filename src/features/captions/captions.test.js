@@ -205,7 +205,7 @@ test("an unknown CAPTION_STYLE is an error that lists the real styles", async ()
     await makeJob(jobId, { words: [w(100.5, 101, "hi")] });
     process.env.CAPTION_STYLE = "neon";
     try {
-      await assert.rejects(burnCaptions(jobId, 1), /bold-highlight, word-pop, karaoke, highlight-box, clean-minimal/);
+      await assert.rejects(burnCaptions(jobId, 1), /bold-highlight, word-pop, karaoke, highlight-box, clean-minimal, neon-glow, comic-burst, marker, retro-3d, elegant-serif/);
     } finally {
       delete process.env.CAPTION_STYLE;
     }
