@@ -12,7 +12,7 @@ import styles from "@/components/landing/Landing.module.css";
 
 export const metadata = {
   title: "longshort.xyz — long videos to shorts",
-  description: "Paste a long video and get captioned, scored shorts for TikTok, Reels and YouTube Shorts.",
+  description: "Paste a long video and get captioned shorts for TikTok and Reels.",
 };
 
 export default function LandingPage() {
