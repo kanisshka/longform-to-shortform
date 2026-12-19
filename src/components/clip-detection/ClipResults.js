@@ -13,9 +13,8 @@ import { sortByViralScore } from "./clipDisplay";
 export default function ClipResults({ jobId, result, shorts }) {
   const makingShorts = shorts?.state === "running";
   const clips = sortByViralScore(result.clips); // best viral score first
-  // Up to six in one row (the big tiles); more are split into two even rows. The grid sizes itself so every row fits the window.
-  const cols = clips.length <= 6 ? clips.length : Math.ceil(clips.length / 2);
-  const rows = Math.ceil(clips.length / cols);
+  // Up to six in a row (the big tiles); more continue on the rows below, the page scrolls. The tile size always follows one row.
+  const cols = Math.min(clips.length, 6);
 
   return (
     <div className={styles.results}>
@@ -25,7 +24,7 @@ export default function ClipResults({ jobId, result, shorts }) {
         <h2 id="clips-heading" className="visually-hidden">
           {clips.length === 1 ? "Your short" : `Your ${clips.length} shorts`}
         </h2>
-        <ul className={styles.grid} style={{ "--cols": cols, "--rows": rows }}>
+        <ul className={styles.grid} style={{ "--cols": cols, "--rows": 1 }}>
           {clips.map((clip) => (
             <li key={clip.rank}>
               <ClipTile jobId={jobId} clip={clip} makingShorts={makingShorts} />

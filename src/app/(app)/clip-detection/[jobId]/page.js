@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ClipDetectionJob from "@/components/clip-detection/ClipDetectionJob";
+import DownloadAll from "@/components/clip-detection/DownloadAll";
 import { ArrowLeftIcon } from "@/components/icons";
 import { friendlyVideoTitle } from "@/features/video-title/videoTitle";
 import { findJob } from "@/features/viral-clip-detection/jobStorage";
@@ -31,6 +32,7 @@ export default async function ClipDetectionJobPage({ params }) {
 
       <header className={styles.header}>
         <h1 className={styles.title}>{friendlyVideoTitle(job.originalFileName)}</h1>
+        <DownloadAll jobId={jobId} />
       </header>
 
       <ClipDetectionJob jobId={jobId} />

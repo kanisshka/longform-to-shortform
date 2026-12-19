@@ -97,7 +97,7 @@ const STEPS = [
 
 export default function HowItWorks() {
   return (
-    <section id="how" className={`${styles.section} ${styles.sectionAlt}`}>
+    <section id="how" className={`${styles.section} ${styles.sectionAlt} ${styles.howSection}`}>
       <div className={styles.wrap}>
         <div className={`${styles.sectionHead} ${styles.sectionHeadCenter}`}>
           <h2 className={styles.h2}>Long video in. Ready-to-post shorts out.</h2>

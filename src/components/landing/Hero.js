@@ -14,8 +14,8 @@ export default function Hero() {
         <div className={styles.heroText}>
           <h1 className={styles.heroTitle}>Turn any long video into ready-to-post shorts.</h1>
           <p className={styles.heroLead}>
-            Paste a link or upload a recording. longshort picks the moments with the strongest openings, scores each one, writes the hook and
-            reframes it to 9:16 with word-by-word captions.
+            Paste a link or upload a recording. longshort picks the moments with the strongest openings, writes the hook and reframes it to 9:16
+            with word-by-word captions.
           </p>
           <div className={styles.linkBox} id="start-here">
             <VideoStart id="hero-link" />

@@ -102,7 +102,7 @@ const FEATURES = [
 
 export default function Features() {
   return (
-    <section id="features" className={`${styles.section} ${styles.sectionAlt}`}>
+    <section id="features" className={`${styles.section} ${styles.sectionAlt} ${styles.fxSection}`}>
       <div className={styles.wrap}>
         <div className={`${styles.sectionHead} ${styles.sectionHeadCenter}`}>
           <h2 className={styles.h2}>Everything a clip needs before you post it</h2>

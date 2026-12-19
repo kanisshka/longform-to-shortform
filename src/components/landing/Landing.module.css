@@ -60,8 +60,15 @@
 
 /* ---------- header ---------- */
 .header {
-  background: var(--ink);
-  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgb(20 20 19 / 0.6);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+.section {
+  scroll-margin-top: 72px; /* the sticky header does not cover the top of a section reached from the menu */
 }
 .headerInner {
   max-width: 1288px;
@@ -276,6 +283,17 @@
   grid-template-columns: 50% 46%;
   column-gap: 4%;
   align-items: center;
+  /* the whole sample sits in a soft panel with a light outline */
+  padding: 36px;
+  border: 2px solid rgb(255 255 255 / 0.16);
+  border-radius: 28px;
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.02));
+}
+@media (max-width: 700px) {
+  .pic {
+    padding: 16px;
+    border-radius: 20px;
+  }
 }
 .bigFrame {
   position: relative;
@@ -1644,6 +1662,7 @@
 }
 .fxFrame {
   position: relative;
+  overflow: hidden; /* the crop frame's dimming shadow stays inside its picture */
   background-size: cover;
   background-position: center;
   border-radius: 12px;
@@ -2045,4 +2064,115 @@
     border-radius: 999px;
     font-weight: 650;
   }
+}
+
+/* how it works: more contrast, so every screen is easy to see (a darker section, lighter panels with a clear outline, brighter text) */
+.howSection {
+  background: #0e0e0d;
+}
+.howSection .flowScreen {
+  border: 1.5px solid rgb(255 255 255 / 0.18);
+  background: linear-gradient(165deg, #2a2a27, #1d1d1b);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.45);
+}
+.howSection .flowBar {
+  border-color: rgb(255 255 255 / 0.22);
+  background: #121211;
+}
+.howSection .flowLink,
+.howSection .flowNote {
+  color: #e2e2dc;
+}
+.howSection .flowUpload {
+  border-right-color: rgb(255 255 255 / 0.22);
+}
+.howSection .flowGo {
+  background: #ffffff;
+}
+.howSection .flowTrack {
+  background: #4a4a46;
+}
+.howSection .flowTrack span {
+  background: #ffffff;
+}
+.howSection .flowPercent,
+.howSection .flowMakingTitle {
+  color: #ffffff;
+}
+.howSection .flowPercent span {
+  color: #d8d8d2;
+}
+.howSection .flowShortTitle {
+  color: #f4f4f0;
+}
+.howSection .flowDownload {
+  border-color: rgb(255 255 255 / 0.3);
+}
+.howSection .flowStepTitle {
+  color: #ffffff;
+}
+.howSection .flowStepTitle span {
+  background: #ffffff;
+}
+.howSection .h2 {
+  color: #ffffff;
+}
+
+/* features: the same stronger contrast as the how-it-works section */
+.fxSection {
+  background: #0e0e0d;
+}
+.fxSection .h2,
+.fxSection .fxName {
+  color: #ffffff;
+}
+.fxSection .fxVisual {
+  border: 1.5px solid rgb(255 255 255 / 0.18);
+  background: linear-gradient(165deg, #2a2a27, #1d1d1b);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.45);
+}
+.fxSection .fxTimeline {
+  background: #4a4a46;
+}
+.fxSection .fxTimeline span {
+  background: #ff7d55;
+}
+.fxSection .fxWave span {
+  background: #ffffff;
+}
+.fxSection .fxWave span[data-cut="true"] {
+  background: #ff7d55;
+  opacity: 1;
+}
+.fxSection .fxChips span {
+  border-color: rgb(255 255 255 / 0.3);
+  color: #e2e2dc;
+}
+.fxSection .fxHook {
+  border-color: rgb(255 255 255 / 0.2);
+  background: #121211;
+}
+.fxSection .fxHook[data-on="true"] {
+  border-color: #ffffff;
+}
+.fxSection .fxHook i {
+  border-color: #8c8c86;
+}
+.fxSection .fxHook[data-on="true"] i {
+  border-color: #ffffff;
+}
+.fxSection .fxHook b {
+  background: #6a6a66;
+}
+.fxSection .fxHook[data-on="true"] b {
+  background: #ffffff;
+}
+.fxSection .fxLines strong {
+  color: #ffffff;
+}
+.fxSection .fxLines i {
+  background: #6a6a66;
+}
+.fxSection .fxArrow {
+  color: #e2e2dc;
 }

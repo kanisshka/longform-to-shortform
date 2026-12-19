@@ -7,7 +7,7 @@ import styles from "./Landing.module.css";
 
 /*
   The sample under the headline, as a story in one loop: a long video, one click on "Find my clips", a scan across the video that marks
-  the moments it picked, and the shorts appearing one after another. It runs fast on purpose, as soon as it scrolls into view: the product does the same work in one click. The video, the shorts, their scores, titles and hooks are the real
+  the moments it picked, and the shorts appearing one after another. It runs fast on purpose, as soon as it scrolls into view: the product does the same work in one click. The video, the shorts, their titles and hooks are the real
   ones from sampleData.json (made from a real job, see public/sample/).
   Everything on the screen is worked out from the clock `t` (ms in the loop), like the other demos: see useDemoClock.js.
   For visitors who asked for less motion nothing moves: they see the finished picture (shorts in place, moments marked).
@@ -94,7 +94,6 @@ export default function OneClickSample({ sample }) {
       <div className={styles.clips}>
         {sample.clips.map((clip, index) => {
           const amount = shortAmounts[index] * shown;
-          const score = Math.round(clip.score * Math.min(shortAmounts[index] * 1.4, 1));
           return (
             <div key={clip.video} className={styles.clipColumn}>
               <div className={styles.ghost} aria-hidden="true">
@@ -105,10 +104,6 @@ export default function OneClickSample({ sample }) {
                   <AutoVideo className={styles.clipVideo} src={clip.video} poster={clip.poster} label={`Short: ${clip.title}`} />
                 </div>
                 <div className={styles.clipInfo}>
-                  <div className={styles.scoreRow}>
-                    <span className={styles.scoreBadge}>{score}</span>
-                    <span className={styles.scoreWord}>{clip.label}</span>
-                  </div>
                   <div className={styles.clipTitle}>{clip.title}</div>
                 </div>
               </div>
