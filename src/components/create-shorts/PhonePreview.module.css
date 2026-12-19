@@ -1,11 +1,11 @@
 /* A phone shape around the demo, so it reads as a vertical short */
 .phone {
-  width: 100%;
-  max-width: 270px;
+  width: var(--phone-w, 270px);
+  max-width: 100%;
   margin: 0 auto;
   padding: 8px;
   border-radius: 34px;
-  background: #1c1b19;
+  background: #1b1b1a;
   box-shadow: 0 12px 32px rgb(28 27 25 / 0.18);
 }
 

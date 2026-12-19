@@ -7,12 +7,6 @@ import styles from "./Login.module.css";
 
 const NOT_YET = "Signing in isn't switched on yet. You can use longshort without an account for now.";
 
-const KeyIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="7.5" cy="15.5" r="3.5" />
-    <path d="M10 13l9-9M16 7l3 3M14 9l2 2" />
-  </svg>
-);
 const MailIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <rect x="3" y="5" width="18" height="14" rx="2.5" />
@@ -21,12 +15,14 @@ const MailIcon = () => (
 );
 
 /*
-  The left side of the login page: Google, passkey, or an emailed sign-in link. There is no password.
+  The left side of the login page: Google or an emailed sign-in link. There is no password.
   The sign-in itself is not built yet (no account system exists), so every button says so in plain words instead of pretending.
 */
 export default function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
+  const [mode, setMode] = useState("signin");
+  const isNew = mode === "signup";
   const [message, setMessage] = useState({ tone: "info", text: "" });
 
   function handleEmail(event) {
@@ -40,17 +36,33 @@ export default function LoginForm() {
       <Logo href="/" />
 
       <div className={styles.formBody}>
-        <h1 className={styles.title}>Sign in to keep your clips.</h1>
-        <p className={styles.lead}>New here? The same buttons create your account. There is no password to remember.</p>
+        <div className={styles.tabs} role="tablist" aria-label="Sign in or sign up">
+          {[
+            ["signin", "Log in"],
+            ["signup", "Sign up"],
+          ].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={mode === id}
+              className={styles.tab}
+              onClick={() => {
+                setMode(id);
+                setMessage({ tone: "info", text: "" });
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <h1 className={styles.title}>{isNew ? "Create your account" : "Welcome back"}</h1>
 
         <div className={styles.buttons}>
           {/* Temporary preview: there is no real Google sign-in yet, so this just opens the dashboard for checking. */}
           <button type="button" className={styles.primary} onClick={() => router.push("/dashboard")}>
             Continue with Google
-          </button>
-          <button type="button" className={styles.outline} onClick={() => setMessage({ tone: "info", text: NOT_YET })}>
-            <KeyIcon />
-            Use a passkey
           </button>
         </div>
 
@@ -79,7 +91,7 @@ export default function LoginForm() {
           />
           <button type="submit" className={styles.outline}>
             <MailIcon />
-            Email me a sign-in link
+            {isNew ? "Email me a sign-up link" : "Email me a sign-in link"}
           </button>
         </form>
 
@@ -93,7 +105,7 @@ export default function LoginForm() {
       </div>
 
       <p className={styles.help}>
-        Trouble signing in? Write to <code>[SUPPORT EMAIL]</code>
+        Trouble signing in? Write to <a href="mailto:ritikagotwal@gmail.com">ritikagotwal@gmail.com</a>
       </p>
     </div>
   );

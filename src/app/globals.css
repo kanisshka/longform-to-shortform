@@ -7,25 +7,34 @@
 */
 
 :root {
-  /* The product's look: the same dark page with one orange accent as the landing page */
+  /* Type: one set of weights and heading sizes for every page (the landing page sets the look) */
+  --weight-heading: 700;
+  --weight-strong: 650;
+  --weight-body: 400;
+  --text-h1: clamp(1.625rem, 1.7vw, 2rem);
+  --text-h2: clamp(1.25rem, 1.3vw, 1.5rem);
+  --text-h3: 1.0625rem;
+
+  /* The product's look: "soft ink". Never pure black or white. Orange only marks clips (found moments, spoken caption words, the logo). */
   /* Neutrals */
-  --color-page: #100f0e;
-  --color-surface: #1c1b19;
-  --color-surface-muted: #161513;
-  --color-border: #2e2c28;
-  --color-border-strong: #46433d;
-  --color-text: #f6f5f2;
-  --color-text-muted: #a39e94;
-  --color-text-inverse: #100f0e; /* text on an orange button */
+  --color-page: #141413;
+  --color-surface: #1b1b1a;
+  --color-surface-muted: #181817;
+  --color-border: #2a2a28;
+  --color-border-strong: #3b3b38;
+  --color-text: #ececE8; /* headings and buttons: the brightest tone */
+  --color-text-body: #b8b8b2; /* paragraphs: one step down */
+  --color-text-muted: #8c8c86; /* labels and small print */
+  --color-text-inverse: #141413; /* text on a soft-white button */
 
-  /* Buttons: orange, like "Start clipping" on the landing page */
-  --color-button: #ff5a2c;
-  --color-button-hover: #ff7448;
+  /* Buttons: soft white. One bright thing per screen. */
+  --color-button: #ececE8;
+  --color-button-hover: #ffffff;
 
-  /* Accent: orange, for focus and highlights */
-  --color-accent: #ff6b3d;
-  --color-accent-soft: rgb(255 90 44 / 0.12);
-  --color-accent-border: rgb(255 90 44 / 0.4);
+  /* Accent: orange, for found clips */
+  --color-accent: #ec7652;
+  --color-accent-soft: #ec76521f;
+  --color-accent-border: #ec765266;
 
   /* Messages */
   --color-error: #ff8f80;
@@ -41,7 +50,7 @@
 
   /* Depth and focus */
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-  --focus-ring: 0 0 0 3px rgb(255 90 44 / 0.3);
+  --focus-ring: 0 0 0 3px #ec76524d;
 
   /* Native controls (inputs, scrollbars) dark to match */
   color-scheme: dark;
@@ -62,8 +71,19 @@ body {
 
 h1,
 h2,
+h3,
 p {
   margin: 0;
+}
+
+/* One heading style for the whole product, the same as the landing page: weight 700, tight letters, normal width */
+h1,
+h2,
+h3 {
+  font-weight: var(--weight-heading);
+  font-stretch: 100%;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
 }
 
 /* Form controls don't inherit the page font by default */

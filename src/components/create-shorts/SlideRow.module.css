@@ -1,5 +1,6 @@
 .slider {
   position: relative;
+  padding: 0 48px; /* room for the two arrows beside the pictures, so they never cover a style */
 }
 
 /* One row that scrolls sideways; each card snaps into place. The scrollbar is hidden because the arrows do the job. */
@@ -9,6 +10,7 @@
   padding: 4px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
+  scroll-padding-inline: 4px; /* snap to the padded edge, so the row really starts at its very beginning */
   scrollbar-width: none;
 }
 
@@ -23,7 +25,7 @@
 
 .arrow {
   position: absolute;
-  top: 80px; /* about the middle of the pictures */
+  top: calc(4px + var(--tile-h, 213px) / 2 - 16px); /* the middle of the pictures: the track's 4px padding, half a picture, less half the 32px button */
   z-index: 1;
   display: flex;
   align-items: center;
@@ -39,15 +41,15 @@
 }
 
 .arrow[data-side="left"] {
-  left: -10px;
+  left: 4px;
 }
 
 .arrow[data-side="right"] {
-  right: -10px;
+  right: 4px;
 }
 
 .arrow:hover:not(:disabled) {
-  border-color: var(--color-accent);
+  border-color: var(--color-text);
 }
 
 .arrow:disabled {

@@ -5,21 +5,10 @@ import styles from "./ShortsProgress.module.css";
   finished how many there are. It shows nothing for a video that was not started that way.
   `shorts` is { state, done, total, failed } (see describeShortsBatch in create-shorts/makeAllShorts.js).
 */
-export default function ShortsProgress({ shorts, clipCount }) {
+export default function ShortsProgress({ shorts }) {
   if (!shorts || shorts.state === "idle") return null;
 
-  if (shorts.state === "running") {
-    const total = shorts.total || clipCount;
-    return (
-      <section className={styles.banner} aria-label="Shorts progress">
-        <p className={styles.text} role="status">
-          <span className={styles.spinner} aria-hidden="true" />
-          {shorts.total === 0 ? "Getting ready to make your shorts…" : `Making your shorts… ${Math.min(shorts.done + 1, total)} of ${total}`}
-        </p>
-        {shorts.total > 0 && <progress className={styles.bar} max={total} value={shorts.done} aria-label="Shorts made" />}
-      </section>
-    );
-  }
+  if (shorts.state === "running") return null; // the page shows the percentage screen while shorts are made
 
   if (shorts.state === "failed") {
     return (
@@ -31,12 +20,12 @@ export default function ShortsProgress({ shorts, clipCount }) {
     );
   }
 
-  const made = shorts.total - shorts.failed;
+  // finished: nothing to announce (the shorts are on the page); only the ones that could not be made are mentioned
+  if (shorts.failed === 0) return null;
   return (
-    <section className={styles.banner} data-tone="done" aria-label="Shorts progress">
+    <section className={styles.banner} data-tone="error" aria-label="Shorts progress">
       <p className={styles.text} role="status">
-        {made === 1 ? "1 short is ready." : `${made} shorts are ready.`}
-        {shorts.failed > 0 && ` ${shorts.failed} could not be made: use "Try again" on that clip.`}
+        {shorts.failed === 1 ? "1 short could not be made" : `${shorts.failed} shorts could not be made`}: use &quot;Try again&quot; on that clip.
       </p>
     </section>
   );

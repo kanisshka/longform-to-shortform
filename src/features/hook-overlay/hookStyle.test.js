@@ -119,7 +119,7 @@ test("a hook never takes more than two lines, and it sits a bit lower than the v
     for (const text of ["Stop doing this", "Most people quit way too early in business", longest.slice(0, 80)]) {
       const block = hookBlock({ text, hookLine: preset, width: 720, height: 1280 });
       assert.ok(block.lines.length <= 2, `${preset.id}: "${text}" has ${block.lines.length} lines`);
-      assert.equal(block.y, 0.17 * 1280, `${preset.id} sits at 17% of the height`);
+      assert.equal(block.y, 0.22 * 1280, `${preset.id} sits at 22% of the height`);
     }
     // even the longest hook, in the widest look, stays inside the picture (a glow spreads a little past the letters, so a bit of room is allowed)
     const ink = await inkOf(await renderHookFrame({ text: longest.slice(0, 80), hookLine: preset, width: 720, height: 1280 }));

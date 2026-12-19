@@ -3,13 +3,15 @@
   light look. The fonts come from landingFonts.js (CSS variables). Sizes follow the design: a 1288px column with 24px side padding.
 */
 .landing {
-  --accent: #ff5a2c;
-  --ink: #100f0e;
-  --paper: #f6f5f2;
-  --muted: #a39e94;
-  --soft: #cfcac0;
-  --line: #2e2c28;
-  --card: #1c1b19;
+  /* "Soft ink": never pure black or white. Orange only marks clips (waveform highlights, caption words, the logo). */
+  --accent: #ec7652;
+  --ink: #141413;
+  --paper: #ececE8; /* headings and buttons */
+  --soft: #b8b8b2; /* paragraphs */
+  --muted: #8c8c86; /* labels and small print */
+  --line: #2a2a28;
+  --card: #1b1b1a;
+  --raised: #222220;
 
   min-height: 100vh;
   display: flex;
@@ -59,7 +61,7 @@
 /* ---------- header ---------- */
 .header {
   background: var(--ink);
-  border-bottom: 1px solid #24221f;
+  border-bottom: 1px solid var(--line);
 }
 .headerInner {
   max-width: 1288px;
@@ -76,7 +78,7 @@
   align-items: center;
   gap: 10px;
   text-decoration: none;
-  color: #f6f5f2; /* also outside the landing page, where links would otherwise get the browser colour */
+  color: #ececE8; /* also outside the landing page, where links would otherwise get the browser colour */
 }
 .logoText {
   font-size: 20px;
@@ -126,12 +128,15 @@
   font-size: 15px;
   font-weight: 700;
   color: var(--ink);
-  background: var(--accent);
+  background: var(--paper);
   border-radius: 10px;
   padding: 0 18px;
   min-height: 44px;
   display: flex;
   align-items: center;
+}
+:where(.landing) a.startButton:hover {
+  background: #ffffff;
 }
 :where(.landing) a.startButton,
 :where(.landing) a.startButton:hover {
@@ -139,8 +144,7 @@
 }
 
 @media (max-width: 880px) {
-  .nav,
-  .loginLink {
+  .nav {
     display: none;
   }
 }
@@ -152,42 +156,41 @@
 
 /* ---------- hero ---------- */
 .hero {
-  background-color: var(--ink);
-  background-image:
-    radial-gradient(120% 90% at 50% 0%, rgb(16 15 14 / 0) 35%, #100f0e 100%), linear-gradient(#1b1a18 1px, transparent 1px),
-    linear-gradient(90deg, #1b1a18 1px, transparent 1px);
-  background-size: auto, 48px 48px, 48px 48px;
-  background-position: 0 0, -1px -1px, -1px -1px;
+  background-color: var(--ink); /* plain: no grid behind the words */
   padding: 96px 0 88px;
 }
 .heroText {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center; /* centred in the first screen */
   text-align: center;
   gap: 24px;
+  /* The first screen shows only the heading and the input; the sample below starts at the fold (100dvh + 40px = header 73px + top padding 96px + this + the sample's 72px margin, the extra 40px keeps its shadow off the first screen) */
+  min-height: calc(100dvh - 201px);
 }
 .heroTitle {
   margin: 0;
   max-width: 1000px;
-  font-size: clamp(44px, 7vw, 104px);
-  line-height: 0.95;
-  font-weight: 800;
-  letter-spacing: -0.035em;
+  font-size: clamp(42px, 5vw, 68px);
+  line-height: 1.04;
+  font-weight: 700;
+  letter-spacing: -0.032em;
+  color: var(--paper);
   text-wrap: balance;
 }
-.heroTitle .narrow {
-  font-stretch: 62%;
-}
+/* one width for the whole headline (the narrow "shorts" is gone) */
+.heroTitle .narrow,
 .heroTitle .wide {
-  font-stretch: 125%;
+  font-stretch: 100%;
 }
 .heroLead {
   margin: 0;
   max-width: 640px;
-  font-size: clamp(17px, 1.4vw, 20px);
-  line-height: 1.5;
+  font-size: clamp(17px, 1.4vw, 18px);
+  line-height: 1.6;
   color: var(--soft);
+  text-wrap: pretty;
 }
 .linkBox {
   width: 100%;
@@ -203,7 +206,7 @@
   display: flex;
   gap: 8px;
   background: var(--card);
-  border: 1px solid #3d3a35;
+  border: 1px solid var(--line);
   border-radius: 14px;
   padding: 6px;
 }
@@ -226,14 +229,17 @@
 }
 .fieldButton {
   border: 0;
-  background: var(--accent);
+  background: var(--paper);
   color: var(--ink);
   font: inherit;
-  font-weight: 700;
-  font-size: 15px;
+  font-weight: 650;
+  font-size: 16px;
   border-radius: 10px;
   padding: 0 20px;
   min-height: 44px;
+}
+.fieldButton:hover:not(:disabled) {
+  background: #ffffff;
 }
 .uploadRow {
   display: flex;
@@ -243,6 +249,7 @@
   gap: 0 12px;
   font-size: 14px;
   color: var(--muted);
+  line-height: 1.5;
 }
 .uploadLink {
   font-size: 14px;
@@ -260,7 +267,7 @@
   color: #ff9b80;
 }
 
-/* the sample: one long video, and three of its clips, with the timeline under them */
+/* the sample: one long video, one click, and three shorts */
 .sample {
   margin-top: 72px;
 }
@@ -268,12 +275,11 @@
   display: grid;
   grid-template-columns: 50% 46%;
   column-gap: 4%;
-  align-items: end;
+  align-items: center;
 }
 .bigFrame {
   position: relative;
   aspect-ratio: 16 / 9;
-  margin-bottom: 22px;
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -315,6 +321,7 @@
   align-items: flex-end;
 }
 .clipColumn {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
   display: flex;
@@ -367,53 +374,109 @@
   font-weight: 600;
   line-height: 1.3;
 }
-.stem {
+/* ---- the one-click story under the headline (OneClickSample.js) ---- */
+.longColumn {
+  min-width: 0;
+}
+.scanTrail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--accent) 24%, transparent));
+  pointer-events: none;
+}
+.scanLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
   width: 2px;
-  height: 22px;
+  margin-left: -1px;
   background: var(--accent);
+  box-shadow: 0 0 18px 4px color-mix(in oklab, var(--accent) 55%, transparent);
+  pointer-events: none;
 }
-.timeline {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 12px 15px 8px;
-}
-.waveform {
-  position: relative;
-  height: 40px;
-}
-.pick {
+/* a moment the scan picked: an orange frame on the video, with its time */
+.cutMark {
   position: absolute;
-  top: -13px;
-  bottom: -2px;
-  width: 2.6%;
-  border-radius: 0 0 6px 6px;
-  background: color-mix(in oklab, var(--accent) 20%, transparent);
+  top: 10px;
+  bottom: 10px;
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--accent) 14%, transparent);
+  transition: opacity 250ms ease;
+  pointer-events: none;
 }
-.bars {
+.cutTag {
   position: absolute;
-  inset: 0;
+  top: -2px;
+  left: -2px;
+  padding: 3px 7px;
+  border-radius: 6px 0 6px 0;
+  background: var(--accent);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.controls {
   display: flex;
   align-items: center;
-  gap: 0.35%;
+  gap: 16px;
+  margin-top: 16px;
 }
-.bar {
-  flex: 1 1 0;
+.buttonWrap {
+  position: relative;
+  flex: none;
+}
+.oneClickButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 148px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 650;
+  transition: transform 120ms ease, background 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+.oneClickButton[data-pressed="true"] {
+  transform: scale(0.95);
+  background: #ffffff;
+}
+.oneClickButton[data-done="true"] {
+  background: var(--card);
+  color: var(--paper);
+  border: 1px solid var(--line);
+}
+.pointer {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.5));
+  transition: opacity 250ms ease;
+}
+.status {
   min-width: 0;
-  border-radius: 2px;
-  background: #3d3a35;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--soft);
 }
-.bar[data-on="true"] {
-  background: var(--accent);
-}
-.times {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 6px;
-  font-size: 13px;
+/* the empty place of a short, until it is cut */
+.ghost {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed #3b3b38;
+  border-radius: 14px;
   color: var(--muted);
-  font-variant-numeric: tabular-nums;
+  font-size: 13px;
 }
 
 /* the outlined caption text drawn over a mock-up */
@@ -436,9 +499,6 @@
     max-width: 640px;
     justify-self: center;
   }
-  .stem {
-    display: none;
-  }
 }
 @media (max-width: 560px) {
   .clipTitle {
@@ -451,10 +511,10 @@
   padding: 104px 0;
 }
 .sectionAlt {
-  background: #161513;
+  background: #181817;
 }
 .sectionDeep {
-  background: #0a0908;
+  background: #0f0f0e;
 }
 .sectionDark {
   background: var(--ink);
@@ -470,28 +530,33 @@
 .h2 {
   margin: 0;
   max-width: 660px;
-  font-size: clamp(32px, 3.4vw, 48px);
-  line-height: 1.02;
-  font-weight: 800;
-  font-stretch: 92%;
+  font-size: clamp(30px, 3vw, 40px);
+  line-height: 1.1;
+  font-weight: 700;
   letter-spacing: -0.025em;
+  color: var(--paper);
   text-wrap: balance;
 }
 .sectionLead {
   margin: 0;
   max-width: 440px;
   font-size: 17px;
+  line-height: 1.6;
   color: var(--soft);
+  text-wrap: pretty;
 }
 .h3 {
   margin: 0;
-  font-size: 20px;
-  line-height: 1.25;
-  font-weight: 700;
+  font-size: 19px;
+  line-height: 1.3;
+  font-weight: 650;
+  color: var(--paper);
 }
 .body {
   margin: 0;
+  line-height: 1.6;
   color: var(--soft);
+  text-wrap: pretty;
 }
 
 /* ---------- how it works ---------- */
@@ -510,7 +575,7 @@
   gap: 18px;
 }
 .stepScreen {
-  background: #121110;
+  background: var(--ink);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 18px;
@@ -530,7 +595,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  border: 1px solid #3d3a35;
+  border: 1px solid #3b3b38;
   border-radius: 10px;
   padding: 0 12px;
   min-height: 46px;
@@ -547,7 +612,7 @@
 .pasteWord {
   font-size: 13px;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--paper);
 }
 .orRow {
   display: flex;
@@ -563,7 +628,7 @@
   background: var(--line);
 }
 .dropBox {
-  border: 1.5px dashed #3d3a35;
+  border: 1.5px dashed #3b3b38;
   border-radius: 10px;
   min-height: 84px;
   padding: 12px;
@@ -632,15 +697,15 @@
   text-align: left;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: #1a1917;
+  background: var(--card);
   font: inherit;
   font-size: 14px;
   line-height: 1.3;
   color: var(--paper);
 }
 .hookOption[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: color-mix(in oklab, var(--accent) 14%, #121110);
+  border-color: var(--paper);
+  background: var(--raised);
 }
 .hookRing {
   flex: none;
@@ -648,29 +713,18 @@
   height: 16px;
   box-sizing: border-box;
   border-radius: 50%;
-  border: 1.5px solid #5a5650;
-  background: #121110;
+  border: 1.5px solid #5a5a56;
+  background: var(--ink);
 }
 .hookOption[aria-pressed="true"] .hookRing {
-  border: 5px solid var(--accent);
+  border: 5px solid var(--paper);
 }
-.silhouette {
+.captionPhoto {
   position: absolute;
-  left: 50%;
-  top: 30%;
-  width: 38%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  transform: translateX(-50%);
-}
-.shoulders {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  bottom: -8%;
-  width: 96%;
-  border-radius: 50% 50% 0 0 / 34% 34%  0 0;
-  transform: translateX(-50%);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* ---------- score ---------- */
@@ -689,7 +743,9 @@
 .scoreText p {
   margin: 0;
   font-size: 17px;
+  line-height: 1.6;
   color: var(--soft);
+  text-wrap: pretty;
 }
 .labels {
   display: flex;
@@ -742,7 +798,7 @@
 .scoreTitle strong {
   font-size: 21px;
   line-height: 1.25;
-  font-weight: 700;
+  font-weight: 650;
 }
 .bigScore {
   flex: none;
@@ -760,10 +816,10 @@
   margin-top: 6px;
   font-size: 14px;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--paper);
 }
 .hookBox {
-  background: #24231f;
+  background: var(--raised);
   border-radius: 14px;
   padding: 14px 16px;
   display: flex;
@@ -781,7 +837,7 @@
 .hookTrack {
   height: 6px;
   border-radius: 999px;
-  background: #3d3a35;
+  background: #3b3b38;
   overflow: hidden;
 }
 .fill {
@@ -848,10 +904,10 @@
   align-items: flex-start;
   padding: 10px 12px;
   border-radius: 10px;
-  background: color-mix(in oklab, var(--accent) 13%, #1c1b19);
+  background: color-mix(in oklab, var(--accent) 13%, var(--card));
   font-size: 14px;
   line-height: 1.45;
-  color: #ece8e0;
+  color: var(--paper);
 }
 .tip svg {
   flex: none;
@@ -993,7 +1049,7 @@
 }
 .plan[data-featured="true"] .planHead p,
 .plan[data-featured="true"] .unit {
-  color: #5c5850;
+  color: #5e5e59;
 }
 .priceRow {
   display: flex;
@@ -1026,7 +1082,7 @@
   font-weight: 700;
   font-size: 15px;
   color: var(--paper);
-  border: 1px solid #5a5650;
+  border: 1px solid #3b3b38;
   border-radius: 10px;
   min-height: 46px;
   display: flex;
@@ -1035,9 +1091,9 @@
 }
 .plan[data-featured="true"] .planButton,
 :where(.landing) .plan[data-featured="true"] a.planButton:hover {
-  color: var(--ink);
-  background: var(--accent);
-  border-color: var(--accent);
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
 }
 .included {
   margin-top: 32px;
@@ -1080,78 +1136,71 @@
 .faqItem h3 {
   margin: 0;
   font-size: 18px;
-  line-height: 1.35;
-  font-weight: 700;
+  line-height: 1.3;
+  font-weight: 650;
+  color: var(--paper);
 }
 .faqItem p {
   margin: 0;
+  line-height: 1.6;
   color: var(--soft);
+  text-wrap: pretty;
 }
 
 /* ---------- the last call to action ---------- */
 .cta {
-  background: var(--accent);
-  color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
   padding: 96px 0;
 }
 .ctaInner {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 28px 56px;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
 }
 .ctaTitle {
   margin: 0;
-  flex: 1 1 420px;
-  max-width: 640px;
-  font-size: clamp(38px, 4.8vw, 68px);
-  line-height: 0.98;
-  font-weight: 800;
-  font-stretch: 92%;
+  max-width: 720px;
+  font-size: clamp(32px, 3.6vw, 48px);
+  line-height: 1.1;
+  font-weight: 700;
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
-.ctaSide {
-  flex: 1 1 360px;
-  max-width: 470px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.ctaSide p {
+.ctaLead {
   margin: 0;
   font-size: 18px;
-  line-height: 1.5;
+  color: var(--soft);
+}
+.ctaBox {
+  width: min(680px, 100%);
+  margin-top: 16px;
 }
 .ctaField {
   display: flex;
   gap: 8px;
-  background: #ffffff;
-  border-radius: 14px;
-  padding: 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 8px 8px 22px;
 }
 .ctaField:focus-within {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.ctaField .fieldInput {
-  color: var(--ink);
-}
 .ctaField .fieldButton {
-  background: var(--ink);
-  color: #ffffff;
-}
-.ctaSide .linkError {
-  color: #5c1a06;
-  font-weight: 600;
+  border-radius: 999px;
+  padding: 0 26px;
+  min-height: 48px;
 }
 
 /* ---------- footer ---------- */
 .footer {
   flex: 1 0 auto;
-  background: #0a0908;
-  border-top: 1px solid #24221f;
+  background: #0f0f0e;
+  border-top: 1px solid var(--line);
   color: var(--muted);
   padding: 64px 0 28px;
   font-size: 15px;
@@ -1189,7 +1238,7 @@
 .copyright {
   margin-top: 48px;
   padding-top: 20px;
-  border-top: 1px solid #24221f;
+  border-top: 1px solid var(--line);
   font-size: 14px;
 }
 
@@ -1222,10 +1271,6 @@
   font-size: 14px;
   color: var(--soft);
 }
-.ctaSide .startMessage {
-  color: #2b0d03;
-  font-weight: 600;
-}
 
 /* ---------- the animated demos in "how it works" ---------- */
 .caret {
@@ -1234,14 +1279,14 @@
   height: 1.1em;
   margin-left: 1px;
   vertical-align: text-bottom;
-  background: var(--accent);
+  background: var(--paper);
   animation: blink 1s steps(1) infinite;
 }
 .addButton {
   flex: none;
   padding: 7px 12px;
   border-radius: 8px;
-  background: var(--accent);
+  background: var(--paper);
   color: var(--ink);
   font-size: 13px;
   font-weight: 700;
@@ -1274,7 +1319,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--accent);
+  background: var(--paper);
   transition: width 120ms linear;
 }
 .readyLine {
@@ -1343,4 +1388,661 @@
 }
 .sectionHeadCenter .h2 {
   max-width: none;
+}
+
+/* a soft shade at the bottom of each caption phone, so a light caption stays readable on a bright picture */
+.captionPhone::after {
+  content: "";
+  position: absolute;
+  inset: 40% 0 0;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.38));
+  pointer-events: none;
+}
+
+/* ---------- how it works: the real screens, three steps ---------- */
+.flowSteps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.flowStep {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.flowScreen {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+  min-height: 460px;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--ink);
+}
+.flowStepTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+  color: var(--paper);
+}
+.flowStepTitle span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+/* 1: the Home bar and the video card */
+.flowBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #1c1c1a;
+  font-size: 14px;
+}
+.flowUpload {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 12px;
+  border-right: 1px solid var(--line);
+  font-weight: 650;
+  color: var(--paper);
+}
+.flowLink {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--soft);
+}
+.flowGo {
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+  transition: transform 0.12s ease;
+}
+.flowGo[data-pressed="true"] {
+  transform: scale(0.92);
+}
+.flowVideo {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #1c1c1a;
+}
+.flowVideoPlayer {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.flowTag {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #3ecf7a;
+  color: #0d2a19;
+  font-size: 13px;
+  font-weight: 700;
+}
+.flowLength {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgb(20 20 19 / 0.78);
+  color: var(--paper);
+  font-size: 13px;
+  font-weight: 650;
+}
+/* 2: the percentage screen */
+.flowMaking {
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+.flowMakingTitle {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: var(--paper);
+}
+.flowPercent {
+  margin: 0;
+  font-size: clamp(72px, 8vw, 104px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--paper);
+}
+.flowPercent span {
+  margin-left: 4px;
+  font-size: 0.4em;
+  color: var(--soft);
+}
+.flowTrack {
+  display: block;
+  width: min(260px, 70%);
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #2a2a28;
+}
+.flowTrack span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--paper);
+}
+.flowNote {
+  margin: 0;
+  color: var(--soft);
+}
+/* 3: the shorts */
+.flowShorts {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+}
+.flowShort {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: 150px;
+}
+.flowPicture {
+  position: relative;
+  display: block;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #1c1c1a;
+}
+.flowRank {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgb(20 20 19 / 0.78);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 700;
+}
+.flowShortTitle {
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--paper);
+}
+.flowDownload {
+  align-self: flex-end;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--paper);
+}
+
+/* ---------- features as small pictures ---------- */
+.fxGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 28px 24px;
+}
+.fxCard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.fxVisual {
+  display: grid;
+  place-items: center;
+  height: 260px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--ink);
+}
+.fxName {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 650;
+  color: var(--paper);
+}
+.fxFrame {
+  position: relative;
+  background-size: cover;
+  background-position: center;
+  border-radius: 12px;
+}
+/* moments: the video with the picked moments marked on its timeline */
+.fxMoments {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+.fxMoments .fxFrame {
+  aspect-ratio: 16 / 9;
+}
+.fxTimeline {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: #2a2a28;
+}
+.fxTimeline span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--accent, #ec7652);
+}
+/* follows the speaker: the wide picture with a tall crop on the speaker, and the phone result */
+.fxFollow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+.fxFollow .fxFrame {
+  flex: 1;
+  aspect-ratio: 16 / 9;
+}
+.fxCrop {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 24%;
+  width: 31.6%;
+  border: 2px solid #fff;
+  border-radius: 6px;
+  box-shadow: 0 0 0 999px rgb(0 0 0 / 0.5);
+}
+.fxArrow {
+  flex: none;
+  color: var(--soft);
+}
+.fxPhone {
+  flex: none;
+  height: 190px;
+  aspect-ratio: 9 / 16;
+  border-radius: 12px;
+  background-size: cover;
+  background-position: center;
+}
+/* no ums: a sound wave with a pause cut out */
+.fxClean {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+}
+.fxWave {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 120px;
+}
+.fxWave span {
+  flex: 1;
+  border-radius: 999px;
+  background: var(--paper);
+}
+.fxWave span[data-cut="true"] {
+  background: #ec7652;
+  opacity: 0.55;
+}
+.fxChips {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.fxChips span {
+  padding: 4px 14px;
+  border: 1px solid #3b3b38;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 15px;
+  text-decoration: line-through;
+}
+/* three hooks */
+.fxHooks {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+.fxHook {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #1c1c1a;
+}
+.fxHook[data-on="true"] {
+  border-color: var(--paper);
+}
+.fxHook i {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #3b3b38;
+  border-radius: 50%;
+}
+.fxHook[data-on="true"] i {
+  border: 5px solid var(--paper);
+}
+.fxHook b {
+  height: 8px;
+  border-radius: 999px;
+  background: #4a4a46;
+}
+.fxHook[data-on="true"] b {
+  background: var(--paper);
+}
+/* captions: three phones, three looks */
+.fxCaptions {
+  display: flex;
+  gap: 12px;
+}
+.fxCaptionPhone {
+  position: relative;
+  display: block;
+  height: 200px;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: 12px;
+  background-size: cover;
+  background-position: center;
+}
+.fxCaptionPhone em {
+  position: absolute;
+  right: 0;
+  bottom: 28%;
+  left: 0;
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 800;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 2px 3px rgb(0 0 0 / 0.7);
+}
+.fxCaptionPhone em u {
+  text-decoration: none;
+  color: #ffd400;
+}
+.fxCaptionPhone em[data-style="1"] u {
+  color: #3ee07a;
+}
+.fxCaptionPhone em[data-style="2"] {
+  margin: 0 8px;
+  padding: 3px 0;
+  font-size: 13px;
+  white-space: nowrap;
+  background: rgb(0 0 0 / 0.7);
+  border-radius: 4px;
+  font-weight: 700;
+}
+.fxCaptionPhone em[data-style="2"] u {
+  color: #ff6b4a;
+}
+/* a title with the reason under it */
+.fxTitle {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+.fxThumb {
+  flex: none;
+  height: 170px;
+  aspect-ratio: 9 / 16;
+  border-radius: 12px;
+  background-size: cover;
+  background-position: center;
+}
+.fxLines {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.fxLines strong {
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--paper);
+}
+.fxLines i {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: #3b3b38;
+}
+.fxLines i:last-child {
+  width: 60%;
+}
+
+/* pricing: the Monthly / Yearly switch and the feature list */
+.billing {
+  display: flex;
+  width: max-content;
+  margin: 0 auto 36px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--ink);
+}
+.billing button {
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--soft);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.billing button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--ink);
+}
+.billing em {
+  margin-left: 6px;
+  color: #3ecf7a;
+  font-size: 0.8125rem;
+  font-style: normal;
+  font-weight: 700;
+}
+.billing button[aria-pressed="true"] em {
+  color: #1c8a4f;
+}
+.billed {
+  margin: -14px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.plan[data-featured="true"] .billed {
+  color: #5e5e59;
+}
+.planList {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--soft);
+}
+.planList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.plan[data-featured="true"] .planList {
+  color: var(--ink);
+}
+.plan .planButton {
+  margin-top: 0;
+}
+.plan[data-featured="true"] .h3 {
+  color: var(--ink);
+}
+
+/* FAQ as a centred list: a question, and the answer opens under it (+ turns into -) */
+.faqList {
+  max-width: 780px;
+  margin: 0 auto;
+  border-bottom: 1px solid var(--line);
+}
+.faqRow {
+  border-top: 1px solid var(--line);
+}
+.faqRow summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px 4px;
+  font-size: 1.125rem;
+  font-weight: 650;
+  color: var(--paper);
+  cursor: pointer;
+  list-style: none;
+}
+.faqRow summary::-webkit-details-marker {
+  display: none;
+}
+.faqSign {
+  position: relative;
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.faqSign::before,
+.faqSign::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--paper);
+  transition: transform 0.25s ease;
+}
+.faqSign::after {
+  transform: rotate(90deg);
+}
+.faqRow[open] .faqSign::after {
+  transform: rotate(0deg);
+}
+.faqRow p {
+  margin: 0;
+  padding: 0 40px 26px 4px;
+  line-height: 1.65;
+  color: var(--soft);
+}
+
+/* phones: the step pictures and the caption phones fit the width */
+@media (max-width: 560px) {
+  .flowScreen {
+    min-height: 340px;
+    padding: 20px;
+  }
+  .fxVisual {
+    height: auto;
+    min-height: 220px;
+    padding: 18px;
+  }
+  .fxCaptions {
+    gap: 8px;
+  }
+  .fxCaptionPhone {
+    height: 170px;
+  }
+}
+
+/* phones: the headline starts right under the header, with no empty first screen */
+@media (max-width: 700px) {
+  .hero {
+    padding: 40px 0 56px;
+  }
+  .heroText {
+    min-height: 0;
+    justify-content: flex-start;
+  }
+}
+
+/* phones: the caption styles slide sideways (swipe) instead of stacking down the page */
+@media (max-width: 700px) {
+  .captionGrid {
+    display: flex;
+    gap: 16px;
+    margin: 0 -24px;
+    padding: 0 24px 8px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 0 24px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .captionGrid::-webkit-scrollbar {
+    display: none;
+  }
+  .captionFigure {
+    flex: 0 0 min(68vw, 280px);
+    scroll-snap-align: start;
+  }
+}
+
+/* the price and its note sit in the centre of every plan card */
+.plan .priceRow {
+  justify-content: center;
+}
+.plan .billed {
+  text-align: center;
+}
+
+/* phones: "Log in" stays in the header, as a small outlined button at the right */
+@media (max-width: 880px) {
+  .loginLink {
+    min-height: 38px;
+    padding: 0 16px;
+    border: 1px solid #3b3b38;
+    border-radius: 999px;
+    font-weight: 650;
+  }
 }

@@ -2,10 +2,13 @@
 
 import { useState } from "react";
 import { CAPTION_STYLE_PRESETS } from "@/features/caption-styles/captionStylePresets";
+import { DownloadIcon } from "@/components/icons";
+import SlideRow from "@/components/create-shorts/SlideRow";
+import StyleCard from "@/components/create-shorts/StyleCard";
+import { useBundledFonts } from "@/components/create-shorts/useBundledFonts";
 import { HOOK_OFF, HOOK_STYLE_PRESETS } from "@/features/hook-overlay/hookStylePresets";
-
-const HOOK_OPTIONS = [{ id: HOOK_OFF, name: "No hook" }, ...HOOK_STYLE_PRESETS];
 import { FINAL_STAGES } from "@/features/final-short/finalStages";
+import { useGlidingPercent } from "./useGlidingPercent";
 import styles from "./HookPanel.module.css";
 
 /*
@@ -21,6 +24,8 @@ export default function FinalPanel({ jobId, clip, job, makingShorts = false }) {
   const { hook, makeHook, requestFailed } = job; // from useHookJob (kept by the clip's tile, so the tile and this panel always agree)
   const [pickedStyle, setPickedStyle] = useState(null); // a caption look picked before the short exists
   const [pickedHookStyle, setPickedHookStyle] = useState(null); // the same for the hook line
+  const fontsReady = useBundledFonts(); // the style tiles are painted with the same fonts as the real captions
+  const [run, setRun] = useState(null); // { start }: a change is being made, from stage number `start`; it stays until its 100% has shown
 
   if (!hook) return null; // the server hasn't answered yet; the card is complete without this part
 
@@ -28,53 +33,54 @@ export default function FinalPanel({ jobId, clip, job, makingShorts = false }) {
   // `v` changes with the chosen hook and the caption look, so the browser never shows its copy of the previous video.
   const videoUrl = `/api/clip-detection/jobs/${jobId}/clips/${clip.rank}/final/video?v=${chosen}-${captionStyle}-${hookStyle}`;
 
-  if (status.state === "running") {
-    const stage = FINAL_STAGES.find((candidate) => candidate.key === status.stage) ?? FINAL_STAGES[0];
+  const running = status.state === "running";
+  const stageIndex = Math.max(FINAL_STAGES.findIndex((candidate) => candidate.key === status.stage), 0);
+  if (running && !run) setRun({ start: stageIndex });
+  if (run && !running && status.state !== "done") setRun(null); // it failed or was reset: no loader
+  const loading = Boolean(run) && (running || (status.state === "done" && ready));
+
+  if (loading || (status.state === "done" && ready)) {
+    // The window keeps its size and layout while a change is made: the looks stay where they are (but cannot be touched), and the
+    // picture of the short is replaced by a smooth percentage.
+    const target = running ? Math.min(((stageIndex - run.start + 0.5) / (FINAL_STAGES.length - run.start)) * 100, 95) : 100;
     return (
-      <div className={styles.panel}>
-        <p className={styles.working} role="status">
-          <span className={styles.spinner} aria-hidden="true" />
-          {stage.label}…
-        </p>
-      </div>
-    );
-  }
+      <div className={styles.editor}>
+        <div className={styles.controls} inert={loading || undefined} data-busy={loading}>
+          {hookStyle !== HOOK_OFF && hooks.length > 0 && (
+            <fieldset className={styles.hooks}>
+              <legend className={styles.legend}>Hook text</legend>
+              {hooks.map((text, index) => (
+                <button key={text} type="button" className={styles.hookOption} aria-pressed={index === chosen} onClick={() => index !== chosen && makeHook(index)}>
+                  {text}
+                </button>
+              ))}
+            </fieldset>
+          )}
 
-  if (status.state === "done" && ready) {
-    return (
-      <div className={styles.panel}>
-        <video key={chosen} className={styles.verticalVideo} src={videoUrl} controls preload="metadata" />
+          <StyleRows
+            hookStyle={hookStyle}
+            captionStyle={captionStyle}
+            captionsPossible={captionsPossible}
+            fontsReady={fontsReady}
+            onHook={(style) => style !== hookStyle && makeHook(undefined, { hookStyle: style })}
+            onCaption={(style) => style !== captionStyle && makeHook(undefined, { captionStyle: style })}
+          />
 
-        {hookStyle !== HOOK_OFF && hooks.length > 0 && (
-        <fieldset className={styles.hooks}>
-          <legend className={styles.legend}>Hook shown in the first 3 seconds</legend>
-          {hooks.map((text, index) => (
-            <button
-              key={text}
-              type="button"
-              className={styles.hookOption}
-              aria-pressed={index === chosen}
-              onClick={() => index !== chosen && makeHook(index)}
-            >
-              {text}
-            </button>
-          ))}
-        </fieldset>
-        )}
+          <a className={styles.button} href={`${videoUrl}&download=1`} download>
+            <DownloadIcon size={16} />
+            Download short
+            <span className="visually-hidden"> {clip.position}</span>
+          </a>
+          {requestFailed && <RequestError />}
+        </div>
 
-        <StylePicker
-          legend="Hook style"
-          options={HOOK_OPTIONS}
-          selected={hookStyle}
-          onPick={(style) => style !== hookStyle && makeHook(undefined, { hookStyle: style })}
-        />
-        <CaptionPicker selected={captionStyle} possible={captionsPossible} onPick={(style) => style !== captionStyle && makeHook(undefined, { captionStyle: style })} />
-
-        <a className={styles.button} href={`${videoUrl}&download=1`} download>
-          Download final short
-          <span className="visually-hidden"> {clip.position}</span>
-        </a>
-        {requestFailed && <RequestError />}
+        <div className={styles.stage}>
+          {loading ? (
+            <FinalLoader target={target} onFinished={() => setRun(null)} />
+          ) : (
+            <video key={chosen} className={styles.verticalVideo} src={videoUrl} controls preload="metadata" />
+          )}
+        </div>
       </div>
     );
   }
@@ -84,8 +90,7 @@ export default function FinalPanel({ jobId, clip, job, makingShorts = false }) {
     return (
       <div className={styles.panel}>
         <p className={styles.working} role="status">
-          <span className={styles.spinner} aria-hidden="true" />
-          Waiting for its turn…
+          Waiting for its turn
         </p>
       </div>
     );
@@ -97,8 +102,14 @@ export default function FinalPanel({ jobId, clip, job, makingShorts = false }) {
           {status.error}
         </p>
       )}
-      <StylePicker legend="Hook style" options={HOOK_OPTIONS} selected={pickedHookStyle ?? hookStyle} onPick={setPickedHookStyle} />
-      <CaptionPicker selected={pickedStyle ?? captionStyle} possible={captionsPossible} onPick={setPickedStyle} />
+      <StyleRows
+        hookStyle={pickedHookStyle ?? hookStyle}
+        captionStyle={pickedStyle ?? captionStyle}
+        captionsPossible={captionsPossible}
+        fontsReady={fontsReady}
+        onHook={setPickedHookStyle}
+        onCaption={setPickedStyle}
+      />
       <button
         className={styles.button}
         type="button"
@@ -113,34 +124,50 @@ export default function FinalPanel({ jobId, clip, job, makingShorts = false }) {
   );
 }
 
-// A row of looks to choose from. `selected` is the id of the one in use.
-function StylePicker({ legend, options, selected, onPick, disabled = false, note }) {
+// The two rows of looks, in the same sliding rows as when the shorts were created, but showing only the style's text (no demo video).
+// `hookStyle` / `captionStyle` are the ids in use ("off" for none).
+function StyleRows({ hookStyle, captionStyle, captionsPossible, fontsReady, onHook, onCaption }) {
   return (
-    <fieldset className={styles.hooks} disabled={disabled}>
-      <legend className={styles.legend}>{legend}</legend>
-      <div className={styles.captionOptions}>
-        {options.map((option) => (
-          <button key={option.id} type="button" className={styles.hookOption} aria-pressed={option.id === selected} onClick={() => onPick(option.id)}>
-            {option.name}
-          </button>
-        ))}
-      </div>
-      {note && <p className={styles.legend}>{note}</p>}
-    </fieldset>
+    <div className={styles.looks}>
+      <fieldset className={styles.lookGroup}>
+        <legend className={styles.legend}>Hook style</legend>
+        <SlideRow label="hook styles">
+          <StyleCard plain name="None" selected={hookStyle === HOOK_OFF} onPick={() => onHook(HOOK_OFF)} fontsReady={fontsReady} />
+          {HOOK_STYLE_PRESETS.map((preset) => (
+            <StyleCard plain key={preset.id} name={preset.name} kind="hook" styleId={preset.id} selected={hookStyle === preset.id} onPick={() => onHook(preset.id)} fontsReady={fontsReady} />
+          ))}
+        </SlideRow>
+      </fieldset>
+
+      <fieldset className={styles.lookGroup} disabled={!captionsPossible}>
+        <legend className={styles.legend}>Caption style</legend>
+        <SlideRow label="caption styles">
+          <StyleCard plain name="None" selected={captionStyle === "off"} onPick={() => onCaption("off")} fontsReady={fontsReady} />
+          {CAPTION_STYLE_PRESETS.map((preset) => (
+            <StyleCard plain key={preset.id} name={preset.name} kind="caption" styleId={preset.id} selected={captionStyle === preset.id} onPick={() => onCaption(preset.id)} fontsReady={fontsReady} />
+          ))}
+        </SlideRow>
+        {!captionsPossible && <p className={styles.legend}>This video was uploaded before word times were saved, so it cannot be captioned. Upload it again to get captions.</p>}
+      </fieldset>
+    </div>
   );
 }
 
-// The caption looks: "No captions" and each style. `selected` is a style id or "off".
-function CaptionPicker({ selected, possible, onPick }) {
+// The picture area while a change is made: a percentage on a plain 9:16 panel, the size of the short, so nothing around it moves.
+function FinalLoader({ target, onFinished }) {
+  const shown = useGlidingPercent(target, onFinished);
+  const whole = Math.floor(shown);
   return (
-    <StylePicker
-      legend="Captions (the spoken word is highlighted)"
-      options={[{ id: "off", name: "No captions" }, ...CAPTION_STYLE_PRESETS]}
-      selected={selected}
-      onPick={onPick}
-      disabled={!possible}
-      note={!possible ? "This video was uploaded before word times were saved, so it cannot be captioned. Upload it again to get captions." : undefined}
-    />
+    <div className={styles.loader} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={whole} aria-label="Updating your short">
+      <p className={styles.loaderNumber} aria-hidden="true">
+        {whole}
+        <span>%</span>
+      </p>
+      <div className={styles.loaderTrack} aria-hidden="true">
+        <span style={{ width: `${shown}%` }} />
+      </div>
+      <p className={styles.loaderNote}>Updating your short</p>
+    </div>
   );
 }
 

@@ -18,9 +18,6 @@ export default function LandingHeader() {
           <Link className={styles.loginLink} href="/login">
             Log in
           </Link>
-          <Link className={styles.startButton} href="/create">
-            Start clipping
-          </Link>
         </div>
       </div>
     </header>

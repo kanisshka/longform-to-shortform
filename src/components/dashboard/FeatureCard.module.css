@@ -59,13 +59,13 @@
 
 /* The feature we are building now gets the accent colour */
 .card[data-status="in-development"] {
-  border-color: var(--color-accent-border);
+  border-color: var(--color-border-strong);
 }
 
 .card[data-status="in-development"] .iconTile,
 .card[data-status="in-development"] .badge {
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
+  background: var(--color-border);
+  color: var(--color-text);
 }
 
 @media (min-width: 640px) {

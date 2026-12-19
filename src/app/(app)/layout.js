@@ -4,7 +4,7 @@ import { loginFontClass } from "@/components/login/loginFonts";
 
 export const metadata = { title: "Home — longshort.xyz" };
 
-// The frame of every dashboard page: the sidebar, and the page beside it.
+// The frame of every signed-in page (dashboard, create, results, styles): the sidebar, and the page beside it.
 export default function DashboardLayout({ children }) {
   return (
     <div className={`${styles.shell} ${loginFontClass}`}>

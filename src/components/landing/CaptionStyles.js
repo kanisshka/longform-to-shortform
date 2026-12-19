@@ -6,12 +6,12 @@ const INTER = "var(--font-inter), system-ui, sans-serif";
 const LATO = "var(--font-lato), system-ui, sans-serif";
 const LUCKIEST = "var(--font-luckiest), Impact, sans-serif";
 
-// A phone with a person (a head and shoulders) and a caption on it. `scene` sets the colours of the picture, `person` the colours of the person.
-function Phone({ scene, head, body, top = 30, bodyTop = 50, children }) {
+// A phone with a picture of a real short (a frame without captions) and a caption drawn on it. The pictures are temporary stand-ins from our own test videos.
+function Phone({ photo, children }) {
   return (
-    <div className={styles.captionPhone} style={{ background: scene }}>
-      <div className={styles.silhouette} style={{ top: `${top}%`, background: head }} aria-hidden="true" />
-      <div className={styles.shoulders} style={{ top: `${bodyTop}%`, background: body }} aria-hidden="true" />
+    <div className={styles.captionPhone}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a fixed still picture */}
+      <img className={styles.captionPhoto} src={photo} alt="" loading="lazy" decoding="async" />
       {children}
     </div>
   );
@@ -27,17 +27,13 @@ export default function CaptionStyles() {
   return (
     <section id="captions" className={`${styles.section} ${styles.sectionDeep}`}>
       <div className={styles.wrap}>
-        <div className={styles.sectionHead}>
+        <div className={`${styles.sectionHead} ${styles.sectionHeadCenter}`}>
           <h2 className={styles.h2}>Caption styles, burned in word by word</h2>
-          <p className={styles.sectionLead} style={{ maxWidth: 460 }}>
-            The word being spoken lights up as it is said. Every style keeps clear of the buttons TikTok, Reels and Shorts lay over the bottom and
-            sides of a video.
-          </p>
         </div>
 
         <div className={styles.captionGrid}>
           <figure className={styles.captionFigure}>
-            <Phone scene="radial-gradient(110% 70% at 50% 22%, #5a4b41 0%, #2b2520 60%, #171412 100%)" head="#a08a78" body="#5f5047">
+            <Phone photo="/sample/emma-look-1.jpg">
               <div
                 className={styles.outline}
                 style={{ ...centered, left: "11%", right: "11%", top: "62%", fontFamily: MONTSERRAT, fontWeight: 800, textTransform: "uppercase", fontSize: "8.4cqw", lineHeight: 1.15 }}
@@ -53,7 +49,7 @@ export default function CaptionStyles() {
           </figure>
 
           <figure className={styles.captionFigure}>
-            <Phone scene="radial-gradient(110% 70% at 50% 22%, #57403f 0%, #2a1f20 60%, #161112 100%)" head="#8f7666" body="#6b3f3a">
+            <Phone photo="/sample/emma-look-2.jpg">
               <div
                 className={styles.outlineHeavy}
                 style={{ ...centered, left: "8%", right: "8%", top: "50%", fontFamily: LUCKIEST, fontSize: "12cqw", lineHeight: 1.05, textTransform: "uppercase" }}
@@ -68,7 +64,7 @@ export default function CaptionStyles() {
           </figure>
 
           <figure className={styles.captionFigure}>
-            <Phone scene="radial-gradient(110% 70% at 50% 22%, #435059 0%, #222a31 60%, #13171b 100%)" head="#b49a86" body="#3f5a66">
+            <Phone photo="/sample/emma-look-3.jpg">
               <div
                 className={styles.outline}
                 style={{ ...centered, left: "9%", right: "9%", top: "64%", fontFamily: POPPINS, fontWeight: 700, fontSize: "7.4cqw", lineHeight: 1.25 }}
@@ -85,7 +81,7 @@ export default function CaptionStyles() {
           </figure>
 
           <figure className={styles.captionFigure}>
-            <Phone scene="radial-gradient(110% 70% at 50% 22%, #435244 0%, #222b24 60%, #121713 100%)" head="#a88f7c" body="#4b5d47">
+            <Phone photo="/sample/emma-look-4.jpg">
               <div style={{ position: "absolute", left: "7%", right: "7%", top: "66%", transform: "translateY(-50%)", display: "flex", justifyContent: "center" }}>
                 <div
                   style={{
@@ -113,7 +109,7 @@ export default function CaptionStyles() {
           </figure>
 
           <figure className={styles.captionFigure}>
-            <Phone scene="radial-gradient(110% 70% at 50% 22%, #615646 0%, #2f2a24 60%, #191612 100%)" head="#b8a08a" body="#7a6a58">
+            <Phone photo="/sample/emma-look-5.jpg">
               <div
                 style={{
                   ...centered,

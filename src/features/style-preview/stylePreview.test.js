@@ -6,7 +6,7 @@ import { CAPTION_STYLE_PRESETS } from "../caption-styles/captionStylePresets.js"
 import { HOOK_STYLE_PRESETS } from "../hook-overlay/hookStylePresets.js";
 import { registerBundledFonts } from "../text-overlay/fonts.js";
 import { DEMO } from "./demoScript.js";
-import { buildPreviewTimeline, frameAt, hookOpacityAt, paintPreviewFrame, paintTileSample } from "./previewFrame.js";
+import { buildPreviewTimeline, frameAt, hookOpacityAt, paintPreviewFrame, paintTileFrame } from "./previewFrame.js";
 
 const W = 360;
 const H = 640;
@@ -85,30 +85,31 @@ test("the old hook ids still draw the matching new look", () => {
   assert.equal(old.count, current.count);
 });
 
-// The tile is a plain dark square, so "ink" here is what differs from the background: the text must be big and well inside the tile.
-test("every tile shows its style's text big and fully inside the square", () => {
-  const SIZE = 184;
+// The tile is a see-through 9:16 picture with the style painted at its real place: the text must be there, inside the tile, and the hook
+// must sit above the caption.
+test("every tile paints its style at its real place, inside the 9:16 picture", () => {
+  const W = 240, H = 426;
   const tiles = [...CAPTION_STYLE_PRESETS.map(({ id }) => ["caption", id]), ...HOOK_STYLE_PRESETS.map(({ id }) => ["hook", id])];
   assert.equal(tiles.length, 20);
   for (const [kind, styleId] of tiles) {
-    const canvas = createCanvas(SIZE, SIZE);
+    const canvas = createCanvas(W, H);
     const ctx = canvas.getContext("2d");
-    paintTileSample(ctx, { kind, styleId, size: SIZE });
-    const plain = createCanvas(SIZE, SIZE);
-    paintTileSample(plain.getContext("2d"), { kind, styleId: "none-such", size: SIZE }); // just the background
-    const { data } = ctx.getImageData(0, 0, SIZE, SIZE);
-    const background = plain.getContext("2d").getImageData(0, 0, SIZE, SIZE).data;
-    let left = SIZE, right = -1, top = SIZE, bottom = -1, count = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      if (Math.abs(data[i] - background[i]) + Math.abs(data[i + 1] - background[i + 1]) + Math.abs(data[i + 2] - background[i + 2]) < 30) continue;
-      const index = i / 4;
+    paintTileFrame(ctx, { kind, styleId, width: W, height: H });
+    const { data } = ctx.getImageData(0, 0, W, H);
+    let left = W, right = -1, top = H, bottom = -1, count = 0;
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] < 40) continue; // see-through
+      const index = (i - 3) / 4;
       count++;
-      left = Math.min(left, index % SIZE);
-      right = Math.max(right, index % SIZE);
-      top = Math.min(top, Math.floor(index / SIZE));
-      bottom = Math.max(bottom, Math.floor(index / SIZE));
+      left = Math.min(left, index % W);
+      right = Math.max(right, index % W);
+      top = Math.min(top, Math.floor(index / W));
+      bottom = Math.max(bottom, Math.floor(index / W));
     }
-    assert.ok(count > SIZE * SIZE * 0.08, `${kind} ${styleId} is big enough to read`);
-    assert.ok(left >= 2 && top >= 2 && right <= SIZE - 3 && bottom <= SIZE - 3, `${kind} ${styleId} stays inside the tile`);
+    assert.ok(count > 150, `${kind} ${styleId} paints something`);
+    assert.ok(left >= 1 && top >= 1 && right <= W - 2 && bottom <= H - 2, `${kind} ${styleId} stays inside the tile`);
+    const middle = (top + bottom) / 2 / H;
+    if (kind === "hook") assert.ok(middle < 0.35, `hook ${styleId} sits in the upper part`);
+    else assert.ok(middle > 0.4 && middle < 0.8, `caption ${styleId} sits in the middle to lower part`);
   }
 });

@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { describeShortsBatch, makeAllShorts, markShortsComing } from "@/features/create-shorts/makeAllShorts";
 import { readShortsSettings, saveShortsSettings } from "@/features/create-shorts/shortsSettings";
 import { readStatus } from "@/features/viral-clip-detection/jobStatus";
-import { findJob, readJobJson, readJobJsonIfExists } from "@/features/viral-clip-detection/jobStorage";
+import { deleteJob, findJob, readJobJson, readJobJsonIfExists } from "@/features/viral-clip-detection/jobStorage";
 import { addViralScores, computeViralScores } from "@/features/viral-score/computeViralScores";
 import { beginClipDetection, runClipDetection } from "@/features/viral-clip-detection/runClipDetection";
 
@@ -49,6 +49,25 @@ export async function POST(request, { params }) {
     });
   }
   return Response.json(await describeJob(jobId), { status: 202 });
+}
+
+/*
+  DELETE /api/clip-detection/jobs/<jobId>
+       Deletes the video and everything made from it (clips, shorts). A video that is still being worked on is refused (409): it
+       can be deleted once it has finished.
+*/
+export async function DELETE(_request, { params }) {
+  const { jobId } = await params;
+  if (!(await findJob(jobId))) return videoNotFound();
+
+  const status = await readStatus(jobId);
+  const shorts = await describeShortsBatch(jobId);
+  if (status.state === "running" || shorts.state === "running") {
+    return Response.json({ error: "This video is still being worked on. You can delete it when it has finished." }, { status: 409 });
+  }
+
+  await deleteJob(jobId);
+  return Response.json({ deleted: true });
 }
 
 async function describeJob(jobId) {

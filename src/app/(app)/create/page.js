@@ -1,10 +1,8 @@
-import AppHeader from "@/components/app-shell/AppHeader";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import FeatureGrid from "@/components/dashboard/FeatureGrid";
 import CreateShorts from "@/components/create-shorts/CreateShorts";
 import { findJob } from "@/features/viral-clip-detection/jobStorage";
 import { friendlyVideoTitle } from "@/features/video-title/videoTitle";
-import styles from "../page.module.css";
 
 export const metadata = { title: "Create shorts" };
 
@@ -21,15 +19,6 @@ export default async function CreatePage({ searchParams }) {
     : null;
 
   return (
-    <>
-      <AppHeader />
-      <main className={styles.page}>
-        <div className={styles.hero}>
-          {!initialVideo && <DashboardHeader />}
-          <CreateShorts initialVideo={initialVideo} />
-        </div>
-        {!initialVideo && <FeatureGrid />}
-      </main>
-    </>
+    <CreateShorts initialVideo={initialVideo} intro={initialVideo ? null : <DashboardHeader />} below={initialVideo ? null : <FeatureGrid />} />
   );
 }

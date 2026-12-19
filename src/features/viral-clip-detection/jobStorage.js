@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { access, mkdir, readFile, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 /*
@@ -59,4 +59,9 @@ export async function jobFileExists(jobId, fileName) {
 // Safe to call with an id taken from a URL.
 export async function findJob(jobId) {
   return JOB_ID_PATTERN.test(jobId) ? readJobJsonIfExists(jobId, "job.json") : null;
+}
+
+// Deletes a video and everything made from it (its folder). The id is checked first, so only a folder inside storage/jobs can go.
+export async function deleteJob(jobId) {
+  await rm(getJobFolder(jobId), { recursive: true, force: true });
 }

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import AppHeader from "@/components/app-shell/AppHeader";
 import ClipDetectionJob from "@/components/clip-detection/ClipDetectionJob";
 import { ArrowLeftIcon } from "@/components/icons";
 import { friendlyVideoTitle } from "@/features/video-title/videoTitle";
@@ -24,21 +23,17 @@ export default async function ClipDetectionJobPage({ params }) {
   if (!job) notFound();
 
   return (
-    <>
-    <AppHeader />
-    <main className={styles.page}>
-      <Link className={styles.backLink} href="/create">
+    <div className={styles.page}>
+      <Link className={styles.backLink} href="/videos">
         <ArrowLeftIcon size={16} />
-        Back to create
+        Back to my clips
       </Link>
 
       <header className={styles.header}>
-        <p className={styles.label}>Your shorts</p>
         <h1 className={styles.title}>{friendlyVideoTitle(job.originalFileName)}</h1>
       </header>
 
       <ClipDetectionJob jobId={jobId} />
-    </main>
-    </>
+    </div>
   );
 }
