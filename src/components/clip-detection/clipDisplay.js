@@ -17,7 +17,7 @@ export function getBandPosition({ start, end }, durationSeconds) {
 }
 
 // The colour of a viral score. One colour per label (see viral-score/combine.js getScoreLabel), from green (excellent) to red (low), so
-// the colour and the word always agree. All of them are light enough for dark text (#100f0e) to read clearly on a dark page.
+// the colour and the word always agree. All of them are light enough for dark text (#141413) to read clearly on a dark page.
 const SCORE_COLORS = [
   { from: 88, color: "#34d399" }, // Excellent: green
   { from: 75, color: "#a3e635" }, // High: lime
@@ -25,7 +25,7 @@ const SCORE_COLORS = [
   { from: 45, color: "#fb923c" }, // Fair: orange
   { from: -Infinity, color: "#f87171" }, // Low: red
 ];
-export const SCORE_TEXT_COLOR = "#100f0e";
+export const SCORE_TEXT_COLOR = "#141413";
 
 export function getViralColor(score) {
   return SCORE_COLORS.find(({ from }) => score >= from).color;

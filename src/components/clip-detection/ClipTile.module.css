@@ -1,20 +1,47 @@
-/* One short in the grid: a tall picture, then its title and time. The whole tile is one button. */
+/* One short in the grid: a card with the tall picture and its title (one button), and the download icon under it. */
+.item {
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  transition: border-color 150ms ease, transform 150ms ease;
+}
+.item:hover {
+  border-color: var(--color-border-strong);
+  transform: translateY(-2px);
+}
 .tile {
   display: flex;
   flex-direction: column;
   gap: 8px;
   width: 100%;
-  padding: 10px;
+  padding: 10px 10px 0;
   text-align: left;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  background: transparent;
+  border: 0;
   border-radius: var(--radius-lg);
   cursor: pointer;
-  transition: border-color 150ms ease, transform 150ms ease;
 }
-.tile:hover {
-  border-color: var(--color-accent-border);
-  transform: translateY(-2px);
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 46px;
+  padding: 6px 10px 10px;
+}
+.download {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.download:hover {
+  background: var(--color-text);
+  color: var(--color-text-inverse);
 }
 .tile:focus-visible {
   outline: 2px solid var(--color-accent);
@@ -49,28 +76,8 @@
   font-size: 0.875rem;
   background: linear-gradient(160deg, #26231f, #151311);
 }
-.spinner {
-  display: none;
-  width: 22px;
-  height: 22px;
-  border: 3px solid var(--color-accent-border);
-  border-top-color: var(--color-accent);
-  border-radius: 50%;
-  animation: spin 900ms linear infinite;
-}
-.note[data-working="true"] .spinner {
-  display: block;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation-duration: 3s;
-  }
-  .tile:hover {
+  .item:hover {
     transform: none;
   }
 }
@@ -89,20 +96,17 @@
   font-size: 0.8125rem;
   font-weight: 700;
 }
-.score {
+/* how long the short is, at the bottom right of the picture */
+.length {
   position: absolute;
   right: 8px;
   bottom: 8px;
-  padding: 3px 9px;
-  border-radius: var(--radius-full);
-  font-size: 0.875rem;
-  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  background: rgb(0 0 0 / 0.72);
+  color: #fff;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
-}
-.scoreLabel {
-  font-size: 0.75rem;
-  font-weight: 700;
 }
 
 .title {
@@ -115,9 +119,4 @@
   font-weight: 600;
   line-height: 1.4;
   color: var(--color-text);
-}
-.time {
-  color: var(--color-text-muted);
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
 }

@@ -1,7 +1,7 @@
 .results {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 12px;
 }
 
 .heading {
@@ -10,7 +10,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 16px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
   font-size: 1.25rem;
   font-weight: 700;
 }
@@ -35,36 +35,12 @@
   }
 }
 
-.original {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-}
-.summary {
-  padding: 14px 18px;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.player {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 0 18px 18px;
-}
-.video {
-  width: 100%;
-  max-height: 70vh;
-  aspect-ratio: 16 / 9;
-  background: #000;
-  border-radius: var(--radius-md);
-}
-.videoError {
-  padding: 12px 14px;
-  background: var(--color-error-soft);
-  border: 1px solid var(--color-error-border);
-  border-radius: var(--radius-sm);
-  color: var(--color-error);
-  font-size: 0.9375rem;
-  line-height: 1.5;
+/* On a wide window all the shorts fit one screen, no scrolling: up to five per row, and each picture is as tall as the window allows
+   (--pic-h). The grid is exactly as wide as its pictures, so the cards keep their 9:16 shape. */
+@media (min-width: 900px) {
+  .grid {
+    --pic-h: clamp(120px, calc((100dvh - var(--chrome, 168px) - var(--rows) * var(--per-row, 126px)) / var(--rows)), 520px);
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    max-width: calc(var(--cols) * (var(--pic-h) * 9 / 16 + 22px) + (var(--cols) - 1) * 14px);
+  }
 }

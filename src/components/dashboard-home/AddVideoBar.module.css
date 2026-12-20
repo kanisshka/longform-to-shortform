@@ -1,0 +1,138 @@
+/* The add-video box on Home: centred on the page, a little above the middle. */
+.stage {
+  --line: #2a2a28;
+  --paper: #ececE8;
+
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-height: calc(100dvh - 64px);
+  padding-bottom: 12dvh;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 760px);
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #1c1c1b;
+}
+.upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-radius: 12px 0 0 12px;
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.upload:hover {
+  background: #242422;
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  font-size: 1.0625rem;
+}
+.input::placeholder {
+  color: #8c8c86;
+}
+.input:focus-visible {
+  outline: none;
+}
+.bar:focus-within {
+  border-color: #5a5a56;
+}
+.go {
+  min-height: 52px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--paper);
+  color: #141413;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.go:hover {
+  background: #ffffff;
+}
+.upload:disabled,
+.go:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.progress {
+  width: min(100%, 760px);
+}
+.note {
+  width: min(100%, 760px);
+  min-height: 1.4em;
+  margin: 0;
+  color: #b8b8b2;
+  font-size: 0.9375rem;
+  text-align: center;
+}
+.note[data-error="true"] {
+  color: #ff9b80;
+}
+
+.welcome {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+  text-align: center;
+}
+.heading {
+  margin: 0;
+  font-size: var(--text-h1);
+}
+.lead {
+  margin: 0;
+  color: #8c8c86;
+}
+
+/* a phone: the link field takes a row of its own, with Upload and Find clips under it */
+@media (max-width: 560px) {
+  .bar {
+    flex-wrap: wrap;
+    border-radius: 20px;
+  }
+  .input {
+    order: 1;
+    flex: 1 0 100%;
+    padding: 0 8px;
+  }
+  .upload {
+    order: 2;
+    border-right: 0;
+    border-radius: 12px;
+    background: #242422;
+  }
+  .go {
+    order: 3;
+    flex: 1;
+  }
+}
+@media (max-width: 700px) {
+  .stage {
+    box-sizing: border-box;
+    min-height: calc(100dvh - 76px);
+  }
+}

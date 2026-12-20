@@ -8,13 +8,16 @@ import styles from "./SlideRow.module.css";
   A single row that slides sideways (swipe, scroll, or the two arrow buttons), so a long list of choices takes the space of one row.
   The arrows are disabled at each end. The children are the cards.
 */
+// A few pixels of slack: snapping can leave the row a pixel or two from its very start or end, and the arrow must then still count it as the end.
+const EDGE_SLACK = 8;
+
 export default function SlideRow({ label, children }) {
   const trackRef = useRef(null);
   const [edges, setEdges] = useState({ atStart: true, atEnd: false });
 
   function updateEdges() {
     const track = trackRef.current;
-    setEdges({ atStart: track.scrollLeft <= 1, atEnd: track.scrollLeft + track.clientWidth >= track.scrollWidth - 1 });
+    setEdges({ atStart: track.scrollLeft <= EDGE_SLACK, atEnd: track.scrollLeft + track.clientWidth >= track.scrollWidth - EDGE_SLACK });
   }
 
   useEffect(() => {

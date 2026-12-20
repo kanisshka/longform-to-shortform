@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: 92px;
+  width: var(--tile-w, 120px);
   padding: 0;
   border: 0;
   background: none;
@@ -14,12 +14,13 @@
 .picture {
   position: relative;
   display: block;
-  width: 92px;
-  aspect-ratio: 1 / 1;
+  width: var(--tile-w, 120px);
+  aspect-ratio: 9 / 16;
   overflow: hidden;
   border: 2px solid var(--color-border);
   border-radius: var(--radius-md);
-  background-color: #1b212a; /* the tile's own dark background, shown until the picture is painted */
+  /* a still of the demo video, a little darker, so the text sits on a real picture; the style is painted over it */
+  background: linear-gradient(rgb(0 0 0 / 0.28), rgb(0 0 0 / 0.28)), url("/demo/tile.jpg") center / cover #1b1b1a;
   transition:
     border-color 150ms ease,
     box-shadow 150ms ease;
@@ -65,11 +66,20 @@
 }
 
 .card[aria-pressed="true"] .picture {
-  border-color: var(--color-accent);
+  border-color: var(--color-text);
   box-shadow: var(--focus-ring);
 }
 
 .card[aria-pressed="true"] .name {
   color: var(--color-text);
   font-weight: 600;
+}
+
+/* no demo picture: the look's text on a plain dark tile */
+.card[data-plain="true"] .picture {
+  background: linear-gradient(160deg, #3a3a3e, #1b1b1d);
+}
+
+.card[data-plain="true"] .picture {
+  aspect-ratio: 3 / 2;
 }

@@ -21,7 +21,7 @@ export function useAddVideo() {
     setState({ status: "busy", message: startMessage, percent: null });
     try {
       const { jobId, label } = await work();
-      setState({ status: "busy", message: "Done. Opening the next step…", percent: 100 });
+      setState({ status: "busy", message: "Done. Opening the next step", percent: 100 });
       router.push(`/create?job=${encodeURIComponent(jobId)}&label=${encodeURIComponent(label)}`);
     } catch (error) {
       setState({ status: "error", message: error.message, percent: null });
@@ -36,8 +36,8 @@ export function useAddVideo() {
       return;
     }
     run(
-      () => addVideoFromLink(checked.url, (percent) => setState({ status: "busy", message: `Downloading the video… ${percent}%`, percent })),
-      "Looking up the video…",
+      () => addVideoFromLink(checked.url, (percent) => setState({ status: "busy", message: `Downloading the video, ${percent}%`, percent })),
+      "Looking up the video",
     );
   }
 
@@ -48,7 +48,7 @@ export function useAddVideo() {
       setState({ status: "error", message: fileError, percent: null });
       return;
     }
-    run(() => addVideoFile(file), "Uploading your video…");
+    run(() => addVideoFile(file), "Uploading your video");
   }
 
   function clearError() {

@@ -28,7 +28,7 @@
 
 /* The whole bar shows focus, so the input inside doesn't need its own outline */
 .linkForm:focus-within {
-  border-color: var(--color-accent);
+  border-color: var(--color-text);
   box-shadow: var(--focus-ring);
 }
 

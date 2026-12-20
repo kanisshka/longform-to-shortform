@@ -8,7 +8,7 @@ export default function LandingFooter() {
         <div className={styles.footerTop}>
           <div className={styles.footerBrand}>
             <Logo />
-            <p>Turns long videos into captioned, scored shorts for TikTok, Reels and Shorts.</p>
+            <p>Turns long videos into captioned shorts for TikTok, Reels and Shorts.</p>
           </div>
           <div className={styles.footerColumns}>
             <nav className={styles.footerNav} aria-label="Product">

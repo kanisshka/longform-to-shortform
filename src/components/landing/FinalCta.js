@@ -1,15 +1,15 @@
 import VideoStart from "./VideoStart";
 import styles from "./Landing.module.css";
 
-// The orange band at the bottom: one more link box.
+// The closing band at the bottom: a heading, one line, and the link box, all in the centre.
 export default function FinalCta() {
   return (
     <section id="start" className={styles.cta}>
       <div className={styles.wrap}>
         <div className={styles.ctaInner}>
-          <h2 className={styles.ctaTitle}>Try it on your last episode</h2>
-          <div className={styles.ctaSide}>
-            <p>Paste the link and get clips back with scores, hooks and captions, without touching a timeline.</p>
+          <h2 className={styles.ctaTitle}>Turn your next video into shorts</h2>
+          <p className={styles.ctaLead}>Paste a YouTube link and get your clips in minutes.</p>
+          <div className={styles.ctaBox}>
             <VideoStart id="cta-link" fieldClassName={styles.ctaField} showUpload={false} />
           </div>
         </div>

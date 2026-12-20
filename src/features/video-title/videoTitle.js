@@ -10,7 +10,7 @@
 const MAX_LENGTH = 40;
 const FALLBACK = "Your video";
 
-export function friendlyVideoTitle(name) {
+export function friendlyVideoTitle(name, maxLength = MAX_LENGTH) {
   let title = String(name ?? "")
     .replace(/\.(mp4|mov|mkv|webm|avi|m4v)$/i, "") // the file ending
     .replace(/\[[^\]]*\]/g, " ") // [dQw4w9WgXcQ], [1080p]: ids and tags
@@ -32,10 +32,10 @@ export function friendlyVideoTitle(name) {
     return FALLBACK;
   }
 
-  if (title.length > MAX_LENGTH) {
-    const cut = title.slice(0, MAX_LENGTH + 1);
+  if (title.length > maxLength) {
+    const cut = title.slice(0, maxLength + 1);
     const atWord = cut.lastIndexOf(" ");
-    title = `${cut.slice(0, atWord > 15 ? atWord : MAX_LENGTH).replace(/[\s,;:.\-–—]+$/, "")}…`;
+    title = `${cut.slice(0, atWord > 15 ? atWord : maxLength).replace(/[\s,;:.\-–—]+$/, "")}…`;
   }
   return title.charAt(0).toUpperCase() + title.slice(1);
 }

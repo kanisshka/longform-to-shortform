@@ -1,0 +1,114 @@
+/* My clips: a grid of video cards. The long video plays on hover; the bin sits outside the card. */
+.grid {
+  --accent: #ec7652;
+  --muted: #8c8c86;
+  --paper: #ececE8;
+
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 28px 22px;
+  width: 100%;
+}
+.item {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  align-content: start;
+}
+.card {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.picture {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #1c1c1a;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.picture video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.card:hover .picture,
+.card:focus-visible .picture {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.45);
+}
+.status {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(20 20 19 / 0.78);
+  color: var(--paper);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+}
+.status[data-state="ready"] {
+  background: #3ecf7a; /* green: finished */
+  color: #0d2a19;
+  font-weight: 700;
+}
+.status[data-state="failed"] {
+  color: #ff9b80;
+}
+.length {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgb(20 20 19 / 0.78);
+  color: var(--paper);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+.info {
+  display: grid;
+  gap: 3px;
+  padding-right: 36px; /* room for the bin */
+  min-width: 0;
+}
+.videoTitle {
+  color: var(--paper);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.videoMeta {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.videoMeta strong {
+  color: var(--paper);
+  font-weight: 650;
+}
+.problem {
+  color: #ff9b80;
+  font-size: 0.8125rem;
+}
+.bin {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+}
+.empty {
+  color: var(--muted);
+}
+.empty a {
+  color: var(--paper);
+  text-underline-offset: 3px;
+}

@@ -1,31 +1,39 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { paintTileSample } from "@/features/style-preview/previewFrame";
+import { paintTileFrame } from "@/features/style-preview/previewFrame";
 import styles from "./StyleCard.module.css";
 
-const SIZE = 184; // the picture is drawn at twice its shown size (92 px), so it stays sharp
+const WIDTH = 240; // the picture is drawn at twice its shown size (120 x 213 px), so it stays sharp
+const HEIGHT = 426; // 9:16, the shape of a short
 
 /*
-  One look to choose from: a small square tile that shows the style's own sample words, big and clear, with its name under it
-  (like the text styles of a phone editing app). Tapping it shows the look on the demo video in the phone preview.
+  One look to choose from: a small 9:16 picture of a short with the style painted at its real place (the hook near the top, the caption
+  where that style puts it), over a still of the demo video, with its name under it. Tapping it shows the look on the demo video in the phone preview.
+  `plain` leaves out the demo picture: just the style's text on a plain dark tile (used when editing a real short).
   `kind` is "caption" or "hook", `styleId` the style to show. The tile with no look at all ("No captions") has no `styleId`
   and shows a crossed-out circle.
 */
-export default function StyleCard({ name, kind, styleId = null, selected, onPick, fontsReady }) {
+const PLAIN_WIDTH = 300; // a plain tile is wider (3:2) with the text drawn big, so the look can be read at a glance
+const PLAIN_HEIGHT = 200;
+const PLAIN_ZOOM = 4.6;
+
+export default function StyleCard({ name, kind, styleId = null, selected, onPick, fontsReady, plain = false }) {
   const canvasRef = useRef(null);
+  const width = plain ? PLAIN_WIDTH : WIDTH;
+  const height = plain ? PLAIN_HEIGHT : HEIGHT;
 
   useEffect(() => {
     if (!styleId) return;
     const ctx = canvasRef.current.getContext("2d");
-    ctx.clearRect(0, 0, SIZE, SIZE);
-    if (fontsReady) paintTileSample(ctx, { kind, styleId, size: SIZE });
-  }, [kind, styleId, fontsReady]);
+    ctx.clearRect(0, 0, width, height);
+    if (fontsReady) paintTileFrame(ctx, { kind, styleId, width, height, ...(plain ? { zoom: PLAIN_ZOOM } : {}) });
+  }, [kind, styleId, fontsReady, plain, width, height]);
 
   return (
-    <button type="button" className={styles.card} aria-pressed={selected} onClick={onPick}>
+    <button type="button" className={styles.card} aria-pressed={selected} onClick={onPick} data-plain={plain}>
       <span className={styles.picture}>
-        {styleId ? <canvas ref={canvasRef} className={styles.canvas} width={SIZE} height={SIZE} aria-hidden="true" /> : <span className={styles.none} aria-hidden="true" />}
+        {styleId ? <canvas ref={canvasRef} className={styles.canvas} width={width} height={height} aria-hidden="true" /> : <span className={styles.none} aria-hidden="true" />}
       </span>
       <span className={styles.name}>{name}</span>
     </button>

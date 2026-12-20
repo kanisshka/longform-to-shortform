@@ -50,47 +50,32 @@ export function paintPreviewFrame(ctx, { timeline, hookStyle, hookText, width, h
 }
 
 /*
-  One small square picture of a style, for its tile: the style's own sample words, as big as fit, on a plain dark background.
-  (The tile does not show a video: the video is only in the phone preview, which plays the style the user taps.)
-  `kind` is "caption" (two words, the second one highlighted the way the style highlights the spoken word) or "hook".
-  `styleId` is a caption style id or a hook style id. `size` is the width and height of the picture in pixels.
-  The font must already be loaded (see useBundledFonts).
+  One small 9:16 picture of a style, for its tile: the style painted on a tiny phone screen at its real place (the hook near the top,
+  the caption where that caption style sits), with the very same code as the preview and the final short. It only paints the text
+  (see-through): the tile's background shows a still of the demo video behind it.
+  `kind` is "caption" (the second word is the one being spoken) or "hook". `styleId` is a caption style id or a hook style id.
+  `width` and `height` are the picture's size in pixels. The font must already be loaded (see useBundledFonts).
 */
-const TILE_WORDS = { caption: ["Watch", "this"], hook: ["Wait", "for it"] };
-const TILE_FILL = 0.82; // the text may use this much of the tile's width and height
+const TILE_CAPTION_WORDS = [
+  { start: 0, end: 0.5, text: "Watch" },
+  { start: 0.5, end: 1, text: "this" },
+];
+const TILE_HOOK_TEXT = "Wait for it";
 
-export function paintTileSample(ctx, { kind, styleId, size }) {
-  const background = ctx.createLinearGradient(0, 0, size, size);
-  background.addColorStop(0, "#1b212a");
-  background.addColorStop(1, "#2d3744");
-  ctx.fillStyle = background;
-  ctx.fillRect(0, 0, size, size);
+// The tile is tiny, so its text is drawn this much bigger than on the real short (the place stays the real one), or it could not be read.
+const TILE_TEXT_ZOOM = 1.75;
 
-  const look = kind === "hook" ? hookPresetOf(styleId) : presetOf(styleId);
-  if (!look) return;
-
-  const upper = look.font.uppercase;
-  const texts = TILE_WORDS[kind].map((text) => (upper ? text.toUpperCase() : text));
-  const lines = texts.map((text, index) => {
-    const highlighted = kind === "caption" && index === texts.length - 1;
-    const faded = highlighted === false && kind === "caption" && look.highlight.mode === "spoken-word-bright";
-    return [
-      {
-        text,
-        color: kind === "hook" ? look.colors.text : highlighted ? look.colors.highlight : look.colors.text,
-        alpha: faded ? (look.highlight.fadedOpacity ?? 0.6) : 1,
-        scale: 1,
-      },
-    ];
-  });
-
-  // The font size at which the widest line, with its outline and box around it, just fits the tile.
-  ctx.font = `100px "${look.font.family}"`;
-  const widest = Math.max(...texts.map((text) => ctx.measureText(text).width)) / 100; // in font sizes
-  const around = Math.max(look.box ? look.box.paddingPercent / 100 : 0, look.stroke ? look.stroke.widthPercent / 100 : 0, look.shadow ? (look.shadow.offsetPercent + (look.shadow.blurPercent ?? 0) * 0.5) / 100 : 0); // a glow reaches out about half its blur
-  const byWidth = (size * TILE_FILL) / (widest + 2 * around);
-  const byHeight = (size * TILE_FILL) / (texts.length * 1.25 + 2 * around);
-  const fontSize = Math.min(byWidth, byHeight);
-
-  paintTextBlock(ctx, { look, fontSize, lines, x: size / 2, y: size / 2 });
+export function paintTileFrame(ctx, { kind, styleId, width, height, zoom = TILE_TEXT_ZOOM }) {
+  if (kind === "hook") {
+    const preset = hookPresetOf(styleId);
+    if (!preset) return;
+    const block = hookBlock({ text: TILE_HOOK_TEXT, hookLine: preset, width, height });
+    paintTextBlock(ctx, { ...block, fontSize: block.fontSize * zoom });
+    return;
+  }
+  const timeline = buildPreviewTimeline({ captionStyle: styleId, words: TILE_CAPTION_WORDS, width, height });
+  const frame = frameAt(timeline, 0.75);
+  if (!frame) return;
+  const block = captionBlock({ preset: timeline.preset, line: timeline.lines[frame.lineIndex], wordIndex: frame.wordIndex, scale: frame.scale, width, height });
+  paintTextBlock(ctx, { ...block, fontSize: block.fontSize * zoom });
 }

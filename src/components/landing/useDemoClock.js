@@ -9,11 +9,11 @@ import { useEffect, useRef, useState } from "react";
   - It only runs while the demo is on screen and the tab is open (nothing runs in the background).
   - For people who asked their system for less motion (prefers-reduced-motion) it does not move: `t` stays at `restMs`, a finished-looking moment.
 */
-const TICK_MS = 80;
+const TICK_MS = 40;
 
 export function useDemoClock(totalMs, restMs) {
   const ref = useRef(null);
-  const [t, setT] = useState(restMs);
+  const [t, setT] = useState(0); // a demo starts from its beginning when it scrolls into view
   const [reduced, setReduced] = useState(true); // assume "no motion" until we know, so there is no flash of movement
   const [visible, setVisible] = useState(false);
 
@@ -28,7 +28,13 @@ export function useDemoClock(totalMs, restMs) {
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.25 });
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setVisible(entry.isIntersecting);
+        if (!entry.isIntersecting) setT(0); // out of view: back to the beginning, so it starts fresh when it scrolls in again
+      },
+      { threshold: 0.15 }, // starts as soon as a little of the demo is on screen; the sample runs fast so the process is seen at once
+    );
     observer.observe(element);
     return () => observer.disconnect();
   }, []);

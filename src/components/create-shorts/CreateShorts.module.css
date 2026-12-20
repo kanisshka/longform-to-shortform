@@ -1,8 +1,53 @@
+/*
+  The page around the flow. Step 1 is a roomy centred column (heading, input, tool cards). Step 2 is made to fit the screen without
+  scrolling: smaller spacing, and the picture sizes follow the window height (--tile-h, --phone-w). On a narrow or very short window it
+  simply scrolls instead.
+*/
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 56px 16px 48px;
+}
+
+@media (min-width: 640px) {
+  .page {
+    padding: 88px 24px 80px;
+    gap: 48px;
+  }
+}
+
+.page[data-step="2"] {
+  gap: 0;
+  padding: 12px 16px 16px;
+}
+
+@media (min-width: 1000px) {
+  .page[data-step="2"] {
+    /* The chrome around the two rows of pictures is about 370px (dashboard padding, steps, title, card padding, legends, names) */
+    --tile-h: clamp(120px, calc((100dvh - 370px) / 2), 213px);
+    --tile-w: calc(var(--tile-h) * 9 / 16);
+    --phone-w: min(300px, calc((2 * var(--tile-h) + 76px) * 9 / 16 + 16px)); /* the phone and the button under it are as tall as the two rows */
+    max-width: 1120px;
+    padding: 12px 24px 16px;
+    min-height: calc(100dvh - 68px); /* the dashboard page padding: 28px above, 40px below */
+  }
+}
+
 /* The flow: a row of numbered steps, and the one step that is open */
 .flow {
   display: flex;
   flex-direction: column;
   gap: 28px;
+  flex: 1;
+  min-height: 0;
+}
+
+.page[data-step="2"] .flow {
+  gap: 10px;
 }
 
 /* The numbered steps at the top: done (check), current (strong), waiting (faded) */
@@ -76,6 +121,8 @@
 .panel {
   display: flex;
   flex-direction: column;
+  flex: 1;
+  min-height: 0;
   gap: 20px;
   animation: open 220ms ease both;
 }
@@ -94,10 +141,22 @@
 }
 
 .stepTitle {
-  font-size: 1.375rem;
+  font-size: var(--text-h2);
   font-weight: 600;
   text-align: center;
   outline: none; /* it only takes the keyboard focus when a step opens, so it is announced */
+}
+
+/* Step 2's top row: Back at the left, the title in the middle (one row, so it takes little height) */
+.stepHead {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.stepHead .stepTitle {
+  font-size: 1.125rem;
 }
 
 .ready {
@@ -122,8 +181,8 @@
 /* Step 2: the choices on the left, the phone-shaped preview on the right (under them on a narrow screen) */
 .looks {
   display: grid;
-  gap: 24px;
-  padding: 20px;
+  gap: 16px;
+  padding: 14px 20px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
@@ -133,58 +192,24 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  width: var(--phone-w, 270px);
+  max-width: 100%;
+  margin: 0 auto;
 }
 
-.previewNote {
-  color: var(--color-text-muted);
-  font-size: 0.8125rem;
-  text-align: center;
-}
-
-@media (min-width: 880px) {
-  .looks {
-    grid-template-columns: minmax(0, 1fr) 270px;
-    align-items: start;
-  }
-
-  .preview {
-    position: sticky;
-    top: 24px;
-  }
-}
-
-/* Step 3: what was chosen */
-.summary {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 10px 20px;
-  max-width: 520px;
+/* The main button sits in the card, under the phone, as wide as the phone */
+.preview .createButton {
   width: 100%;
-  margin: 0 auto;
-  padding: 20px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  padding: 0 16px;
 }
 
-.summary dt {
-  color: var(--color-text-muted);
-  font-size: 0.9375rem;
-}
-
-.summary dd {
-  margin: 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.explain {
-  max-width: 520px;
-  margin: 0 auto;
-  color: var(--color-text-muted);
-  font-size: 0.9375rem;
-  text-align: center;
-  text-wrap: balance;
+@media (min-width: 1000px) {
+  .looks {
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 28px;
+  }
 }
 
 .error {
@@ -209,6 +234,37 @@
 
 .footer > :only-child {
   margin-left: auto;
+}
+
+/* "Back" at the top left of a step: an arrow and a word, like the back link of every app, and a full-size target to tap */
+.panel[data-step="2"] {
+  gap: 10px;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 14px 0 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.backLink:hover:not(:disabled) {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.backLink:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
 .backButton {
@@ -245,9 +301,9 @@
 }
 
 .createButton {
-  height: 52px;
+  height: 48px;
   padding: 0 40px;
-  background: var(--color-accent);
+  background: var(--color-button);
 }
 
 .nextButton:hover:not(:disabled),

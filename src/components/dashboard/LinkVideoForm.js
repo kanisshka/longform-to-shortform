@@ -30,10 +30,10 @@ export default function LinkVideoForm({ onReady, disabled = false, onBusyChange 
       return;
     }
 
-    setState({ status: "downloading", message: "Looking up the video…", percent: null });
+    setState({ status: "downloading", message: "Looking up the video", percent: null });
     try {
       const { jobId, label } = await addVideoFromLink(checked.url, (percent) =>
-        setState({ status: "downloading", message: `Downloading the video… ${percent}%`, percent }),
+        setState({ status: "downloading", message: `Downloading the video, ${percent}%`, percent }),
       );
       setState({ status: "done", message: "" }); // the "Ready" box of the page says what is next
       onReady({ jobId, label }); // the video's own title, made short (not the long link)
@@ -56,7 +56,7 @@ export default function LinkVideoForm({ onReady, disabled = false, onBusyChange 
           className={styles.linkInput}
           type="url"
           name="videoUrl"
-          placeholder="Paste your YouTube link here..."
+          placeholder="Paste your YouTube link here"
           aria-label="Video link"
           aria-describedby={NOTE_ID}
           value={link}
@@ -64,7 +64,7 @@ export default function LinkVideoForm({ onReady, disabled = false, onBusyChange 
           disabled={isDownloading || disabled}
         />
         <button className={styles.analyzeButton} type="submit" disabled={isDownloading || disabled || link.trim() === ""}>
-          {isDownloading ? "Downloading…" : "Add video"}
+          Add video
         </button>
       </form>
       {/* role="status" makes screen readers announce each new message */}

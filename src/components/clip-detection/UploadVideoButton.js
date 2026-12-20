@@ -35,7 +35,7 @@ export default function UploadVideoButton({ buttonClassName, onReady, disabled =
       return;
     }
 
-    setUpload({ status: "uploading", message: "Uploading your video…" });
+    setUpload({ status: "uploading", message: "Uploading your video" });
 
     try {
       const { jobId, label } = await addVideoFile(file);
@@ -68,7 +68,7 @@ export default function UploadVideoButton({ buttonClassName, onReady, disabled =
         disabled={isUploading || disabled}
       >
         <UploadIcon size={18} />
-        {isUploading ? "Uploading…" : "Upload video"}
+        Upload video
       </button>
       {/* role="status" makes screen readers announce each new message */}
       <p className={styles.message} data-status={upload.status} role="status">

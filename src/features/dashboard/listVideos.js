@@ -6,7 +6,6 @@ import { friendlyVideoTitle } from "../video-title/videoTitle.js";
 import { addViralScores, computeViralScores } from "../viral-score/computeViralScores.js";
 import { addedLabel, headerLine, processingPercent, sourceOf, statusText, topClips, videoState } from "./summarize.js";
 
-const RECENT_VIDEOS = 8;
 const FEATURED_CLIPS = 4;
 
 /*
@@ -27,7 +26,7 @@ export async function getDashboard(now = new Date()) {
     const clipsResult = status.state === "done" ? await readJobJsonIfExists(jobId, "clips.json") : null;
     videos.push({
       jobId,
-      title: friendlyVideoTitle(job.originalFileName),
+      title: friendlyVideoTitle(job.originalFileName, Infinity), // the Videos list shows the whole title
       source: sourceOf(job),
       uploadedAt: job.uploadedAt,
       added: addedLabel(job.uploadedAt, now),
@@ -41,6 +40,7 @@ export async function getDashboard(now = new Date()) {
       error: state === "failed" ? status.error ?? shorts.error ?? "This video could not be finished." : null,
       durationSeconds: clipsResult?.durationSeconds ?? null,
       moments: clipsResult?.clips.length ?? null,
+      previewStart: clipsResult?.clips[0]?.start ?? 0, // the card plays from the first clip
     });
   }
   videos.sort((a, b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt)));
@@ -49,7 +49,7 @@ export async function getDashboard(now = new Date()) {
   const processing = videos.filter((video) => video.state === "processing");
   return {
     headerLine: headerLine({ now, clipsToReview: featured?.clips.length ?? 0, processing: processing.length }),
-    videos: videos.slice(0, RECENT_VIDEOS),
+    videos,
     processing: processing.slice(0, 1),
     processingCount: processing.length,
     featured,

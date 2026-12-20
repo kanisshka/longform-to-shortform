@@ -1,55 +1,93 @@
-import Link from "next/link";
-import { formatTime } from "@/features/viral-clip-detection/formatTime";
-import styles from "./Home.module.css";
+"use client";
 
-// "Recent videos": a row for each video, the newest first. A whole row opens the video.
-export default function RecentVideos({ videos }) {
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { formatTime } from "@/features/viral-clip-detection/formatTime";
+import DeleteVideoButton from "./DeleteVideoButton";
+import styles from "./VideoList.module.css";
+
+// One card: the long video as a small picture (it plays while the mouse is over it), how many shorts it made and its status.
+function VideoCard({ video, onDeleted }) {
+  const player = useRef(null);
+  const [armed, setArmed] = useState(false); // the long video is only fetched once the pointer is on the card
+  const start = Math.floor(video.previewStart ?? 0);
+  const shortsLabel =
+    video.shortsTotal > 0
+      ? video.state === "processing" && video.shortsDone < video.shortsTotal
+        ? `${video.shortsDone} of ${video.shortsTotal} shorts`
+        : `${video.shortsTotal} ${video.shortsTotal === 1 ? "short" : "shorts"}`
+      : video.moments
+        ? `${video.moments} ${video.moments === 1 ? "short" : "shorts"}`
+        : "No shorts yet";
+
+  function play() {
+    setArmed(true);
+    const element = player.current;
+    if (!element) return;
+    element.currentTime = start;
+    element.play().catch(() => {}); // a browser may refuse; the still picture stays
+  }
+  function stop() {
+    const element = player.current;
+    if (!element) return;
+    element.pause();
+    element.currentTime = start;
+  }
+
   return (
-    <section className={styles.section} aria-labelledby="recent-heading">
-      <h2 id="recent-heading" className={styles.h2}>
-        Recent videos
-      </h2>
-      {videos.length === 0 ? (
-        <p className={styles.empty}>No videos yet. Paste a link or upload a file above.</p>
-      ) : (
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th scope="col">Video</th>
-                <th scope="col" className={styles.num}>Length</th>
-                <th scope="col" className={styles.num}>Moments</th>
-                <th scope="col" className={styles.num}>Shorts</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {videos.map((video) => (
-                <tr key={video.jobId}>
-                  <td>
-                    <Link className={styles.videoLink} href={`/clip-detection/${video.jobId}`}>
-                      {video.title}
-                    </Link>
-                    <span className={styles.videoMeta}>
-                      {video.source} · added {video.added}
-                    </span>
-                  </td>
-                  <td className={styles.num}>{video.durationSeconds ? formatTime(video.durationSeconds) : "–"}</td>
-                  <td className={styles.num}>{video.moments ?? "–"}</td>
-                  <td className={styles.num}>{video.shortsTotal > 0 ? `${video.shortsDone} of ${video.shortsTotal}` : "–"}</td>
-                  <td>
-                    <span className={styles.status} data-state={video.state}>
-                      {video.state === "processing" && <span className={styles.liveDot} />}
-                      {video.statusText}
-                    </span>
-                    {video.state === "failed" && <span className={styles.videoMeta}>{video.error}</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+    <div className={styles.item}>
+      <Link className={styles.card} href={`/clip-detection/${video.jobId}`} onMouseEnter={play} onMouseLeave={stop} onFocus={play} onBlur={stop}>
+        <span className={styles.picture}>
+          {(
+            <video
+            ref={player}
+            src={armed ? `/api/clip-detection/jobs/${video.jobId}/video#t=${start}` : undefined}
+            poster={`/api/clip-detection/jobs/${video.jobId}/poster`}
+            muted
+            loop
+            playsInline
+            preload="none"
+            autoPlay={armed}
+            tabIndex={-1}
+          />
+          )}
+          <span className={styles.status} data-state={video.state}>
+            {video.state === "ready" ? "Ready" : video.statusText}
+          </span>
+          {video.durationSeconds ? <span className={styles.length}>{formatTime(video.durationSeconds)}</span> : null}
+        </span>
+        <span className={styles.info}>
+          <span className={styles.videoTitle}>{video.title}</span>
+          <span className={styles.videoMeta}>
+            <strong>{shortsLabel}</strong> · added {video.added}
+          </span>
+          {video.state === "failed" && <span className={styles.problem}>{video.error}</span>}
+        </span>
+      </Link>
+      <span className={styles.bin}>
+        <DeleteVideoButton jobId={video.jobId} title={video.title} compact onDeleted={onDeleted} />
+      </span>
+    </div>
+  );
+}
+
+// The My clips tab: a card for each video, the newest first. A click on a card opens all the shorts made from it.
+// The bin sits outside the card, so a click on the card can never delete anything.
+export default function RecentVideos({ videos }) {
+  const [removed, setRemoved] = useState([]); // deleted just now: gone from the list at once
+  const shown = videos.filter((video) => !removed.includes(video.jobId));
+  if (shown.length === 0) {
+    return (
+      <p className={styles.empty}>
+        No clips yet. <Link href="/dashboard">Add a video on Home</Link>.
+      </p>
+    );
+  }
+  return (
+    <section className={styles.grid} aria-label="My clips">
+      {shown.map((video) => (
+        <VideoCard key={video.jobId} video={video} onDeleted={(id) => setRemoved((list) => [...list, id])} />
+      ))}
     </section>
   );
 }
