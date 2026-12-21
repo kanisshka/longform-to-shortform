@@ -2,6 +2,7 @@ import { createWriteStream } from "node:fs";
 import { rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
+import { expiryTimeFor } from "../expiry/trialExpiry.js";
 import { createJobFolder, getJobFolder, writeJobJson } from "./jobStorage.js";
 import { getFileExtension } from "./uploadRules.js";
 
@@ -27,12 +28,14 @@ export async function saveUploadedVideo({ originalFileName, sizeBytes, videoStre
       throw new Error(`Upload incomplete: expected ${sizeBytes} bytes, received ${size}`);
     }
 
+    const uploadedAt = new Date().toISOString();
     await writeJobJson(jobId, "job.json", {
       jobId,
       originalFileName,
       videoFileName,
       sizeBytes,
-      uploadedAt: new Date().toISOString(),
+      uploadedAt,
+      expiresAt: expiryTimeFor(uploadedAt), // free trial: deleted after 24 hours (features/expiry)
     });
 
     return jobId;

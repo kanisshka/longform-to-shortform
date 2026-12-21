@@ -1,0 +1,74 @@
+/* Home: a first screen with only the add-video box, and the latest project underneath, below the fold. */
+.page {
+  --line: #2a2a28;
+  --muted: #8c8c86;
+  --paper: #ececE8;
+}
+
+/* smooth scrolling with no scroll bar (the class is put on the page by HomeScroll while Home is open) */
+:global(html.home-scroll) {
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+:global(html.home-scroll)::-webkit-scrollbar {
+  display: none;
+}
+
+.hero {
+  position: relative;
+  display: flex;
+  /* shorter than the screen on purpose: the top of the latest project shows below, a reason to scroll */
+  min-height: max(480px, calc(100dvh - 270px));
+}
+.hero > section {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  padding-top: 150px; /* room for the long video and its shorts above */
+  padding-bottom: 0;
+}
+.latest {
+  scroll-margin-top: 0;
+  padding: 28px 0 8px;
+  border-top: 1px solid var(--line);
+}
+.latestInner {
+  width: min(100%, 760px);
+  margin: 0 auto;
+}
+.latestHead {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.latestTitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.viewAll {
+  color: var(--paper);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.viewAll:hover {
+  text-decoration: underline;
+}
+.latestCard {
+  width: min(100%, 300px);
+}
+
+@media (max-width: 700px) {
+  .hero {
+    min-height: max(480px, calc(100dvh - 300px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :global(html.home-scroll) {
+    scroll-behavior: auto;
+  }
+}

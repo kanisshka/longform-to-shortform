@@ -14,7 +14,7 @@
 .picture {
   position: relative;
   display: block;
-  width: var(--tile-w, 120px);
+  width: 100%;
   aspect-ratio: 9 / 16;
   overflow: hidden;
   border: 2px solid var(--color-border);
@@ -81,5 +81,5 @@
 }
 
 .card[data-plain="true"] .picture {
-  aspect-ratio: 3 / 2;
+  aspect-ratio: 12 / 5;
 }

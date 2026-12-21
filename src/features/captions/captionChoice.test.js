@@ -95,3 +95,22 @@ test("burnCaptions draws the clip's own look, and nothing when the pick is off",
     });
   });
 });
+
+test("each clip can have its own caption place, keeping its style; the default is the bottom", async () => {
+  const { chooseCaptionPosition, chooseCaptionStyle, getCaptionPosition, getCaptionStyleId } = await import("./captionChoice.js");
+  const { withTempJob } = await import("../viral-clip-detection/withTempJob.js");
+  const { withCaptionPosition, CAPTION_STYLE_PRESETS } = await import("../caption-styles/captionStylePresets.js");
+  await withTempJob(async (jobId) => {
+    assert.equal(await getCaptionPosition(jobId, 1), "bottom");
+    await chooseCaptionStyle(jobId, 1, "karaoke");
+    await chooseCaptionPosition(jobId, 1, "top");
+    assert.equal(await getCaptionPosition(jobId, 1), "top");
+    assert.equal(await getCaptionStyleId(jobId, 1), "karaoke");
+    assert.equal(await getCaptionPosition(jobId, 2), "bottom");
+    await assert.rejects(chooseCaptionPosition(jobId, 1, "sideways"));
+  });
+  const preset = CAPTION_STYLE_PRESETS[0];
+  assert.equal(withCaptionPosition(preset, "middle").position.topPercent, 50);
+  assert.equal(withCaptionPosition(preset, "bottom").position.topPercent, preset.position.topPercent);
+  assert.equal(withCaptionPosition(preset, undefined).position.topPercent, preset.position.topPercent);
+});

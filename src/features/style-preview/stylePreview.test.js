@@ -109,7 +109,7 @@ test("every tile paints its style at its real place, inside the 9:16 picture", (
     assert.ok(count > 150, `${kind} ${styleId} paints something`);
     assert.ok(left >= 1 && top >= 1 && right <= W - 2 && bottom <= H - 2, `${kind} ${styleId} stays inside the tile`);
     const middle = (top + bottom) / 2 / H;
-    if (kind === "hook") assert.ok(middle < 0.35, `hook ${styleId} sits in the upper part`);
-    else assert.ok(middle > 0.4 && middle < 0.8, `caption ${styleId} sits in the middle to lower part`);
+    if (kind === "hook") assert.ok(Math.abs(middle - 0.5) < 0.05, `hook ${styleId} is shown in the middle, as a style only`);
+    else assert.ok(middle > 0.4 && middle < 0.9, `caption ${styleId} sits in the lower part`); // captions sit low on purpose (CAPTION_TOP_PERCENT), still clear of the very bottom edge
   }
 });

@@ -597,9 +597,15 @@
   cursor: pointer;
 }
 .confirmYes {
-  border: 1px solid #c5554a;
-  background: #c5554a;
+  border: 1px solid #e5383b;
+  background: #e5383b; /* a clear, bright red: this deletes something for good */
   color: #fff;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.confirmYes:hover:not(:disabled) {
+  border-color: #f04a4d;
+  background: #f04a4d;
+  box-shadow: 0 0 0 3px rgb(229 56 59 / 0.25);
 }
 .confirmNo {
   border: 1px solid #3b3b38;

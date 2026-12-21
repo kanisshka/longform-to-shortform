@@ -21,6 +21,7 @@ test("progress runs from the stages (first 60%) to the shorts (last 40%)", () =>
 test("the status words are plain", () => {
   assert.equal(statusText("ready", { state: "done" }, {}), "Ready to review");
   assert.equal(statusText("failed", { state: "failed" }, {}), "Could not finish");
+  assert.equal(statusText("expired", { state: "expired" }, {}), "Expired");
   assert.match(statusText("processing", { state: "running", stage: "finding" }, {}), /^Finding the best moments · \d+%$/);
   assert.equal(statusText("processing", { state: "done" }, { state: "running", done: 5, total: 16 }), "Making shorts · 5 of 16");
 });

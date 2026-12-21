@@ -64,6 +64,11 @@ export default function AddVideoBar() {
         <label htmlFor="home-link" className="visually-hidden">
           Video link
         </label>
+        <span className={styles.linkField}>
+        <svg className={styles.youtube} width="26" height="18" viewBox="0 0 28 20" aria-hidden="true">
+          <rect width="28" height="20" rx="5.5" fill="#ff0033" />
+          <path d="M11 6l7 4-7 4z" fill="#fff" />
+        </svg>
         <input
           id="home-link"
           className={styles.input}
@@ -77,6 +82,7 @@ export default function AddVideoBar() {
           }}
           aria-describedby="home-status"
         />
+        </span>
         <button type="submit" className={styles.go} disabled={busy}>
           Find clips
         </button>

@@ -15,7 +15,7 @@ export default async function CreatePage({ searchParams }) {
   const { job, label } = await searchParams;
   const found = typeof job === "string" ? await findJob(job) : null;
   const initialVideo = found
-    ? { jobId: job, label: typeof label === "string" && label.trim() ? label.slice(0, 80) : friendlyVideoTitle(found.originalFileName) }
+    ? { jobId: job, label: typeof label === "string" && label.trim() ? label.slice(0, 300) : friendlyVideoTitle(found.originalFileName, Infinity) }
     : null;
 
   return (

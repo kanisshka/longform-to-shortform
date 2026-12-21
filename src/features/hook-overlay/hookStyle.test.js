@@ -8,7 +8,7 @@ import { describeFinalShort } from "../final-short/runFinalShort.js";
 import { getJobFolder } from "../viral-clip-detection/jobStorage.js";
 import { withTempJob } from "../viral-clip-detection/withTempJob.js";
 import { renderHookFrame } from "../text-overlay/renderTextFrames.js";
-import { chooseHookStyle, DEFAULT_HOOK_STYLE, getHookStyleId, isHookStyle } from "./hookStyleChoice.js";
+import { chooseHookPosition, chooseHookStyle, DEFAULT_HOOK_STYLE, getHookPosition, getHookStyleId, isHookStyle } from "./hookStyleChoice.js";
 import { HOOK_STYLE_PRESETS } from "./hookStylePresets.js";
 
 const hookLineOf = (id) => HOOK_STYLE_PRESETS.find((preset) => preset.id === id);
@@ -136,5 +136,17 @@ test('"No hook" passes the video on as it is, without drawing anything', async (
     const result = await overlayHook(jobId, 1, { sourceFileName: "source.mp4", outputFileName: "final-1.mp4" }); // no hooks file, no FFmpeg needed
     assert.equal(result.videoFileName, "final-1.mp4");
     assert.equal(await readFile(path.join(getJobFolder(jobId), "final-1.mp4"), "utf8"), "the video");
+  });
+});
+
+test("each clip can have its own hook place on the cover, and it keeps the look it picked", async () => {
+  await withTempJob(async (jobId) => {
+    assert.equal(await getHookPosition(jobId, 1), "middle"); // the default
+    await chooseHookStyle(jobId, 1, "loud-comic");
+    await chooseHookPosition(jobId, 1, "bottom");
+    assert.equal(await getHookPosition(jobId, 1), "bottom");
+    assert.equal(await getHookStyleId(jobId, 1), "loud-comic"); // the style pick was not lost
+    assert.equal(await getHookPosition(jobId, 2), "middle"); // another clip is not touched
+    await assert.rejects(chooseHookPosition(jobId, 1, "sideways"));
   });
 });

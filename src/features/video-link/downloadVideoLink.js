@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { readdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
+import { expiryTimeFor } from "../expiry/trialExpiry.js";
 import { createJobFolder, getJobFolder, writeJobJson } from "../viral-clip-detection/jobStorage.js";
 import { ALLOWED_VIDEO_EXTENSIONS, getFileExtension } from "../viral-clip-detection/uploadRules.js";
 import { makeProgressTracker, PROGRESS_TEMPLATE } from "./downloadProgress.js";
@@ -67,12 +68,14 @@ export async function downloadVideoLink(link, { runYtDlp = defaultRunYtDlp, onPr
     if (!videoFileName) throw new LinkError("The video could not be downloaded. Please try again.");
     const { size } = await stat(path.join(jobFolder, videoFileName));
 
+    const uploadedAt = new Date().toISOString();
     await writeJobJson(jobId, "job.json", {
       jobId,
       originalFileName: `${cleanTitle(info.title)}${getFileExtension(videoFileName)}`,
       videoFileName,
       sizeBytes: size,
-      uploadedAt: new Date().toISOString(),
+      uploadedAt,
+      expiresAt: expiryTimeFor(uploadedAt), // free trial: deleted after 24 hours (features/expiry)
       sourceUrl: checked.url,
     });
     return jobId;

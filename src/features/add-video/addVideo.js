@@ -76,5 +76,5 @@ export async function addVideoFile(file) {
   }
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.error ?? UPLOAD_FAILED);
-  return { jobId: result.jobId, label: friendlyVideoTitle(file.name) };
+  return { jobId: result.jobId, label: friendlyVideoTitle(file.name, Infinity) };
 }

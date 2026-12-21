@@ -167,3 +167,16 @@ export const hookPresetOf = (id) => HOOK_STYLE_PRESETS.find((preset) => preset.i
 
 // Is this a hook pick that exists: "off" (no hook) or one of the looks (an old id counts too).
 export const isHookPick = (id) => id === HOOK_OFF || hookPresetOf(id) !== null;
+
+/*
+  Where the hook sits on the cover page: the middle of the hook block, as a % from the top of the video.
+  The cover code moves it away from the speaker's face when they would overlap (see coverPlacement.js).
+*/
+export const HOOK_POSITIONS = [
+  { id: "top", name: "Top", topPercent: 13 },
+  { id: "middle", name: "Middle", topPercent: 46 },
+  { id: "bottom", name: "Bottom", topPercent: 70 },
+];
+export const DEFAULT_HOOK_POSITION = "middle";
+export const isHookPosition = (id) => HOOK_POSITIONS.some((position) => position.id === id);
+export const hookPositionPercent = (id) => (HOOK_POSITIONS.find((position) => position.id === id) ?? HOOK_POSITIONS[0]).topPercent;

@@ -1,4 +1,5 @@
 import { readdir } from "node:fs/promises";
+import { expireIfDue } from "../expiry/trialExpiry.js";
 import { describeShortsBatch } from "../create-shorts/makeAllShorts.js";
 import { readStatus } from "../viral-clip-detection/jobStatus.js";
 import { JOB_ID_PATTERN, JOBS_FOLDER, jobFileExists, readJobJsonIfExists } from "../viral-clip-detection/jobStorage.js";
@@ -20,6 +21,28 @@ export async function getDashboard(now = new Date()) {
   for (const jobId of ids) {
     const job = await readJobJsonIfExists(jobId, "job.json");
     if (!job) continue;
+    if (await expireIfDue(jobId, now)) {
+      // Its files were deleted after the free 24 hours. Only the card is left, marked Expired.
+      videos.push({
+        jobId,
+        title: friendlyVideoTitle(job.originalFileName, Infinity),
+        source: sourceOf(job),
+        uploadedAt: job.uploadedAt,
+        added: addedLabel(job.uploadedAt, now),
+        state: "expired",
+        statusText: "Expired",
+        percent: 0,
+        stage: null,
+        shortsRunning: false,
+        shortsDone: 0,
+        shortsTotal: 0,
+        error: null,
+        durationSeconds: null,
+        moments: null,
+        previewStart: 0,
+      });
+      continue;
+    }
     const status = await readStatus(jobId);
     const shorts = await describeShortsBatch(jobId);
     const state = videoState(status, shorts);

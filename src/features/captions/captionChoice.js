@@ -1,6 +1,6 @@
 import { rm } from "node:fs/promises";
 import path from "node:path";
-import { CAPTION_STYLE_PRESETS } from "../caption-styles/captionStylePresets.js";
+import { CAPTION_STYLE_PRESETS, DEFAULT_CAPTION_POSITION, isCaptionPosition } from "../caption-styles/captionStylePresets.js";
 import { readShortsSettings } from "../create-shorts/shortsSettings.js";
 import { getJobFolder, readJobJsonIfExists, writeJobJson } from "../viral-clip-detection/jobStorage.js";
 
@@ -46,8 +46,28 @@ export async function getCaptionStyleId(jobId, rank) {
 */
 export async function chooseCaptionStyle(jobId, rank, style) {
   if (!isCaptionChoice(style)) throw new Error("That caption style does not exist.");
-  await writeJobJson(jobId, getCaptionChoiceFileName(rank), { style });
-  for (const fileName of [`captioned-${rank}.mp4`, `final-${rank}.mp4`]) {
+  const saved = (await readJobJsonIfExists(jobId, getCaptionChoiceFileName(rank))) ?? {};
+  await writeJobJson(jobId, getCaptionChoiceFileName(rank), { ...saved, style });
+  await removeCaptionedVideos(jobId, rank);
+}
+
+// Where the captions sit on this clip: its own pick, else the one for the whole video, else the bottom.
+export async function getCaptionPosition(jobId, rank) {
+  const saved = await readJobJsonIfExists(jobId, getCaptionChoiceFileName(rank));
+  if (isCaptionPosition(saved?.position)) return saved.position;
+  return (await readShortsSettings(jobId))?.captionPosition ?? DEFAULT_CAPTION_POSITION;
+}
+
+// Saves the user's place for the captions of one clip; the captioned videos are deleted so the next run draws them there.
+export async function chooseCaptionPosition(jobId, rank, position) {
+  if (!isCaptionPosition(position)) throw new Error("That caption position does not exist.");
+  const saved = (await readJobJsonIfExists(jobId, getCaptionChoiceFileName(rank))) ?? {};
+  await writeJobJson(jobId, getCaptionChoiceFileName(rank), { ...saved, position });
+  await removeCaptionedVideos(jobId, rank);
+}
+
+async function removeCaptionedVideos(jobId, rank) {
+  for (const fileName of [`captioned-${rank}.mp4`, `final-${rank}.mp4`, `cover-${rank}.jpg`]) {
     await rm(path.join(getJobFolder(jobId), fileName), { force: true });
   }
 }

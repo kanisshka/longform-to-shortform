@@ -2,7 +2,7 @@ import styles from "./RunProgress.module.css";
 
 /*
   The screen for a video that is not being worked on and has no clips: not started ("idle") or failed. While it is being worked on
-  the page shows MakingProgress (a smooth percentage) instead.
+  the page shows ProcessingSteps instead.
   A button starts the work, or tries again after a failure. `startFailed` means the button was pressed but the server could not be reached.
 */
 export default function RunProgress({ status, onStart, startFailed }) {

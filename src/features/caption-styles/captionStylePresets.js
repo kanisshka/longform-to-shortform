@@ -46,6 +46,11 @@ export const CAPTION_SAFE_ZONE = {
   sidePercent: 11, // the button column on the right (TikTok, Reels); kept the same on the left
 };
 
+// Where the captions sit, the same for every style: the middle of the caption block, % down from the top of the video.
+// The previews and the real shorts both read it, so they always match. The apps cover the bottom 20% (CAPTION_SAFE_ZONE) with
+// their own buttons and text, so going lower than this starts to run into them.
+export const CAPTION_TOP_PERCENT = 82;
+
 export const CAPTION_STYLE_PRESETS = [
   {
     id: "bold-highlight",
@@ -61,7 +66,7 @@ export const CAPTION_STYLE_PRESETS = [
     box: null,
     highlight: { mode: "key-word", animation: "pop" },
 
-    position: { topPercent: 62, horizontal: "center", maxWidthPercent: 78 },
+    position: { topPercent: CAPTION_TOP_PERCENT, horizontal: "center", maxWidthPercent: 78 },
     lines: { wordsPerLine: 3, maxLines: 2 },
 
   },
@@ -80,7 +85,7 @@ export const CAPTION_STYLE_PRESETS = [
     box: null,
     highlight: { mode: "spoken-word", animation: "bounce" },
 
-    position: { topPercent: 50, horizontal: "center", maxWidthPercent: 78 },
+    position: { topPercent: CAPTION_TOP_PERCENT, horizontal: "center", maxWidthPercent: 78 },
     lines: { wordsPerLine: 2, maxLines: 1 },
 
   },
@@ -99,7 +104,7 @@ export const CAPTION_STYLE_PRESETS = [
     box: null,
     highlight: { mode: "spoken-word", animation: "none" },
 
-    position: { topPercent: 64, horizontal: "center", maxWidthPercent: 78 },
+    position: { topPercent: CAPTION_TOP_PERCENT, horizontal: "center", maxWidthPercent: 78 },
     lines: { wordsPerLine: 4, maxLines: 2 },
 
   },
@@ -118,7 +123,7 @@ export const CAPTION_STYLE_PRESETS = [
     box: { color: "#000000", opacity: 0.65, paddingPercent: 35, radiusPercent: 30 },
     highlight: { mode: "spoken-word-box", animation: "none" },
 
-    position: { topPercent: 66, horizontal: "center", maxWidthPercent: 78 },
+    position: { topPercent: CAPTION_TOP_PERCENT, horizontal: "center", maxWidthPercent: 78 },
     lines: { wordsPerLine: 4, maxLines: 2 },
 
   },
@@ -137,7 +142,7 @@ export const CAPTION_STYLE_PRESETS = [
     box: null,
     highlight: { mode: "spoken-word-bright", animation: "none", fadedOpacity: 0.6 },
 
-    position: { topPercent: 70, horizontal: "center", maxWidthPercent: 78 },
+    position: { topPercent: CAPTION_TOP_PERCENT, horizontal: "center", maxWidthPercent: 78 },
     lines: { wordsPerLine: 6, maxLines: 2 },
 
   },
@@ -156,7 +161,7 @@ export const CAPTION_STYLE_PRESETS = [
     box: null,
     highlight: { mode: "spoken-word", animation: "pop" },
 
-    position: { topPercent: 64, horizontal: "center", maxWidthPercent: 78 },
+    position: { topPercent: CAPTION_TOP_PERCENT, horizontal: "center", maxWidthPercent: 78 },
     lines: { wordsPerLine: 3, maxLines: 2 },
   },
 
@@ -174,7 +179,7 @@ export const CAPTION_STYLE_PRESETS = [
     box: null,
     highlight: { mode: "spoken-word", animation: "bounce" },
 
-    position: { topPercent: 58, horizontal: "center", maxWidthPercent: 78 },
+    position: { topPercent: CAPTION_TOP_PERCENT, horizontal: "center", maxWidthPercent: 78 },
     lines: { wordsPerLine: 3, maxLines: 1 },
   },
 
@@ -192,7 +197,7 @@ export const CAPTION_STYLE_PRESETS = [
     box: null,
     highlight: { mode: "key-word", animation: "pop" },
 
-    position: { topPercent: 64, horizontal: "center", maxWidthPercent: 78 },
+    position: { topPercent: CAPTION_TOP_PERCENT, horizontal: "center", maxWidthPercent: 78 },
     lines: { wordsPerLine: 3, maxLines: 2 },
   },
 
@@ -210,7 +215,7 @@ export const CAPTION_STYLE_PRESETS = [
     box: null,
     highlight: { mode: "spoken-word", animation: "pop" },
 
-    position: { topPercent: 62, horizontal: "center", maxWidthPercent: 78 },
+    position: { topPercent: CAPTION_TOP_PERCENT, horizontal: "center", maxWidthPercent: 78 },
     lines: { wordsPerLine: 3, maxLines: 2 },
   },
 
@@ -228,7 +233,25 @@ export const CAPTION_STYLE_PRESETS = [
     box: null,
     highlight: { mode: "spoken-word-bright", animation: "none", fadedOpacity: 0.6 },
 
-    position: { topPercent: 68, horizontal: "center", maxWidthPercent: 78 },
+    position: { topPercent: CAPTION_TOP_PERCENT, horizontal: "center", maxWidthPercent: 78 },
     lines: { wordsPerLine: 4, maxLines: 2 },
   },
 ];
+
+/*
+  Where the captions sit: the user picks top, middle or bottom (bottom is the default and the place every style was made for).
+  `topPercent` is the middle of the caption block, as a % from the top of the video.
+*/
+export const CAPTION_POSITIONS = [
+  { id: "top", name: "Top", topPercent: 16 },
+  { id: "middle", name: "Middle", topPercent: 50 },
+  { id: "bottom", name: "Bottom", topPercent: CAPTION_TOP_PERCENT },
+];
+export const DEFAULT_CAPTION_POSITION = "bottom";
+export const isCaptionPosition = (id) => CAPTION_POSITIONS.some((position) => position.id === id);
+
+// The same style, placed where the user wants it.
+export function withCaptionPosition(preset, positionId) {
+  const place = CAPTION_POSITIONS.find((position) => position.id === positionId) ?? CAPTION_POSITIONS.at(-1);
+  return { ...preset, position: { ...preset.position, topPercent: place.topPercent } };
+}

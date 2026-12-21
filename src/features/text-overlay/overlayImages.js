@@ -60,12 +60,14 @@ export async function drawStill({ jobFolder, sourceFileName, outputFileName, png
     await writeFile(path.join(workFolder, "still.png"), png);
     const duration = await readDuration(path.join(jobFolder, sourceFileName));
     const shown = Math.min(seconds, duration);
+    // no fade at all (fadeIn and fadeOut 0) is what the one-frame cover needs
+    const fades = (fadeIn > 0 ? `,fade=t=in:st=0:d=${fadeIn}:alpha=1` : "") + (fadeOut > 0 ? `,fade=t=out:st=${Math.max(0, shown - fadeOut)}:d=${fadeOut}:alpha=1` : "");
     await runFfmpeg(jobFolder, [
       "-v", "error", "-y",
       "-i", sourceFileName,
       "-loop", "1", "-framerate", "30", "-t", String(shown), "-i", `${path.basename(workFolder)}/still.png`,
       "-filter_complex",
-      `[1:v]format=rgba,fade=t=in:st=0:d=${fadeIn}:alpha=1,fade=t=out:st=${Math.max(0, shown - fadeOut)}:d=${fadeOut}:alpha=1[h];[0:v][h]overlay=format=auto:eof_action=pass[v]`,
+      `[1:v]format=rgba${fades}[h];[0:v][h]overlay=format=auto:eof_action=pass[v]`,
       "-map", "[v]", "-map", "0:a?",
       ...ENCODE, "-crf", String(crf),
       "-t", String(duration),

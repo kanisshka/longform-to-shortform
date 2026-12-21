@@ -111,3 +111,12 @@ input {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* No visible page scroll bar: the page still scrolls with the wheel, trackpad, touch and keys */
+html {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
+}

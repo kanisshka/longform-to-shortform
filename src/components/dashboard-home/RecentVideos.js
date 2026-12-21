@@ -7,12 +7,14 @@ import DeleteVideoButton from "./DeleteVideoButton";
 import styles from "./VideoList.module.css";
 
 // One card: the long video as a small picture (it plays while the mouse is over it), how many shorts it made and its status.
-function VideoCard({ video, onDeleted }) {
+export function VideoCard({ video, onDeleted }) {
   const player = useRef(null);
   const [armed, setArmed] = useState(false); // the long video is only fetched once the pointer is on the card
   const start = Math.floor(video.previewStart ?? 0);
-  const shortsLabel =
-    video.shortsTotal > 0
+  const expired = video.state === "expired";
+  const shortsLabel = expired
+    ? "Deleted after 24 hours"
+    : video.shortsTotal > 0
       ? video.state === "processing" && video.shortsDone < video.shortsTotal
         ? `${video.shortsDone} of ${video.shortsTotal} shorts`
         : `${video.shortsTotal} ${video.shortsTotal === 1 ? "short" : "shorts"}`
@@ -21,6 +23,7 @@ function VideoCard({ video, onDeleted }) {
         : "No shorts yet";
 
   function play() {
+    if (expired) return; // the video is gone
     setArmed(true);
     const element = player.current;
     if (!element) return;
@@ -37,7 +40,7 @@ function VideoCard({ video, onDeleted }) {
   return (
     <div className={styles.item}>
       <Link className={styles.card} href={`/clip-detection/${video.jobId}`} onMouseEnter={play} onMouseLeave={stop} onFocus={play} onBlur={stop}>
-        <span className={styles.picture}>
+        <span className={styles.picture} data-expired={expired || undefined}>
           {(
             <video
             ref={player}
@@ -59,7 +62,7 @@ function VideoCard({ video, onDeleted }) {
         <span className={styles.info}>
           <span className={styles.videoTitle}>{video.title}</span>
           <span className={styles.videoMeta}>
-            <strong>{shortsLabel}</strong> · added {video.added}
+            {expired ? shortsLabel : <strong>{shortsLabel}</strong>} · added {video.added}
           </span>
           {video.state === "failed" && <span className={styles.problem}>{video.error}</span>}
         </span>
