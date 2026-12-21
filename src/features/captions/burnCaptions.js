@@ -2,13 +2,14 @@ import { stat } from "node:fs/promises";
 import path from "node:path";
 import { getCutsFileName } from "../hook-overlay/cutClip.js";
 import { remapWordsToTightClip } from "../hook-overlay/tightenClip.js";
-import { CAPTION_STYLE_PRESETS } from "../caption-styles/captionStylePresets.js";
+import { CAPTION_STYLE_PRESETS, withCaptionPosition } from "../caption-styles/captionStylePresets.js";
 import { getReframeVideoFileName, readClipSize } from "../reframe/renderReframe.js";
 import { buildCaptionTimeline } from "../text-overlay/captionTimeline.js";
 import { drawFrames } from "../text-overlay/overlayImages.js";
 import { renderBlankFrame, renderCaptionFrame } from "../text-overlay/renderTextFrames.js";
 import { getJobFolder, readJobJson, readJobJsonIfExists } from "../viral-clip-detection/jobStorage.js";
-import { CAPTIONS_OFF, getCaptionStyleId } from "./captionChoice.js";
+import { applyTextEdits, getEditFileName, isValidEdit } from "./editWords.js";
+import { CAPTIONS_OFF, getCaptionPosition, getCaptionStyleId } from "./captionChoice.js";
 
 export function getCaptionedVideoFileName(rank) {
   return `captioned-${rank}.mp4`;
@@ -34,7 +35,7 @@ export function getCaptionedVideoFileName(rank) {
 export async function burnCaptions(jobId, rank, { sourceFileName = getReframeVideoFileName(rank) } = {}) {
   const styleId = await getCaptionStyleId(jobId, rank);
   if (styleId === CAPTIONS_OFF) return { captioned: false, reason: "Captions are turned off." };
-  const preset = getStyle(styleId);
+  const preset = withCaptionPosition(getStyle(styleId), await getCaptionPosition(jobId, rank));
   const jobFolder = getJobFolder(jobId);
 
   const transcript = await readJobJsonIfExists(jobId, "transcript.json");
@@ -45,7 +46,10 @@ export async function burnCaptions(jobId, rank, { sourceFileName = getReframeVid
   const clip = clips.find((candidate) => candidate.rank === rank);
   if (!clip) throw new Error(`This video has no clip number ${rank}.`);
   const cuts = await readJobJsonIfExists(jobId, getCutsFileName(rank));
-  const words = remapWordsToTightClip(transcript.words, cuts?.keep ?? [{ start: clip.start, end: clip.end }]);
+  let words = remapWordsToTightClip(transcript.words, cuts?.keep ?? [{ start: clip.start, end: clip.end }]);
+  // the words the user corrected in the editor (see editWords.js) replace the transcript's text; the times stay
+  const edit = await readJobJsonIfExists(jobId, getEditFileName(rank));
+  if (edit && isValidEdit(words, edit.texts)) words = applyTextEdits(words, edit.texts);
   if (words.length === 0) return { captioned: false, reason: "Nobody speaks in this clip." };
 
   const { width, height } = await readClipSize(path.join(jobFolder, sourceFileName));

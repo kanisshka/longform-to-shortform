@@ -51,7 +51,7 @@ export function useHookJob(jobId, rank, kind = "hook", { keepWatching = false } 
     };
   }, [isWaiting, jobId, rank, kind, keepWatching]);
 
-  async function makeHook(choice, { captionStyle, hookStyle } = {}) {
+  async function makeHook(choice, { captionStyle, hookStyle, hookPosition, captionPosition } = {}) {
     setRequestFailed(false);
     try {
       setHook(
@@ -62,6 +62,8 @@ export function useHookJob(jobId, rank, kind = "hook", { keepWatching = false } 
             ...(choice !== undefined && { choice }),
             ...(captionStyle !== undefined && { captionStyle }),
             ...(hookStyle !== undefined && { hookStyle }),
+            ...(hookPosition !== undefined && { hookPosition }),
+            ...(captionPosition !== undefined && { captionPosition }),
           }),
         }),
       );

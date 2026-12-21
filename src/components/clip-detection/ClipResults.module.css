@@ -35,11 +35,11 @@
   }
 }
 
-/* On a wide window all the shorts fit one screen, no scrolling: up to five per row, and each picture is as tall as the window allows
+/* On a wide window the first row of four fills the screen: each picture is as tall as the window allows, and the rows after it are reached by scrolling
    (--pic-h). The grid is exactly as wide as its pictures, so the cards keep their 9:16 shape. */
 @media (min-width: 900px) {
   .grid {
-    --pic-h: clamp(120px, calc((100dvh - var(--chrome, 168px) - var(--rows) * var(--per-row, 126px)) / var(--rows)), 520px);
+    --pic-h: clamp(120px, calc((100dvh - var(--chrome, 140px) - var(--rows) * var(--per-row, 80px)) / var(--rows)), 760px);
     grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
     max-width: calc(var(--cols) * (var(--pic-h) * 9 / 16 + 22px) + (var(--cols) - 1) * 14px);
   }

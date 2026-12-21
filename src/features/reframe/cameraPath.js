@@ -23,7 +23,10 @@ const KEYFRAMES_PER_SECOND = 30; // how often the window's position is set: once
 const CUT_JUMP = 0.15; // a face that moves more than this share of the video's width between two pictures is a new shot, not a movement
 const CUT_SIZE_CHANGE = 1.4; // a face that gets this many times bigger or smaller between two pictures is also a new shot (a cut from a close-up to a wide shot)
 const CUT_MAX_GAP_SECONDS = 0.5; // (only when the two pictures are this close in time; over a longer gap we cannot tell)
-const FIT_AFTER_SECONDS = 1.5; // no face for this long (a slide, a screen recording, an animation): show the whole picture instead of a crop
+const FIT_AFTER_SECONDS = 1.2; // no face for this long (a slide, a screen recording, an animation): show the whole picture instead of a crop
+// A face smaller than this share of the picture's height is not "a person speaking to the camera": it is a small webcam corner over a
+// screen share, or a wide scene. That is shown whole (like a slide), because a crop would show a part of the layout that makes no sense.
+const MIN_SPEAKER_FACE_SHARE = 0.09;
 const MIN_FACE_SHARE = 0.15; // if the face is found in less than this share of the pictures, follow nothing and crop the centre
 
 /*
@@ -76,16 +79,18 @@ export function planCameraPath({ samples, sourceWidth, sourceHeight, clipSeconds
       y: tenths(clamp(interpolate(shot.times, shot.y, t) - crop.height / 2, 0, sourceHeight - crop.height)),
     });
   }
-  return { mode: "tracked", facesFoundShare, crop, keyframes, fitSegments: findFaceless(samples, lastTime) };
+  return { mode: "tracked", facesFoundShare, crop, keyframes, fitSegments: findFaceless(samples, lastTime, sourceHeight) };
 }
 
-// The stretches with no face for at least FIT_AFTER_SECONDS. A stretch runs from its first picture without a face to the next picture with one.
-export function findFaceless(samples, endTime) {
+// The stretches with no speaker for at least FIT_AFTER_SECONDS: no face, or (when `sourceHeight` is given) only a tiny one.
+// A stretch runs from its first picture without a speaker to the next picture with one.
+export function findFaceless(samples, endTime, sourceHeight = 0) {
   const segments = [];
   let start = null;
   for (const sample of samples) {
-    if (!sample.face && start === null) start = sample.t;
-    if (sample.face && start !== null) {
+    const speaker = Boolean(sample.face) && sample.face.height >= MIN_SPEAKER_FACE_SHARE * sourceHeight;
+    if (!speaker && start === null) start = sample.t;
+    if (speaker && start !== null) {
       if (sample.t - start >= FIT_AFTER_SECONDS) segments.push({ start, end: sample.t });
       start = null;
     }

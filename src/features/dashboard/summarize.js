@@ -7,6 +7,7 @@ import { STAGES } from "../viral-clip-detection/stages.js";
     "processing"  finding the clips, or making the shorts
     "ready"       the clips were found (the shorts may still be being made, then it is "processing")
     "failed"      it stopped with an error
+    "expired"     the free 24 hours are over and its files were deleted (set in listVideos.js)
 */
 export function videoState(status, shorts) {
   if (status.state === "failed") return "failed";
@@ -29,6 +30,7 @@ export function processingPercent(status, shorts) {
 
 // The words for the status column and the "Processing now" card.
 export function statusText(state, status, shorts) {
+  if (state === "expired") return "Expired";
   if (state === "failed") return "Could not finish";
   if (state === "ready") return "Ready to review";
   if (state === "new") return "Not started";

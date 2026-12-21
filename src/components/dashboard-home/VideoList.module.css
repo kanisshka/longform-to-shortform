@@ -61,6 +61,20 @@
   color: #0d2a19;
   font-weight: 700;
 }
+.status[data-state="expired"] {
+  background: #3a3a37; /* grey: its files are gone */
+  color: #c9c9c3;
+}
+.picture[data-expired] video {
+  filter: grayscale(1) brightness(0.55);
+}
+.picture[data-expired] {
+  box-shadow: none;
+}
+.card:hover .picture[data-expired] {
+  transform: none;
+  box-shadow: none;
+}
 .status[data-state="failed"] {
   color: #ff9b80;
 }

@@ -80,7 +80,7 @@ export async function chooseHook(jobId, rank, choice) {
     throw new Error("That hook does not exist.");
   }
   await writeJobJson(jobId, getHooksFileName(rank), { ...written, chosen: choice });
-  for (const fileName of [getHookVideoFileName(rank), `final-${rank}.mp4`]) {
+  for (const fileName of [getHookVideoFileName(rank), `final-${rank}.mp4`, `cover-${rank}.jpg`]) {
     await rm(path.join(getJobFolder(jobId), fileName), { force: true });
   }
 }

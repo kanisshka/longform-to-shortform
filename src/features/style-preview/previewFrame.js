@@ -1,4 +1,4 @@
-import { CAPTION_STYLE_PRESETS } from "../caption-styles/captionStylePresets.js";
+import { CAPTION_STYLE_PRESETS, withCaptionPosition } from "../caption-styles/captionStylePresets.js";
 import { hookPresetOf } from "../hook-overlay/hookStylePresets.js";
 import { buildCaptionTimeline } from "../text-overlay/captionTimeline.js";
 import { paintTextBlock } from "../text-overlay/paintTextBlock.js";
@@ -17,8 +17,9 @@ export const presetOf = (id) => CAPTION_STYLE_PRESETS.find((preset) => preset.id
 
 // Which picture is shown when, for a style and a picture size. Make it once per style/size and reuse it for every moment.
 // `captionStyle` is a style id, or "off" for no captions (then there is nothing to show).
-export function buildPreviewTimeline({ captionStyle, words, width, height }) {
-  const preset = presetOf(captionStyle);
+export function buildPreviewTimeline({ captionStyle, captionPosition, words, width, height }) {
+  const base = presetOf(captionStyle);
+  const preset = base && withCaptionPosition(base, captionPosition);
   return preset ? { preset, ...buildCaptionTimeline({ words, preset, width, height }) } : null;
 }
 
@@ -50,8 +51,7 @@ export function paintPreviewFrame(ctx, { timeline, hookStyle, hookText, width, h
 }
 
 /*
-  One small 9:16 picture of a style, for its tile: the style painted on a tiny phone screen at its real place (the hook near the top,
-  the caption where that caption style sits), with the very same code as the preview and the final short. It only paints the text
+  One small 9:16 picture of a style, for its tile: the style painted on a tiny phone screen at its real place (the hook in the middle, the caption where that caption style sits), with the very same code as the preview and the final short. It only paints the text
   (see-through): the tile's background shows a still of the demo video behind it.
   `kind` is "caption" (the second word is the one being spoken) or "hook". `styleId` is a caption style id or a hook style id.
   `width` and `height` are the picture's size in pixels. The font must already be loaded (see useBundledFonts).
@@ -65,17 +65,19 @@ const TILE_HOOK_TEXT = "Wait for it";
 // The tile is tiny, so its text is drawn this much bigger than on the real short (the place stays the real one), or it could not be read.
 const TILE_TEXT_ZOOM = 1.75;
 
-export function paintTileFrame(ctx, { kind, styleId, width, height, zoom = TILE_TEXT_ZOOM }) {
+export function paintTileFrame(ctx, { kind, styleId, width, height, zoom = TILE_TEXT_ZOOM, centered = false }) {
   if (kind === "hook") {
     const preset = hookPresetOf(styleId);
     if (!preset) return;
     const block = hookBlock({ text: TILE_HOOK_TEXT, hookLine: preset, width, height });
-    paintTextBlock(ctx, { ...block, fontSize: block.fontSize * zoom });
+    // a hook has no fixed place (the user picks Top, Middle or Bottom), so its tile shows only the style, in the middle
+    paintTextBlock(ctx, { ...block, y: height / 2, fontSize: block.fontSize * zoom });
     return;
   }
   const timeline = buildPreviewTimeline({ captionStyle: styleId, words: TILE_CAPTION_WORDS, width, height });
   const frame = frameAt(timeline, 0.75);
   if (!frame) return;
   const block = captionBlock({ preset: timeline.preset, line: timeline.lines[frame.lineIndex], wordIndex: frame.wordIndex, scale: frame.scale, width, height });
-  paintTextBlock(ctx, { ...block, fontSize: block.fontSize * zoom });
+  // `centered`: a wide sample strip (the drop-downs), where the caption is shown in the middle instead of at its real place
+  paintTextBlock(ctx, { ...block, ...(centered ? { y: height / 2 } : {}), fontSize: block.fontSize * zoom });
 }

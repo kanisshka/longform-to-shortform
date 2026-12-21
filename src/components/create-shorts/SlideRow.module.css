@@ -25,7 +25,7 @@
 
 .arrow {
   position: absolute;
-  top: calc(4px + var(--tile-h, 213px) / 2 - 16px); /* the middle of the pictures: the track's 4px padding, half a picture, less half the 32px button */
+  top: calc(4px + var(--pic-h, var(--tile-h, 213px)) / 2 - 16px); /* the middle of the pictures: the track's 4px padding, half a picture, less half the 32px button */
   z-index: 1;
   display: flex;
   align-items: center;

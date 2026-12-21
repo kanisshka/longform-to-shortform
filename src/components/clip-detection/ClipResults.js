@@ -13,8 +13,8 @@ import { sortByViralScore } from "./clipDisplay";
 export default function ClipResults({ jobId, result, shorts }) {
   const makingShorts = shorts?.state === "running";
   const clips = sortByViralScore(result.clips); // best viral score first
-  // Up to six in a row (the big tiles); more continue on the rows below, the page scrolls. The tile size always follows one row.
-  const cols = Math.min(clips.length, 6);
+  // Up to four in a row (the big tiles); more continue on the rows below, the page scrolls. The tile size always follows one row.
+  const cols = Math.min(clips.length, 4); // four to a row, big enough to see clearly; the rest wrap below
 
   return (
     <div className={styles.results}>

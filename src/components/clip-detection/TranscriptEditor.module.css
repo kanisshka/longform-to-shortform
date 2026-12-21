@@ -1,0 +1,121 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+/* the words flow like text; the list scrolls by wheel or touch, with no visible scroll bar */
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 6px;
+  max-height: clamp(180px, calc(100dvh - 380px), 420px);
+  padding: 2px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.words::-webkit-scrollbar {
+  display: none;
+}
+
+.word {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.time {
+  padding-left: 4px;
+  color: var(--color-text-muted);
+  font-size: 0.625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.input {
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.04);
+  color: inherit;
+  font: inherit;
+  font-size: 0.9375rem;
+}
+
+.input:focus-visible {
+  outline: 2px solid #ec7652;
+  outline-offset: 1px;
+}
+
+.word[data-changed="true"] .input {
+  border-color: #ec7652;
+  background: rgb(236 118 82 / 0.14);
+}
+
+.error {
+  margin: 0;
+  color: var(--color-error);
+  font-size: 0.875rem;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.primary,
+.secondary {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary {
+  border: 1px solid var(--color-button);
+  background: var(--color-button);
+  color: var(--color-text-inverse);
+}
+
+.secondary {
+  border: 1px solid var(--color-border-strong);
+  background: transparent;
+  color: inherit;
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  cursor: pointer;
+}

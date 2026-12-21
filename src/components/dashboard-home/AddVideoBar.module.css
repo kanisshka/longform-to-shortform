@@ -39,6 +39,17 @@
 .upload:hover {
   background: #242422;
 }
+.linkField {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+  padding-left: 12px;
+}
+.youtube {
+  flex: none;
+}
 .input {
   flex: 1;
   min-width: 0;
@@ -102,6 +113,7 @@
 .heading {
   margin: 0;
   font-size: var(--text-h1);
+  font-weight: 600; /* lighter than the other page titles */
 }
 .lead {
   margin: 0;
@@ -114,10 +126,10 @@
     flex-wrap: wrap;
     border-radius: 20px;
   }
-  .input {
+  .linkField {
     order: 1;
     flex: 1 0 100%;
-    padding: 0 8px;
+    padding-left: 8px;
   }
   .upload {
     order: 2;

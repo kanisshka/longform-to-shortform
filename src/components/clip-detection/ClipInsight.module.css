@@ -1,0 +1,160 @@
+.insight {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.back {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  min-width: 84px;
+  padding: 10px 14px;
+  border: 1px solid #ec7652;
+  border-radius: 14px;
+  background: rgb(236 118 82 / 0.12);
+  line-height: 1;
+}
+
+.number {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.of {
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-size: 0.6875rem;
+}
+
+.word {
+  margin-top: 6px;
+  color: #ffb9a3;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.verdict {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* hook, middle, ending as three steps of one flow */
+.flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-strong);
+  border-top-width: 3px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.03);
+}
+
+.step[data-rating="strong"] {
+  border-top-color: #34c98a;
+}
+
+.step[data-rating="ok"] {
+  border-top-color: #e8b64c;
+}
+
+.step[data-rating="weak"] {
+  border-top-color: #e5383b;
+}
+
+.stepHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stepName {
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.rating {
+  color: var(--color-text-muted);
+  font-size: 0.6875rem;
+}
+
+.text {
+  margin: 6px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.listTitle {
+  margin: 0 0 4px;
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  .flow,
+  .lists {
+    grid-template-columns: 1fr;
+  }
+}

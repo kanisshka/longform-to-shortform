@@ -160,3 +160,12 @@ test("a clip with too few faces is shown whole, and the plan says so", () => {
   assert.equal(plan.mode, "centered");
   assert.deepEqual(plan.fitSegments, [{ start: 0, end: 20 }]);
 });
+
+test("a tiny face (a webcam corner over a screen share) counts as no speaker, so the whole picture is shown", async () => {
+  const { findFaceless } = await import("./cameraPath.js");
+  const big = { cx: 600, cy: 300, height: 200 };
+  const tiny = { cx: 1100, cy: 600, height: 40 };
+  const samples = [big, big, tiny, tiny, tiny, tiny, tiny, tiny, big].map((face, i) => ({ t: i / 3, face }));
+  assert.deepEqual(findFaceless(samples, 3, HEIGHT), [{ start: 2 / 3, end: 8 / 3 }]);
+  assert.deepEqual(findFaceless(samples, 3), []); // without the picture height the old rule applies
+});

@@ -1,0 +1,144 @@
+/* Long video -> shorts. Each short slides out from behind the long video, hangs for a moment, then fades, one every 0.6s. */
+.unit {
+  --cycle: 2.4s;
+  --lx: 125px; /* where the long video sits inside the unit */
+  --ly: 33px;
+
+  position: absolute;
+  z-index: 0;
+  top: clamp(8px, 2.5dvh, 32px);
+  left: 50%;
+  width: 400px;
+  height: 150px;
+  margin-left: -200px;
+  pointer-events: none;
+}
+@media (max-height: 640px) {
+  .unit {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .unit {
+    transform: scale(0.8);
+    transform-origin: top center;
+  }
+}
+
+.long {
+  position: absolute;
+  z-index: 2;
+  left: var(--lx);
+  top: var(--ly);
+  width: 150px;
+  height: 84px;
+  overflow: hidden;
+  border: 1px solid #34342f;
+  border-radius: 12px;
+  background: linear-gradient(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.35)), url(/sample/emma-long.jpg) center / cover #1b1b1a;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.45);
+}
+.play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 28px;
+  height: 28px;
+  margin: -16px 0 0 -14px;
+  border-radius: 50%;
+  background: rgb(20 20 19 / 0.55);
+  backdrop-filter: blur(4px);
+}
+.play::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 11px;
+  border-style: solid;
+  border-width: 6px 0 6px 10px;
+  border-color: transparent transparent transparent #ececE8;
+}
+.timeline {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  left: 10px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.16);
+}
+.timeline i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: #ec7652;
+  transform-origin: left;
+  animation: fill var(--cycle) linear infinite;
+}
+
+.short {
+  --tx: calc(var(--dx) * var(--sx, 1));
+  --rot: calc(var(--r) * var(--sx, 1));
+
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--lx) + 55px); /* centred on the long video, so it starts hidden behind it */
+  top: calc(var(--ly) + 6.5px);
+  width: 40px;
+  height: 71px;
+  overflow: hidden;
+  background-position: center;
+  background-size: cover;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 8px;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.45);
+  opacity: 0;
+  transform: translate(var(--tx), var(--dy)) rotate(var(--rot));
+  animation: pop var(--cycle) infinite;
+  animation-delay: calc(var(--n) * 0.6s);
+  will-change: transform, opacity;
+}
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.55) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  8% {
+    opacity: 1;
+  }
+  28% {
+    opacity: 1;
+    transform: translate(var(--tx), var(--dy)) scale(1) rotate(var(--rot));
+    animation-timing-function: ease-in-out;
+  }
+  78% {
+    opacity: 1;
+    transform: translate(calc(var(--tx) * 1.05), calc(var(--dy) * 1.05)) scale(1) rotate(var(--rot));
+    animation-timing-function: ease-in;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--tx) * 1.1), calc(var(--dy) * 1.1)) scale(0.9) rotate(var(--rot));
+  }
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .short {
+    animation: none;
+    opacity: 1;
+  }
+  .timeline i {
+    animation: none;
+    transform: scaleX(0.6);
+  }
+}

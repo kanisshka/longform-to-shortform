@@ -17,7 +17,7 @@ test("the looks picked for the video are saved, checked, and become the default 
     assert.equal(await getHookStyleId(jobId, 1), "yellow-tag");
 
     await saveShortsSettings(jobId, { captionStyle: "karaoke", hookStyle: "loud-comic" });
-    assert.deepEqual(await readShortsSettings(jobId), { captionStyle: "karaoke", hookStyle: "loud-comic" });
+    assert.deepEqual(await readShortsSettings(jobId), { captionStyle: "karaoke", hookStyle: "loud-comic", hookPosition: "middle", captionPosition: "bottom" });
     assert.equal(await getCaptionStyleId(jobId, 1), "karaoke");
     assert.equal(await getCaptionStyleId(jobId, 4), "karaoke");
     assert.equal(await getHookStyleId(jobId, 2), "loud-comic");
@@ -38,7 +38,7 @@ test("a clip's own pick wins over the video's pick, and unknown looks are refuse
 
     await assert.rejects(saveShortsSettings(jobId, { captionStyle: "neon", hookStyle: "loud-comic" }), /caption style/);
     await assert.rejects(saveShortsSettings(jobId, { captionStyle: "karaoke", hookStyle: "nothing" }), /hook style/);
-    assert.deepEqual(await readShortsSettings(jobId), { captionStyle: "karaoke", hookStyle: "loud-comic" });
+    assert.deepEqual(await readShortsSettings(jobId), { captionStyle: "karaoke", hookStyle: "loud-comic", hookPosition: "middle", captionPosition: "bottom" });
   });
 });
 

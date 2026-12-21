@@ -1,0 +1,31 @@
+.positions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.label {
+  margin-right: 4px;
+  font-size: 0.8125rem;
+  color: rgb(255 255 255 / 0.6);
+}
+
+.position {
+  padding: 6px 14px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(255 255 255 / 0.85);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.position[aria-checked="true"] {
+  border-color: #ec7652;
+  background: rgb(236 118 82 / 0.18);
+  color: #ffb9a3;
+  font-weight: 600;
+}

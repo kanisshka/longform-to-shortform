@@ -1,7 +1,10 @@
 .picker {
+  /* two tiles and a part of the third fit in a row (the row's width less the gaps, divided by 2.4) */
+  --tile-w: calc((100% - 20px) / 2.4);
+  --pic-h: 64px; /* the height of a style strip, for the arrows */
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
 }
 
@@ -13,9 +16,8 @@
 }
 
 .legend {
-  margin-bottom: 4px;
+  margin-bottom: 6px;
   padding: 0;
   font-size: 0.9375rem;
   font-weight: 600;
 }
-

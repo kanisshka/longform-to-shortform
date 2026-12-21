@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeftIcon, CheckIcon } from "@/components/icons";
 import VideoInput from "@/components/dashboard/VideoInput";
-import { DEFAULT_HOOK_STYLE } from "@/features/hook-overlay/hookStylePresets";
+import { DEFAULT_CAPTION_POSITION } from "@/features/caption-styles/captionStylePresets";
+import { DEFAULT_HOOK_POSITION, DEFAULT_HOOK_STYLE } from "@/features/hook-overlay/hookStylePresets";
 import LooksPicker from "./LooksPicker";
 import PhonePreview from "./PhonePreview";
 import { useBundledFonts } from "./useBundledFonts";
@@ -34,6 +35,8 @@ export default function CreateShorts({ initialVideo = null, intro = null, below 
   const [inputVersion, setInputVersion] = useState(0); // a new number gives fresh, empty link and upload fields (see handleChangeVideo)
   const [captionStyle, setCaptionStyle] = useState("bold-highlight"); // a style id, or "off"
   const [hookStyle, setHookStyle] = useState(DEFAULT_HOOK_STYLE);
+  const [hookPosition, setHookPosition] = useState(DEFAULT_HOOK_POSITION);
+  const [captionPosition, setCaptionPosition] = useState(DEFAULT_CAPTION_POSITION);
   const [creating, setCreating] = useState({ status: "idle", message: "" });
   const headingRef = useRef(null);
   const firstRender = useRef(true);
@@ -67,7 +70,7 @@ export default function CreateShorts({ initialVideo = null, intro = null, below 
       const response = await fetch(`/api/clip-detection/jobs/${video.jobId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ captionStyle, hookStyle }),
+        body: JSON.stringify({ captionStyle, hookStyle, hookPosition, captionPosition }),
       });
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
@@ -144,12 +147,16 @@ export default function CreateShorts({ initialVideo = null, intro = null, below 
               <LooksPicker
                 captionStyle={captionStyle}
                 hookStyle={hookStyle}
+                hookPosition={hookPosition}
+                onHookPosition={setHookPosition}
+                captionPosition={captionPosition}
+                onCaptionPosition={setCaptionPosition}
                 onCaptionStyle={setCaptionStyle}
                 onHookStyle={setHookStyle}
                 fontsReady={fontsReady}
               />
               <div className={styles.preview}>
-                <PhonePreview captionStyle={captionStyle} hookStyle={hookStyle} fontsReady={fontsReady} />
+                <PhonePreview captionStyle={captionStyle} captionPosition={captionPosition} hookStyle={hookStyle} hookPosition={hookPosition} fontsReady={fontsReady} />
                 {creating.status === "error" && (
                   <p className={styles.error} role="alert">
                     {creating.message}

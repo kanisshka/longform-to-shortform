@@ -12,6 +12,8 @@ import { beginFinalShort, describeFinalShort, runFinalShort } from "@/features/f
        Optional body { "choice": 1 } switches to another written hook and draws it.
        Optional body { "captionStyle": "karaoke" } (or "off") switches the caption look and draws it again.
        Optional body { "hookStyle": "word-pop" } switches the look of the hook line and draws it again.
+       Optional body { "hookPosition": "top" | "middle" | "bottom" } moves the hook on the cover page and draws it again.
+       Optional body { "captionPosition": "top" | "middle" | "bottom" } moves the captions and draws them again.
 */
 export async function GET(_request, { params }) {
   const clip = await findClip(params);
@@ -24,14 +26,14 @@ export async function POST(request, { params }) {
   const clip = await findClip(params);
   if (!clip) return clipNotFound();
 
-  const { choice, captionStyle, hookStyle } = await request.json().catch(() => ({}));
+  const { choice, captionStyle, hookStyle, hookPosition, captionPosition } = await request.json().catch(() => ({}));
   if (choice !== undefined && !Number.isInteger(choice)) {
     return Response.json({ error: "That hook does not exist." }, { status: 400 });
   }
 
   let started;
   try {
-    started = await beginFinalShort(clip.jobId, clip.rank, choice, captionStyle, hookStyle);
+    started = await beginFinalShort(clip.jobId, clip.rank, choice, captionStyle, hookStyle, hookPosition, captionPosition);
   } catch (error) {
     console.error("Request refused:", error); // the real reason stays here, the page gets a plain sentence
     return Response.json({ error: friendlyMessage(error) }, { status: 400 });

@@ -1,3 +1,4 @@
+import BackButton from "@/components/dashboard-home/BackButton";
 import SideNav from "@/components/dashboard-home/SideNav";
 import styles from "@/components/dashboard-home/Shell.module.css";
 import { loginFontClass } from "@/components/login/loginFonts";
@@ -9,7 +10,10 @@ export default function DashboardLayout({ children }) {
   return (
     <div className={`${styles.shell} ${loginFontClass}`}>
       <SideNav />
-      <main className={styles.main}>{children}</main>
+      <main className={styles.main}>
+        <BackButton />
+        {children}
+      </main>
     </div>
   );
 }

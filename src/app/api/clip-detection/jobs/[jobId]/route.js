@@ -2,6 +2,7 @@ import { friendlyMessage } from "@/features/errors/friendlyMessage";
 import { after } from "next/server";
 import { describeShortsBatch, makeAllShorts, markShortsComing } from "@/features/create-shorts/makeAllShorts";
 import { readShortsSettings, saveShortsSettings } from "@/features/create-shorts/shortsSettings";
+import { expireIfDue, isExpired } from "@/features/expiry/trialExpiry";
 import { readStatus } from "@/features/viral-clip-detection/jobStatus";
 import { deleteJob, findJob, readJobJson, readJobJsonIfExists } from "@/features/viral-clip-detection/jobStorage";
 import { addViralScores, computeViralScores } from "@/features/viral-score/computeViralScores";
@@ -22,12 +23,14 @@ export async function GET(_request, { params }) {
   const { jobId } = await params;
   if (!(await findJob(jobId))) return videoNotFound();
 
+  await expireIfDue(jobId); // a free-trial video whose 24 hours are over is deleted now
   return Response.json(await describeJob(jobId));
 }
 
 export async function POST(request, { params }) {
   const { jobId } = await params;
   if (!(await findJob(jobId))) return videoNotFound();
+  if (await expireIfDue(jobId)) return Response.json({ error: "This project has expired. Add the video again to make new shorts." }, { status: 410 });
 
   const looks = await request.json().catch(() => null);
   if (looks?.captionStyle !== undefined || looks?.hookStyle !== undefined) {
@@ -71,6 +74,7 @@ export async function DELETE(_request, { params }) {
 }
 
 async function describeJob(jobId) {
+  if (await isExpired(jobId)) return { status: { state: "expired" }, result: null, shorts: null }; // its files are gone, only the card is left
   const status = await readStatus(jobId);
   if (status.state !== "done") return { status, result: null, shorts: await describeShortsBatch(jobId) };
 

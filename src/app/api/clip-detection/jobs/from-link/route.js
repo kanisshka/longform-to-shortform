@@ -27,7 +27,7 @@ export async function POST(request) {
       try {
         const jobId = await downloadVideoLink(body.url, { onProgress: (percent) => send({ progress: percent }) });
         const job = await findJob(jobId);
-        send({ jobId, title: friendlyVideoTitle(job?.originalFileName) });
+        send({ jobId, title: friendlyVideoTitle(job?.originalFileName, Infinity) });
       } catch (error) {
         // The real reason stays in the server log. A LinkError is already a plain sentence made for the user; anything else becomes a general one.
         console.error("Video link failed:", error.message, error.cause?.stderr ?? "");

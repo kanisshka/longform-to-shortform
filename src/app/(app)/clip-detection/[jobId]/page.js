@@ -1,8 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import ClipDetectionJob from "@/components/clip-detection/ClipDetectionJob";
 import DownloadAll from "@/components/clip-detection/DownloadAll";
-import { ArrowLeftIcon } from "@/components/icons";
 import { friendlyVideoTitle } from "@/features/video-title/videoTitle";
 import { findJob } from "@/features/viral-clip-detection/jobStorage";
 import styles from "./page.module.css";
@@ -25,13 +23,8 @@ export default async function ClipDetectionJobPage({ params }) {
 
   return (
     <div className={styles.page}>
-      <Link className={styles.backLink} href="/videos">
-        <ArrowLeftIcon size={16} />
-        Back to my clips
-      </Link>
-
       <header className={styles.header}>
-        <h1 className={styles.title}>{friendlyVideoTitle(job.originalFileName)}</h1>
+        <h1 className={styles.title}>{friendlyVideoTitle(job.originalFileName, Infinity)}</h1>
         <DownloadAll jobId={jobId} />
       </header>
 
