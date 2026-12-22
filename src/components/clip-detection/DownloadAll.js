@@ -1,12 +1,12 @@
-"use client";
-
 import { DownloadIcon } from "@/components/icons";
-import { useClipDetectionJob } from "./useClipDetectionJob";
 import styles from "./DownloadAll.module.css";
 
-/* "Download all as ZIP" at the top right of a video's page: one click saves every finished short as a ZIP. Shown once the shorts are made. */
-export default function DownloadAll({ jobId }) {
-  const { job } = useClipDetectionJob(jobId);
+/*
+  "Download all as ZIP" at the top right of a video's page: one click saves every finished short as a ZIP. Shown once the shorts are made.
+  `job` is what the page knows about the video (see useClipDetectionJob), so the button appears the moment the last short is made,
+  also after "Try again".
+*/
+export default function DownloadAll({ jobId, job }) {
   if (!job || job.status.state !== "done" || job.shorts?.state === "running" || !job.result?.clips?.length) return null;
 
   return (

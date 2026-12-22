@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeftIcon, CheckIcon } from "@/components/icons";
+import { CheckIcon } from "@/components/icons";
 import VideoInput from "@/components/dashboard/VideoInput";
 import { DEFAULT_CAPTION_POSITION } from "@/features/caption-styles/captionStylePresets";
 import { DEFAULT_HOOK_POSITION, DEFAULT_HOOK_STYLE } from "@/features/hook-overlay/hookStylePresets";
@@ -25,7 +25,7 @@ const STEPS = [
      chosen look on a demo video. The "Create shorts" button is here too: it finds every good moment (a score of 60 or more) and
      makes a short from each, then the page shows the progress and the shorts (see the clip-detection page). This step is made to fit
      the screen without scrolling.
-  "Back" (an arrow at the top left of the step) goes to the step before. A row of numbers at the top shows where the user is.
+  A row of numbers at the top shows where the user is. There is one "Back" button, the page's own at the top left (see BackButton).
 */
 export default function CreateShorts({ initialVideo = null, intro = null, below = null }) {
   const router = useRouter();
@@ -134,15 +134,9 @@ export default function CreateShorts({ initialVideo = null, intro = null, below 
 
         {step === 2 && (
           <section key="step-2" className={styles.panel} data-step="2" aria-labelledby="step-heading">
-            <div className={styles.stepHead}>
-              <button className={styles.backLink} type="button" onClick={() => setStep(1)} disabled={starting}>
-                <ArrowLeftIcon size={18} />
-                <span>Back</span>
-              </button>
-              <h2 id="step-heading" ref={headingRef} tabIndex={-1} className={styles.stepTitle}>
-                Choose how your shorts look
-              </h2>
-            </div>
+            <h2 id="step-heading" ref={headingRef} tabIndex={-1} className={styles.stepTitle}>
+              Choose how your shorts look
+            </h2>
             <div className={styles.looks}>
               <LooksPicker
                 captionStyle={captionStyle}

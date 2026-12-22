@@ -1,3 +1,4 @@
+import { checkNewVideo, RejectedVideo } from "@/features/add-video/checkNewVideo";
 import { saveUploadedVideo } from "@/features/viral-clip-detection/saveUploadedVideo";
 import { getVideoFileError } from "@/features/viral-clip-detection/uploadRules";
 
@@ -28,8 +29,10 @@ export async function POST(request) {
       sizeBytes,
       videoStream: request.body,
     });
+    await checkNewVideo(jobId); // too short, no sound, nobody speaking: refused here, with the reason
     return Response.json({ jobId }, { status: 201 });
   } catch (error) {
+    if (error instanceof RejectedVideo) return Response.json({ error: error.message }, { status: 422 });
     console.error("Video upload failed:", error);
     return Response.json({ error: "The upload failed. Please try again." }, { status: 500 });
   }

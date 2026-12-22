@@ -23,34 +23,40 @@ const KEYFRAMES_PER_SECOND = 30; // how often the window's position is set: once
 const CUT_JUMP = 0.15; // a face that moves more than this share of the video's width between two pictures is a new shot, not a movement
 const CUT_SIZE_CHANGE = 1.4; // a face that gets this many times bigger or smaller between two pictures is also a new shot (a cut from a close-up to a wide shot)
 const CUT_MAX_GAP_SECONDS = 0.5; // (only when the two pictures are this close in time; over a longer gap we cannot tell)
-const FIT_AFTER_SECONDS = 1.2; // no face for this long (a slide, a screen recording, an animation): show the whole picture instead of a crop
+const FIT_AFTER_SECONDS = 1.2; // inside one camera shot, a change shorter than this (a turned head, one wrong detection) does not switch the framing
 // A face smaller than this share of the picture's height is not "a person speaking to the camera": it is a small webcam corner over a
 // screen share, or a wide scene. That is shown whole (like a slide), because a crop would show a part of the layout that makes no sense.
 const MIN_SPEAKER_FACE_SHARE = 0.09;
-const MIN_FACE_SHARE = 0.15; // if the face is found in less than this share of the pictures, follow nothing and crop the centre
+// A face with more than this share of itself outside the picture (a head cut off at the top while the camera shows hands or a product) is not talking to the camera.
+const MAX_CUT_OFF_SHARE = 0.2;
 
 /*
+  THE FRAMING RULE: while a speaker faces the camera, the 9:16 window follows them. At all other times (a product, hands, a slide,
+  a screen recording) the whole wide picture is shown, with a blurred copy above and below.
+
   `samples`: one per picture taken from the clip, in time order: { t (seconds), face } where face is
-  { cx, cy, height } in the video's own pixels (the middle of the face and its height), or null when none was found.
+  { cx, cy, height, width } in the video's own pixels (the middle of the face and its size), or null when none was found.
+  `cuts`: the times where the video cuts to another camera shot.
 
   Returns { mode, facesFoundShare, crop: { width, height }, keyframes: [{ t, x, y }], fitSegments: [{ start, end }] }.
-  mode is "tracked", or "centered" when there were too few faces to follow. x and y are the window's top-left corner.
-  fitSegments are the stretches (in seconds) with no speaker on screen, like a slide or a screen recording. A crop would show a
-  random piece of such a picture (often a blank one), so renderReframe.js shows the whole picture there instead, fitted in the tall
-  frame on a blurred copy of itself. With too few faces ("centered") that is the whole clip.
+  mode is "tracked", or "centered" when there is no speaker to follow at all. x and y are the window's top-left corner.
+  fitSegments are the stretches (in seconds) that show the whole picture (renderReframe.js). With mode "centered" that is the whole clip.
 */
-export function planCameraPath({ samples, sourceWidth, sourceHeight, clipSeconds }) {
+export function planCameraPath({ samples, sourceWidth, sourceHeight, clipSeconds, cuts = [] }) {
   const withFace = samples.filter((sample) => sample.face);
   const facesFoundShare = samples.length ? withFace.length / samples.length : 0;
+  const lastTime = Math.max(clipSeconds, samples.length ? samples[samples.length - 1].t : 0);
+  const fitSegments = findWholePictureStretches({ samples, cuts, endTime: lastTime, sourceWidth, sourceHeight });
+  const wholeSeconds = fitSegments.reduce((sum, { start, end }) => sum + end - start, 0);
 
-  if (facesFoundShare < MIN_FACE_SHARE || withFace.length < 2) {
+  if (withFace.length < 2 || wholeSeconds >= lastTime - 0.001) {
     const crop = getCropSize(sourceWidth, sourceHeight, 1);
     return {
       mode: "centered",
       facesFoundShare,
       crop,
       keyframes: [{ t: 0, x: even((sourceWidth - crop.width) / 2), y: even((sourceHeight - crop.height) / 2) }],
-      fitSegments: [{ start: 0, end: Math.max(clipSeconds, samples.length ? samples[samples.length - 1].t : 0) }],
+      fitSegments: [{ start: 0, end: lastTime }],
     };
   }
 
@@ -62,40 +68,68 @@ export function planCameraPath({ samples, sourceWidth, sourceHeight, clipSeconds
   const crop = getCropSize(sourceWidth, sourceHeight, zoom);
 
   // One piece per shot. Each piece has the times and wanted window middles of its pictures, already smoothed.
-  const shots = splitIntoShots(withFace, sourceWidth).map((shot) => ({
+  const shots = splitIntoShots(withFace, sourceWidth, cuts).map((shot) => ({
     times: shot.map((sample) => sample.t),
     x: smoothBothWays(holdSteady(shot.map((sample) => sample.face.cx), DEAD_ZONE_X * crop.width)),
     y: smoothBothWays(holdSteady(shot.map((sample) => sample.face.cy + (0.5 - FACE_HEIGHT_POSITION) * crop.height), DEAD_ZONE_Y * crop.height)),
   }));
 
-  const keyframes = [];
-  const lastTime = Math.max(clipSeconds, samples[samples.length - 1].t);
-  for (let t = 0; t < lastTime + 1e-9; t += 1 / KEYFRAMES_PER_SECOND) {
-    const shot = findShot(shots, t);
-    keyframes.push({
-      t: Math.round(t * 1000) / 1000,
+  // A position for every picture of the video, plus one exactly on every cut, so the window moves on the cut and not a picture later.
+  const grid = Array.from({ length: Math.floor(lastTime * KEYFRAMES_PER_SECOND + 1e-6) + 1 }, (_, i) => Math.round((i / KEYFRAMES_PER_SECOND) * 1000) / 1000);
+  const onCuts = cuts.filter((cut) => cut > 0 && cut < lastTime).map((cut) => Math.floor(cut * 1000) / 1000);
+  const keyframes = [...new Set([...grid, ...onCuts])].sort((a, b) => a - b).map((t) => {
+    const shot = findShot(shots, t, cuts);
+    return {
+      t,
       // Not rounded to whole pixels: the video is made bigger before it is cut (see renderReframe.js), so a small move stays small.
       x: tenths(clamp(interpolate(shot.times, shot.x, t) - crop.width / 2, 0, sourceWidth - crop.width)),
       y: tenths(clamp(interpolate(shot.times, shot.y, t) - crop.height / 2, 0, sourceHeight - crop.height)),
-    });
-  }
-  return { mode: "tracked", facesFoundShare, crop, keyframes, fitSegments: findFaceless(samples, lastTime, sourceHeight) };
+    };
+  });
+  return { mode: "tracked", facesFoundShare, crop, keyframes, fitSegments };
 }
 
-// The stretches with no speaker for at least FIT_AFTER_SECONDS: no face, or (when `sourceHeight` is given) only a tiny one.
-// A stretch runs from its first picture without a speaker to the next picture with one.
-export function findFaceless(samples, endTime, sourceHeight = 0) {
+// Is this face a speaker facing the camera: big enough, and (almost) all of it inside the picture?
+export function isSpeakerFace(face, sourceWidth, sourceHeight) {
+  if (!face || face.height < MIN_SPEAKER_FACE_SHARE * sourceHeight) return false;
+  // How much of the face's box sticks out of the picture, top and bottom, then left and right.
+  const outside = (middle, size, limit) => (Math.max(0, size / 2 - middle) + Math.max(0, middle + size / 2 - limit)) / size;
+  return outside(face.cy, face.height, sourceHeight) <= MAX_CUT_OFF_SHARE && outside(face.cx, face.width ?? face.height * 0.75, sourceWidth) <= MAX_CUT_OFF_SHARE;
+}
+
+/*
+  The stretches that show the whole picture (see THE FRAMING RULE above).
+  It is decided camera shot by camera shot, so the switch lands exactly on the cut, however short the shot is.
+  Inside one shot, a run of pictures with (or without) a speaker that lasts FIT_AFTER_SECONDS counts as what it is; a shorter one
+  follows what most of the shot is, so a turned head does not make the framing flicker.
+*/
+export function findWholePictureStretches({ samples, cuts = [], endTime, sourceWidth, sourceHeight }) {
+  const edges = [0, ...cuts.filter((cut) => cut > 0 && cut < endTime), endTime];
   const segments = [];
-  let start = null;
-  for (const sample of samples) {
-    const speaker = Boolean(sample.face) && sample.face.height >= MIN_SPEAKER_FACE_SHARE * sourceHeight;
-    if (!speaker && start === null) start = sample.t;
-    if (speaker && start !== null) {
-      if (sample.t - start >= FIT_AFTER_SECONDS) segments.push({ start, end: sample.t });
-      start = null;
+  let mostlySpeaker = true; // a shot too short to have a picture of its own goes with the shot before it
+  for (let i = 0; i < edges.length - 1; i++) {
+    const [start, end] = [edges[i], edges[i + 1]];
+    const last = i === edges.length - 2;
+    const inShot = samples.filter((sample) => sample.t >= start && (sample.t < end || last));
+
+    const runs = []; // neighbouring pictures that agree: { speaker, from, count }
+    for (const sample of inShot) {
+      const speaker = isSpeakerFace(sample.face, sourceWidth, sourceHeight);
+      if (runs.at(-1)?.speaker === speaker) runs.at(-1).count++;
+      else runs.push({ speaker, from: runs.length === 0 ? start : sample.t, count: 1 });
     }
+    if (inShot.length > 0) mostlySpeaker = runs.reduce((sum, run) => sum + (run.speaker ? run.count : 0), 0) * 2 >= inShot.length;
+    else runs.push({ speaker: mostlySpeaker, from: start });
+
+    runs.forEach((run, r) => {
+      const until = runs[r + 1]?.from ?? end;
+      const speaker = until - run.from >= FIT_AFTER_SECONDS ? run.speaker : mostlySpeaker;
+      if (speaker) return;
+      // Stretches that touch are joined into one.
+      if (segments.length > 0 && segments.at(-1).end >= run.from) segments.at(-1).end = until;
+      else segments.push({ start: run.from, end: until });
+    });
   }
-  if (start !== null && endTime - start >= FIT_AFTER_SECONDS) segments.push({ start, end: endTime });
   return segments;
 }
 
@@ -110,27 +144,30 @@ export function getCropSize(sourceWidth, sourceHeight, zoom) {
   return { width: even(width), height: even(Math.min(height, sourceHeight)) };
 }
 
-// Splits the pictures that have a face into shots: a new shot starts where the face jumps or suddenly changes size (see CUT_JUMP, CUT_SIZE_CHANGE).
-export function splitIntoShots(withFace, sourceWidth) {
+// Splits the pictures that have a face into shots: a new shot starts at a cut of the video, and also where the face jumps or suddenly
+// changes size (see CUT_JUMP, CUT_SIZE_CHANGE), for a cut that looks too much like the shot before it to be noticed.
+export function splitIntoShots(withFace, sourceWidth, cuts = []) {
   const shots = [[withFace[0]]];
   for (let i = 1; i < withFace.length; i++) {
     const before = withFace[i - 1];
     const now = withFace[i];
     const jumped = Math.abs(now.face.cx - before.face.cx) > CUT_JUMP * sourceWidth;
     const resized = Math.max(now.face.height, before.face.height) / Math.min(now.face.height, before.face.height) > CUT_SIZE_CHANGE;
-    const isCut = now.t - before.t <= CUT_MAX_GAP_SECONDS && (jumped || resized);
+    const cutBetween = cuts.some((cut) => cut > before.t && cut <= now.t);
+    const isCut = cutBetween || (now.t - before.t <= CUT_MAX_GAP_SECONDS && (jumped || resized));
     if (isCut) shots.push([now]);
     else shots[shots.length - 1].push(now);
   }
   return shots;
 }
 
-// The shot that is on screen at time t. A shot ends halfway between its last picture and the next shot's first picture.
-function findShot(shots, t) {
+// The shot that is on screen at time t. A shot ends on the video's cut; without one, halfway between its last picture and the next shot's first.
+function findShot(shots, t, cuts) {
   for (let i = 0; i < shots.length - 1; i++) {
     const lastTime = shots[i].times[shots[i].times.length - 1];
     const nextTime = shots[i + 1].times[0];
-    if (t < (lastTime + nextTime) / 2) return shots[i];
+    const end = cuts.findLast((cut) => cut > lastTime && cut <= nextTime) ?? (lastTime + nextTime) / 2;
+    if (t < end - 0.0015) return shots[i]; // the margin: a time rounded to the cut belongs to the new shot
   }
   return shots[shots.length - 1];
 }

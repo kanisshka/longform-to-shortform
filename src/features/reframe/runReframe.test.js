@@ -110,7 +110,8 @@ test("with no face to follow, the window stays in one place", async () => {
 test("the filter graph lays the whole picture over the stretches with no speaker", async () => {
   const { buildFilterGraph } = await import("./renderReframe.js");
   const partial = buildFilterGraph({ trackedFilters: ["crop=720:1280"], fitSegments: [{ start: 1, end: 3 }, { start: 5, end: 6 }] });
-  assert.match(partial, /between\(t,1,3\)\+between\(t,5,6\)/);
+  // On from the first picture of the stretch, off again on the first picture after it.
+  assert.match(partial, /gte\(t,0\.999\)\*lt\(t,2\.999\)\+gte\(t,4\.999\)\*lt\(t,5\.999\)/);
   assert.match(partial, /\[out\]$/);
   const whole = buildFilterGraph({ trackedFilters: [], fitSegments: [{ start: 0, end: 5 }], wholeClipFit: true });
   assert.doesNotMatch(whole, /track/);

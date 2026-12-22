@@ -1,6 +1,5 @@
 /*
-  How a clip looks on the results page: where its band sits on the timeline,
-  and which colour its score gets.
+  How clips are laid out on the results page: where a clip's band sits on the timeline, and the order the shorts are shown in.
 */
 
 // A share of the video as a CSS percentage, rounded to two decimals: percent(30, 120) -> "25%"
@@ -16,23 +15,9 @@ export function getBandPosition({ start, end }, durationSeconds) {
   };
 }
 
-// The colour of a viral score. One colour per label (see viral-score/combine.js getScoreLabel), from green (excellent) to red (low), so
-// the colour and the word always agree. All of them are light enough for dark text (#141413) to read clearly on a dark page.
-const SCORE_COLORS = [
-  { from: 88, color: "#34d399" }, // Excellent: green
-  { from: 75, color: "#a3e635" }, // High: lime
-  { from: 60, color: "#fbbf24" }, // Good: amber
-  { from: 45, color: "#fb923c" }, // Fair: orange
-  { from: -Infinity, color: "#f87171" }, // Low: red
-];
-export const SCORE_TEXT_COLOR = "#141413";
-
-export function getViralColor(score) {
-  return SCORE_COLORS.find(({ from }) => score >= from).color;
-}
-
 // Clips in the order the page shows them: best viral score first. Clips with the same score keep their clip detection order.
-// Each gets a `position` (1, 2, 3...) for the number on the card. Its `rank` stays the clip's id (file names, URLs).
+// Each gets a `position` (1, 2, 3...), used to name it for screen readers. Its `rank` stays the clip's id (file names, URLs).
+// (The word and colour for a score are in features/viral-score/combine.js.)
 export function sortByViralScore(clips) {
   return [...clips]
     .sort((a, b) => b.viral.score - a.viral.score || a.rank - b.rank)

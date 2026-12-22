@@ -54,6 +54,17 @@ export function addedLabel(isoDate, now = new Date()) {
 
 export const sourceOf = (job) => (job.sourceUrl ? "YouTube" : "Upload");
 
+// How long until a video's files are deleted: "Deletes in 3 hours". Rounded down, so it never promises more time than there is.
+// Null when the video has no expiry date, or the time has passed.
+export function deletesInLabel(expiresAt, now = new Date()) {
+  const minutes = Math.floor((Date.parse(expiresAt) - now.getTime()) / 60000);
+  if (!Number.isFinite(minutes) || minutes < 0) return null;
+  if (minutes < 2) return "Deletes in about a minute";
+  if (minutes < 60) return `Deletes in ${minutes} minutes`;
+  const hours = Math.floor(minutes / 60);
+  return `Deletes in ${hours} ${hours === 1 ? "hour" : "hours"}`;
+}
+
 // The clips with a score, best first, at most `count`. Clips without a score are left out.
 export function topClips(clips, count = 4) {
   return clips
@@ -69,9 +80,4 @@ export function headerLine({ now = new Date(), clipsToReview, processing }) {
   if (clipsToReview > 0) parts.push(`${clipsToReview} ${clipsToReview === 1 ? "clip" : "clips"} to review`);
   if (processing > 0) parts.push(`${processing} ${processing === 1 ? "video" : "videos"} processing`);
   return parts.join(" · ");
-}
-
-// One sentence for the score, by its label (see viral-score/combine.js getScoreLabel)
-export function scoreSentence(label) {
-  return { Excellent: "Built well. Ready to post.", High: "Strong. Worth posting.", Good: "Solid. Worth a look.", Fair: "Could be stronger.", Low: "Weak. Think twice." }[label] ?? "";
 }

@@ -14,17 +14,19 @@ test("a clip at the very start or end of the video reaches the edge", () => {
   assert.deepEqual(getBandPosition({ start: 90, end: 120 }, 120), { "--start": "75%", "--length": "25%" });
 });
 
-test("a viral score has one colour per label, from green (excellent) to red (low)", async () => {
-  const { getViralColor } = await import("./clipDisplay.js");
-  const { getScoreLabel } = await import("../../features/viral-score/combine.js");
-  assert.equal(getScoreLabel(90), "Excellent");
-  assert.equal(getViralColor(90), "#34d399");
-  assert.equal(getViralColor(75), "#a3e635");
-  assert.equal(getViralColor(69), "#fbbf24");
-  assert.equal(getViralColor(50), "#fb923c");
-  assert.equal(getViralColor(30), "#f87171");
-  // every score with the same label has the same colour
-  for (const [low, high] of [[88, 100], [75, 87], [60, 74], [45, 59], [0, 44]]) assert.equal(getViralColor(low), getViralColor(high));
+test("every score gets one recommendation, and dark text reads clearly on each colour", async () => {
+  const { getRecommendation, SCORE_TIERS } = await import("../../features/viral-score/combine.js");
+  assert.deepEqual([90, 75, 70, 68, 67, 20].map((score) => getRecommendation(score).name), ["Best", "Best", "Better", "Better", "Good", "Good"]);
+
+  // Contrast as web accessibility measures it (WCAG): at least 7 to 1 is the strictest level.
+  const luminance = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  for (const { name, color } of SCORE_TIERS) {
+    const contrast = (luminance(color) + 0.05) / (luminance("#141413") + 0.05);
+    assert.ok(contrast >= 7, `${name}: ${contrast.toFixed(1)} to 1`);
+  }
 });
 
 test("clips are shown best viral score first, ties keep their clip detection order, and each gets a position", async () => {

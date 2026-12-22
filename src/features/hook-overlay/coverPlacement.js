@@ -8,16 +8,21 @@ const FRAME_H = 1280;
 const MARGIN = 0.03; // % of the height kept free between the hook and the face
 const EDGE = 0.06; // the hook centre stays between 6% and 80% of the height (the bottom is where the app's buttons are)
 const EDGE_BOTTOM = 0.8;
+const NEARBY_SECONDS = 0.5; // how far from the cover's moment a face still counts as the one in its picture (faces are looked for 3 times a second)
 
-// The face as a rectangle { top, bottom, left, right } in the vertical frame (0..1 of the frame), at time `t`. null when no face is known.
+// The face as a rectangle { top, bottom, left, right } in the vertical frame (0..1 of the frame), in the picture at time `t`.
+// null when that picture has no face. A face seen at another time does not count: the cover may be a slide, with the speaker only later.
 export function faceRectOnCover(plan, t = 0) {
-  const samples = (plan?.samples ?? []).filter((sample) => sample.face);
+  const wholePicture = (time) => plan.mode === "centered" || (plan.fitSegments ?? []).some((segment) => time >= segment.start && time <= segment.end);
+  const cutBetween = (time) => (plan.cuts ?? []).some((cut) => cut > Math.min(time, t) && cut <= Math.max(time, t));
+  const samples = (plan?.samples ?? []).filter(
+    (sample) => sample.face && Math.abs(sample.t - t) <= NEARBY_SECONDS && wholePicture(sample.t) === wholePicture(t) && !cutBetween(sample.t),
+  );
   if (samples.length === 0) return null;
   const sample = samples.reduce((best, s) => (Math.abs(s.t - t) < Math.abs(best.t - t) ? s : best));
   const { cx, cy, height } = sample.face;
-  const fit = (plan.fitSegments ?? []).some((segment) => sample.t >= segment.start && sample.t <= segment.end) || plan.mode === "centered";
   let x, y, size;
-  if (fit) {
+  if (wholePicture(sample.t)) {
     const scale = FRAME_W / plan.sourceWidth;
     const offsetY = (FRAME_H - plan.sourceHeight * scale) / 2;
     x = cx * scale;

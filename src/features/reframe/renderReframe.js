@@ -106,7 +106,9 @@ export function buildFilterGraph({ trackedFilters, fitSegments, wholeClipFit = f
 
   if (wholeClipFit) return `[0:v]split=2[bg][front];${fit("fit")};[fit]setsar=1,format=yuv420p[out]`;
 
-  const enable = fitSegments.map(({ start, end }) => `between(t,${start},${end})`).join("+");
+  // From the first picture of the stretch up to, not including, the first picture after it. The thousandth covers rounding of the times.
+  const just = (time) => Math.max(0, time - 0.001).toFixed(3);
+  const enable = fitSegments.map(({ start, end }) => `gte(t,${just(start)})*lt(t,${just(end)})`).join("+");
   return [
     "[0:v]split=3[a][bg][front]",
     `[a]${trackedFilters.join(",")}[track]`,

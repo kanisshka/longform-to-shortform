@@ -26,23 +26,11 @@
   align-items: center;
   gap: 12px;
 }
-.rank {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-full);
-  background: var(--color-surface-muted);
-  color: var(--color-text-muted);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
 .title {
-  flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 550;
   line-height: 1.35;
 }
 .score {
@@ -50,15 +38,27 @@
   padding: 4px 11px;
   border-radius: var(--radius-full);
   font-size: 0.9375rem;
-  font-weight: 700;
+  font-weight: 550;
   font-variant-numeric: tabular-nums;
 }
 .scoreLabel {
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 550;
+}
+/* on a phone the title takes its own line, under the badge */
+@media (max-width: 600px) {
+  .header {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .title {
+    order: 1;
+    flex-basis: 100%;
+  }
 }
 .close {
   flex: none;
+  margin-left: auto;
   width: 36px;
   height: 36px;
   border: 0;
@@ -102,7 +102,7 @@
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 .playButton:hover {

@@ -3,6 +3,33 @@
   --line: #2a2a28;
   --muted: #8c8c86;
   --paper: #ececE8;
+  position: relative;
+}
+
+/* "Dashboard, Hey there" at the top left. On a wide window it sits in the empty corner beside the animation, so nothing below
+   moves; on a narrower one it takes a line of its own. */
+.greeting {
+  margin-bottom: 12px;
+}
+.greetingLabel {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.greetingText {
+  margin-top: 2px;
+  color: var(--paper);
+  font-size: 1.5rem;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+}
+@media (min-width: 1100px) {
+  .greeting {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    margin: 0;
+  }
 }
 
 /* smooth scrolling with no scroll bar (the class is put on the page by HomeScroll while Home is open) */
@@ -47,16 +74,28 @@
   margin: 0;
   color: var(--muted);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 .viewAll {
   color: var(--paper);
   font-size: 0.875rem;
-  font-weight: 600;
-  text-underline-offset: 3px;
+  font-weight: 500;
+  text-decoration: none; /* the weight and colour set it apart from "Latest project" */
+  transition: color 150ms ease;
 }
 .viewAll:hover {
-  text-decoration: underline;
+  color: var(--color-accent);
+}
+.expiry {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.latestRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
 }
 .latestCard {
   width: min(100%, 300px);
@@ -65,6 +104,9 @@
 @media (max-width: 700px) {
   .hero {
     min-height: max(480px, calc(100dvh - 300px));
+  }
+  .latestCard {
+    width: 100%;
   }
 }
 @media (prefers-reduced-motion: reduce) {

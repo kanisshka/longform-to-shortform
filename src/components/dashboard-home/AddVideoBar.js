@@ -1,19 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { LinkIcon } from "@/components/icons";
 import LoadingBar from "@/components/LoadingBar";
 import { useAddVideo } from "@/components/useAddVideo";
 import { takePendingVideo } from "@/features/add-video/pendingVideo";
+import { checkVideoLink } from "@/features/video-link/linkRules";
+import { platformOf } from "@/features/video-link/platforms";
 import { ALLOWED_VIDEO_EXTENSIONS } from "@/features/viral-clip-detection/uploadRules";
+import PlatformRow, { PlatformLogo } from "./PlatformLogos";
 import styles from "./AddVideoBar.module.css";
 
 // The box on Home: Upload, a link field and "Find clips" in one rounded bar. The video is added here, then the visitor chooses the look (see useAddVideo).
+// Under it are the logos of the sites it accepts; a pasted link shows its site's logo in the field.
 // A video asked for on the landing page before signing in is picked up here and started straight away (see pendingVideo.js).
 export default function AddVideoBar() {
   const fileInputRef = useRef(null);
   const [link, setLink] = useState("");
   const { state, busy, addLink, addFile, clearError } = useAddVideo();
   const [askForFile, setAskForFile] = useState(false);
+  const accepted = checkVideoLink(link).url; // set as soon as the field holds a link this app can use
+  const platform = accepted ? platformOf(accepted) : null;
 
   useEffect(() => {
     // Run after the first paint (not inside the effect itself) so the page shows first and the progress then appears.
@@ -65,15 +72,16 @@ export default function AddVideoBar() {
           Video link
         </label>
         <span className={styles.linkField}>
-        <svg className={styles.youtube} width="26" height="18" viewBox="0 0 28 20" aria-hidden="true">
-          <rect width="28" height="20" rx="5.5" fill="#ff0033" />
-          <path d="M11 6l7 4-7 4z" fill="#fff" />
-        </svg>
+        {platform?.paths ? (
+          <PlatformLogo key={platform.name} platform={platform} size={22} className={styles.found} />
+        ) : (
+          <LinkIcon className={styles.linkIcon} size={20} />
+        )}
         <input
           id="home-link"
           className={styles.input}
           type="url"
-          placeholder="Paste a YouTube link"
+          placeholder="Paste a video link"
           value={link}
           disabled={busy}
           onChange={(event) => {
@@ -96,6 +104,7 @@ export default function AddVideoBar() {
       <p id="home-status" className={styles.note} data-error={state.status === "error"} role={state.status === "error" ? "alert" : "status"}>
         {state.message || (askForFile ? "Signed in. Now choose your video file with Upload." : "")}
       </p>
+      <PlatformRow />
     </section>
   );
 }

@@ -1,7 +1,7 @@
 // Automatic tests for the dashboard's calculations. Run them with:  node --test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addedLabel, headerLine, processingPercent, scoreSentence, sourceOf, statusText, topClips, videoState } from "./summarize.js";
+import { addedLabel, deletesInLabel, headerLine, processingPercent, sourceOf, statusText, topClips, videoState } from "./summarize.js";
 
 test("a video is new, processing, ready or failed", () => {
   assert.equal(videoState({ state: "idle" }, { state: "idle" }), "new");
@@ -51,6 +51,14 @@ test("the header line lists only what there is to say", () => {
   assert.doesNotMatch(headerLine({ now, clipsToReview: 0, processing: 0 }), /·/);
 });
 
-test("every score label has a sentence", () => {
-  for (const label of ["Excellent", "High", "Good", "Fair", "Low"]) assert.notEqual(scoreSentence(label), "");
+test("the time left before a video is deleted is rounded down", () => {
+  const now = new Date("2026-12-22T07:00:00Z");
+  const inMinutes = (minutes) => new Date(now.getTime() + minutes * 60000).toISOString();
+  assert.equal(deletesInLabel(inMinutes(24 * 60), now), "Deletes in 24 hours");
+  assert.equal(deletesInLabel(inMinutes(190), now), "Deletes in 3 hours");
+  assert.equal(deletesInLabel(inMinutes(119), now), "Deletes in 1 hour");
+  assert.equal(deletesInLabel(inMinutes(40), now), "Deletes in 40 minutes");
+  assert.equal(deletesInLabel(inMinutes(1), now), "Deletes in about a minute");
+  assert.equal(deletesInLabel(inMinutes(-5), now), null);
+  assert.equal(deletesInLabel(undefined, now), null); // added before videos expired
 });

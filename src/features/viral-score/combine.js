@@ -17,10 +17,21 @@ export function combineViralScore({ aiScore, signalScores }) {
   return Math.round(WEIGHT_AI * ai + (1 - WEIGHT_AI) * measured);
 }
 
+/*
+  The recommendation for a short, from its score: Best, Better or Good, each on its own colour (green, blue, amber; all light
+  enough for dark text to read clearly). Every short gets one of the three. Change the cut-off points here and every screen
+  follows. They are set from the scores real videos get (mostly 55 to 80), so "Best" is rare but does happen.
+*/
+export const SCORE_TIERS = [
+  { from: 75, name: "Best", color: "#34d399" },
+  { from: 68, name: "Better", color: "#7cc4ff" },
+  { from: -Infinity, name: "Good", color: "#fbbf24" },
+];
+
+export function getRecommendation(score) {
+  return SCORE_TIERS.find(({ from }) => score >= from);
+}
+
 export function getScoreLabel(score) {
-  if (score >= 88) return "Excellent";
-  if (score >= 75) return "High";
-  if (score >= 60) return "Good";
-  if (score >= 45) return "Fair";
-  return "Low";
+  return getRecommendation(score).name;
 }

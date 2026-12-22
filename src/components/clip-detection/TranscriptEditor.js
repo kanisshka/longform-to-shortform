@@ -1,23 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { fitText, splitWords, toSteps } from "@/features/captions/captionSteps";
 import styles from "./TranscriptEditor.module.css";
 
 /*
-  Edit the words of one short. Every word the transcript heard is a small box with its time above it. The user fixes spelling by typing in a
-  box (several words in one box share its time, an empty box removes the word). The times cannot be changed. "Save" sends the texts to
-  the server (see the transcript route) and then `onSaved` makes the short again with the new words.
+  Edit the words of one short. They are shown as a few short paragraphs and edited like any text: fix a spelling, add a
+  word, delete one. No times are shown. Every word keeps the time the transcript measured (see features/captions/captionSteps.js).
+  "Save" sends the words to the server (see the transcript route) and then `onSaved` makes the short again with them.
 */
 const url = (jobId, rank) => `/api/clip-detection/jobs/${jobId}/clips/${rank}/transcript`;
-
-function formatSeconds(seconds) {
-  const minutes = Math.floor(seconds / 60);
-  return `${minutes}:${(seconds - minutes * 60).toFixed(1).padStart(4, "0")}`;
-}
+const tidy = (text) => splitWords(text).join(" ");
 
 export default function TranscriptEditor({ jobId, rank, captionsOff = false, onSaved, onCancel }) {
-  const [data, setData] = useState(null); // { edited, words }
-  const [texts, setTexts] = useState([]);
+  const [data, setData] = useState(null); // { edited, words, steps }
+  const [typed, setTyped] = useState([]); // what each paragraph says now
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
 
@@ -27,8 +24,9 @@ export default function TranscriptEditor({ jobId, rank, captionsOff = false, onS
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error("failed"))))
       .then((loaded) => {
         if (stopped) return;
-        setData(loaded);
-        setTexts(loaded.words.map((word) => word.text));
+        const steps = toSteps(loaded.words);
+        setData({ ...loaded, steps });
+        setTyped(steps.map((step) => step.text));
       })
       .catch(() => !stopped && setError("The captions could not be loaded."));
     return () => {
@@ -64,28 +62,38 @@ export default function TranscriptEditor({ jobId, rank, captionsOff = false, onS
     );
   }
 
-  const changed = texts.reduce((count, text, index) => count + (text.trim() !== data.words[index].text ? 1 : 0), 0);
+  const changed = data.steps.some((step, index) => tidy(typed[index]) !== step.text);
+
+  // Only the paragraphs that changed are fitted back into their words' slots; the others stay exactly as they were.
+  function save() {
+    const texts = data.words.map((word) => word.text);
+    data.steps.forEach(({ from, to, text }, index) => {
+      if (tidy(typed[index]) !== text) texts.splice(from, to - from, ...fitText(texts.slice(from, to), typed[index]));
+    });
+    send({ texts });
+  }
 
   return (
     <div className={styles.editor}>
       <h3 className={styles.title}>Edit captions</h3>
-      <p className={styles.note}>Fix any word by typing in it. The times stay the same. Save to put the new words in this short.</p>
+      <p className={styles.note}>Click into the text and fix it like any text. The timing is taken care of for you.</p>
       {captionsOff && <p className={styles.note}>Captions are off for this short. Your words are saved, and show once you pick a caption style.</p>}
 
-      <div className={styles.words} role="group" aria-label="Words of this short">
-        {data.words.map((word, index) => (
-          <label key={index} className={styles.word} data-changed={texts[index].trim() !== word.text}>
-            <span className={styles.time}>{formatSeconds(word.start)}</span>
-            <input
-              className={styles.input}
-              value={texts[index]}
-              size={Math.max(3, texts[index].length + 1)}
-              onChange={(event) => setTexts(texts.map((text, i) => (i === index ? event.target.value : text)))}
-              spellCheck
-              aria-label={`Word at ${formatSeconds(word.start)}`}
-              disabled={saving}
-            />
-          </label>
+      <div className={styles.steps} role="group" aria-label="Captions of this short">
+        {data.steps.map((step, index) => (
+          <textarea
+            key={step.from}
+            className={styles.step}
+            data-changed={tidy(typed[index]) !== step.text}
+            value={typed[index]}
+            rows={Math.ceil(typed[index].length / 55) || 1}
+            maxLength={600}
+            onChange={(event) => setTyped(typed.map((text, i) => (i === index ? event.target.value : text)))}
+            onKeyDown={(event) => event.key === "Enter" && event.preventDefault()} // one paragraph stays one paragraph
+            aria-label={`Caption part ${index + 1} of ${data.steps.length}`}
+            spellCheck
+            disabled={saving}
+          />
         ))}
       </div>
 
@@ -95,8 +103,8 @@ export default function TranscriptEditor({ jobId, rank, captionsOff = false, onS
         </p>
       )}
       <div className={styles.actions}>
-        <button type="button" className={styles.primary} disabled={saving || (changed === 0 && !data.edited)} onClick={() => send({ texts: texts.map((text) => text.trim()) })}>
-          {saving ? "Saving" : changed > 0 ? `Save ${changed} change${changed === 1 ? "" : "s"}` : "Save"}
+        <button type="button" className={styles.primary} disabled={saving || (!changed && !data.edited)} onClick={save}>
+          {saving ? "Saving" : changed ? "Save changes" : "Save"}
         </button>
         <button type="button" className={styles.secondary} disabled={saving} onClick={onCancel}>
           Cancel

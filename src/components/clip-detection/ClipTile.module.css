@@ -83,25 +83,82 @@
   font-size: 0.875rem;
   background: linear-gradient(160deg, #26231f, #151311);
 }
+
+/* While the shorts are being made. A card with nothing to open yet does not react to the pointer. */
+.item[data-locked]:hover {
+  border-color: transparent;
+  transform: none;
+}
+.tile:disabled {
+  cursor: default;
+}
+/* The short being made: an orange edge, brighter words, and a light sweeping across the empty picture. */
+.item[data-making],
+.item[data-making]:hover {
+  border-color: var(--color-accent-border);
+}
+.item[data-making] .note {
+  color: var(--color-text);
+}
+.step {
+  min-height: 2.6em; /* the step's name changes as the work goes on: nothing above it moves */
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+.shimmer {
+  position: absolute;
+  inset: 0;
+  /* see-through at 33% and 67%, so the edges of this moving layer never show */
+  background: linear-gradient(105deg, transparent 33%, rgb(255 255 255 / 0.11) 50%, transparent 67%);
+  transform: translateX(-100%);
+  animation: sweep 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+/* A short waiting for its turn: a blank card, so it is plain that it is not being worked on yet. */
+.blank {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+.line {
+  display: block;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-border);
+}
+.line + .line {
+  width: 60%;
+}
 @media (prefers-reduced-motion: reduce) {
   .item:hover {
     transform: none;
   }
+  .shimmer {
+    animation: none;
+    transform: none;
+    opacity: 0.5;
+  }
 }
 
-.rank {
+/* where the recommendation badge sits (its looks are in ScoreBadge.module.css) */
+.tier {
   position: absolute;
   top: 8px;
   left: 8px;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius-full);
-  background: rgb(0 0 0 / 0.65);
-  color: #fff;
-  font-size: 0.8125rem;
-  font-weight: 700;
 }
 /* how long the short is, at the bottom right of the picture */
 .length {
@@ -120,7 +177,7 @@
   min-height: 2.8em; /* two lines tall at least; a longer title simply takes more room, it is never cut */
   overflow-wrap: anywhere;
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
   color: var(--color-text);
 }

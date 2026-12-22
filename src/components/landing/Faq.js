@@ -2,7 +2,7 @@ import styles from "./Landing.module.css";
 
 const QUESTIONS = [
   ["What kind of videos work best?", "Anything where people talk: podcasts, interviews, talks, webinars and streams. longshort finds moments in what is said, so the video needs speech. A few minutes of footage is enough to try it."],
-  ["Which files and links can I use?", "Paste a YouTube link, or upload an MP4, MOV, M4V, WebM or MKV file up to 4 GB."],
+  ["Which files and links can I use?", "Paste a link from YouTube, Twitch, Kick, Google Drive, Dropbox, Loom, Rumble, Dailymotion, Wistia, Vidyard or Streamable, or upload an MP4, MOV, M4V, WebM or MKV file up to 4 GB. The video must be 1 minute to 2 hours long, with someone speaking."],
   ["How long are the clips?", "Clips are picked between 15 and 45 seconds, the range that works best for Shorts, Reels and TikTok."],
   ["Can I change the hook?", "Yes. Every clip gets three AI-written hooks. Pick one and it sits on screen for the first three seconds, in a style you choose. You can also leave the hook off."],
   ["Can I turn captions off?", "Yes. Pick one of ten styles, or switch them off. Captions follow the speech word by word, with the spoken word highlighted."],

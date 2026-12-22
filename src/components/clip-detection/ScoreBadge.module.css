@@ -1,0 +1,13 @@
+/* Dark text on a light colour: easy to read. The shadow keeps the badge apart from a bright video picture. */
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  color: #141413;
+  font-size: 0.75rem;
+  font-weight: 600; /* a touch heavier than the rest, so the small word stays easy to read */
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.55);
+}

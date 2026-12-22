@@ -15,11 +15,11 @@
   background: #3a3a37;
   color: #c9c9c3;
   font-size: 0.8125rem;
-  font-weight: 650;
+  font-weight: 500;
 }
 .heading {
   font-size: 1.125rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 .text {
   margin: 0;
@@ -36,7 +36,7 @@
   background: var(--color-button);
   color: var(--color-text-inverse);
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
 }
 .button:hover {

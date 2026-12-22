@@ -1,9 +1,10 @@
 import { friendlyVideoTitle } from "@/features/video-title/videoTitle";
+import { lengthProblem } from "./videoRules";
 
 /*
   Putting a video on the server, from a link or from a file. Used by the landing page and by the tool's first step, so both behave the
-  same. Neither function starts any work: they give back `{ jobId, label }` (a short readable title) when the video is on the server,
-  or throw an Error whose text is already plain language, ready to show.
+  same. Neither function starts any work: they give back `{ jobId, label }` (a short readable title) when the video is on the server
+  and has passed the checks (length, sound, speech), or throw an Error whose text is already plain language, ready to show.
 */
 export const LINK_FAILED = "We couldn't download your video. Please try again.";
 export const LINK_OFFLINE = "We couldn't download your video. Please check your internet connection and try again.";
@@ -27,8 +28,28 @@ async function readLines(body, onMessage) {
   if (unfinished.trim() !== "") onMessage(JSON.parse(unfinished));
 }
 
-// `url` must already be checked (checkVideoLink). `onProgress(percent)` is called as the download moves.
-export async function addVideoFromLink(url, onProgress = () => {}) {
+// The length of a chosen file, read by the browser itself, so a video that is too short is refused before it is uploaded.
+// null when the browser cannot tell (some .mkv and .mov files); the server checks every video again anyway.
+function readLengthInBrowser(file) {
+  return new Promise((resolve) => {
+    const video = document.createElement("video");
+    const address = URL.createObjectURL(file);
+    const done = (seconds) => {
+      clearTimeout(timer);
+      URL.revokeObjectURL(address);
+      resolve(seconds);
+    };
+    const timer = setTimeout(() => done(null), 5000);
+    video.preload = "metadata";
+    video.onloadedmetadata = () => done(Number.isFinite(video.duration) ? video.duration : null);
+    video.onerror = () => done(null);
+    video.src = address;
+  });
+}
+
+// `url` must already be checked (checkVideoLink). `onProgress(percent)` is called as the download moves, and `onChecking()` once it
+// is downloaded and being looked at.
+export async function addVideoFromLink(url, onProgress = () => {}, onChecking = () => {}) {
   let response;
   try {
     response = await fetch("/api/clip-detection/jobs/from-link", {
@@ -51,6 +72,7 @@ export async function addVideoFromLink(url, onProgress = () => {}) {
   try {
     await readLines(response.body, (message) => {
       if (typeof message.progress === "number") onProgress(message.progress);
+      if (message.checking) onChecking();
       if (message.jobId) jobId = message.jobId;
       if (message.title) title = message.title;
       if (message.error) failure = message.error;
@@ -64,6 +86,9 @@ export async function addVideoFromLink(url, onProgress = () => {}) {
 
 // `file` must already be checked (getVideoFileError).
 export async function addVideoFile(file) {
+  const problem = lengthProblem((await readLengthInBrowser(file)) ?? NaN);
+  if (problem) throw new Error(problem);
+
   let response;
   try {
     response = await fetch("/api/clip-detection/jobs", {

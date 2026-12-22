@@ -41,6 +41,7 @@ export async function detectFaces(jobId, rank) {
   const padY = (MODEL_SIZE - sourceHeight * scale) / 2;
 
   const anchors = await getSpeakerAnchors(jobId, sourceWidth, sourceHeight);
+  const cuts = await findCuts(clipPath);
   const samples = [];
   let previous = null; // where the speaker was in the last picture
   await readPictures(clipPath, async (bgr, index) => {
@@ -48,6 +49,7 @@ export async function detectFaces(jobId, rank) {
       cx: (box.x + box.width / 2 - padX) / scale,
       cy: (box.y + box.height / 2 - padY) / scale,
       height: box.height / scale,
+      width: box.width / scale,
     }));
     // With a known speaker place only faces there count; a picture with no face there (a full-screen slide) has no speaker.
     const candidates = anchors ? faces.filter((face) => isAtAnchor(face, anchors, sourceWidth)) : faces;
@@ -58,10 +60,11 @@ export async function detectFaces(jobId, rank) {
   if (samples.length === 0) throw new Error("No pictures could be taken from the clip.");
 
   const plan = {
-    ...planCameraPath({ samples, sourceWidth, sourceHeight, clipSeconds: seconds }),
+    ...planCameraPath({ samples, sourceWidth, sourceHeight, clipSeconds: seconds, cuts }),
     sourceWidth,
     sourceHeight,
     picturesChecked: samples.length,
+    cuts,
     speakerPlaces: anchors, // where the speaker was found in the whole video (null = no fixed place, so the biggest face was used)
     // What the model saw in each picture, kept so a strange camera movement can be explained.
     samples: samples.map(({ t, face }) => ({ t: Math.round(t * 100) / 100, face: face && { cx: Math.round(face.cx), cy: Math.round(face.cy), height: Math.round(face.height) } })),
@@ -99,6 +102,18 @@ async function getSpeakerAnchors(jobId, sourceWidth, sourceHeight) {
   return anchors;
 }
 
+const CUT_SCORE = 10; // FFmpeg's "how different is this picture from the last one" (0 to 100) from which a new camera shot starts
+
+// The times (in seconds) where the clip cuts to another camera shot, to the exact picture.
+export async function findCuts(clipPath) {
+  const { stderr } = await execFileAsync(
+    "ffmpeg",
+    ["-hide_banner", "-nostats", "-i", clipPath, "-an", "-vf", `scale=320:-2,scdet=threshold=${CUT_SCORE}`, "-f", "null", "-"],
+    { maxBuffer: 10_000_000 },
+  );
+  return [...stderr.matchAll(/lavfi\.scd\.time:\s*([0-9.]+)/g)].map((match) => Number(match[1]));
+}
+
 // The largest face, but a face near the previous speaker that is at least 70% as large wins over a bigger one far away.
 export function chooseSpeaker(faces, previous) {
   if (faces.length === 0) return null;
@@ -132,7 +147,8 @@ async function readPictures(clipPath, onPicture, picturesPerSecond = PICTURES_PE
     [
       "-v", "error",
       "-i", clipPath,
-      "-vf", `fps=${picturesPerSecond},scale=${MODEL_SIZE}:${MODEL_SIZE}:force_original_aspect_ratio=decrease,pad=${MODEL_SIZE}:${MODEL_SIZE}:(ow-iw)/2:(oh-ih)/2:black`,
+      // "round=up": picture number i is what is on screen at i/3 seconds, not a moment later, so it falls in the right camera shot.
+      "-vf", `fps=${picturesPerSecond}:round=up,scale=${MODEL_SIZE}:${MODEL_SIZE}:force_original_aspect_ratio=decrease,pad=${MODEL_SIZE}:${MODEL_SIZE}:(ow-iw)/2:(oh-ih)/2:black`,
       "-f", "rawvideo", "-pix_fmt", "bgr24",
       "pipe:1",
     ],

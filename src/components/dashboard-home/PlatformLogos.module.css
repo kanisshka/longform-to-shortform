@@ -1,0 +1,58 @@
+/* "Works with" and the sites' logos, under the add-video box. */
+.sites {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 16px;
+  max-width: 100%;
+  margin-top: -12px; /* closer to the box it belongs to (the empty status line sits between) */
+}
+/* a phone: room before the line that starts the latest project */
+@media (max-width: 560px) {
+  .sites {
+    margin-bottom: 14px;
+  }
+}
+.label {
+  color: #8c8c86;
+  font-size: 0.875rem;
+}
+.logos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* the logos come in one after another when the page opens */
+.logo {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  animation: rise 400ms ease both;
+  animation-delay: calc(var(--n) * 45ms);
+}
+.logo svg {
+  transition: transform 150ms ease;
+}
+.logo:hover svg {
+  transform: translateY(-3px) scale(1.15);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo {
+    animation: none;
+  }
+  .logo:hover svg {
+    transform: none;
+  }
+}

@@ -24,7 +24,8 @@ export function useHookJob(jobId, rank, kind = "hook", { keepWatching = false } 
   const [hook, setHook] = useState(null);
   const [requestFailed, setRequestFailed] = useState(false);
 
-  // `keepWatching` is true while "Create shorts" is making the shorts one by one: a clip that is waiting for its turn is "idle" for now.
+  // `keepWatching` is true when "Create shorts" is making this clip now, or has made it: what we last heard may still say "idle", so
+  // ask until it says otherwise. Clips waiting for their turn don't ask again and again: with 30 of them that would never stop.
   const isWaiting = hook === null || hook.status.state === "running" || (keepWatching && hook.status.state === "idle");
 
   useEffect(() => {

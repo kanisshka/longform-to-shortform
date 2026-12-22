@@ -7,12 +7,18 @@
   --paper: #ececE8;
   --side-bg: #1c1c1a; /* a step lighter than the page, so the bar sits above it */
 
+  /* Lighter text than the landing page: on the dark signed-in pages thin, even strokes look calmer and more refined. */
+  --weight-heading: 500;
+
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   min-height: 100vh;
   background: var(--color-page);
   color: var(--paper);
   font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+}
+.shell strong {
+  font-weight: 550; /* the browser's own bold (700) is too heavy here */
 }
 .main {
   min-width: 0;
@@ -35,7 +41,7 @@
   color: var(--soft);
   font: inherit;
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   transition: background 0.2s ease, color 0.2s ease;
 }
@@ -107,7 +113,7 @@
   border-radius: 12px;
   color: var(--soft);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -146,7 +152,8 @@
   overflow: visible;
 }
 /* the name sits beside the icon once the bar is open, so no hover tip then (except on the toggle) */
-.side[data-open="true"] .nav .tip {
+.side[data-open="true"] .nav .tip,
+.side[data-open="true"] .settingsItem .tip {
   display: none;
 }
 .tip {
@@ -159,7 +166,7 @@
   background: #1f1f1d;
   color: var(--paper);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
@@ -174,6 +181,7 @@
 
 .settingsItem {
   position: relative;
+  margin-top: auto; /* pushed to the bottom of the bar */
 }
 button.navItem {
   border: 0;
@@ -183,10 +191,10 @@ button.navItem {
 button.navItem:hover {
   background: #2a2a27;
 }
-/* the settings card opens above the icon, to the right of the bar */
+/* the settings card opens upwards from the icon, to the right of the bar */
 .settings {
   position: absolute;
-  top: 0;
+  bottom: 0;
   left: calc(100% + 12px);
   z-index: 20;
   display: flex;
@@ -213,7 +221,7 @@ button.navItem:hover {
 }
 .account strong {
   display: block;
-  font-weight: 650;
+  font-weight: 500;
 }
 .account small {
   display: block;
@@ -288,6 +296,7 @@ button.navItem:hover {
   }
   .settingsItem {
     position: static;
+    margin: 0 0 0 auto; /* on a phone the bar is a row: the gear goes to its right end */
   }
   .tip,
   .side[data-open="true"] .tip {

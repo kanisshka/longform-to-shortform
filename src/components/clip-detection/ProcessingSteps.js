@@ -8,9 +8,8 @@ import styles from "./ProcessingSteps.module.css";
   steps   the list of { key, label, sentence }, in order
   stage   which step is current (0 is the first). Past the last step means everything is done.
   status  "running" | "done" | "error". "done" ticks every step; "error" marks the current step.
-  detail  a few extra words after the sentence, such as "3 of 8"
 */
-export default function ProcessingSteps({ steps, stage, status = "running", detail }) {
+export default function ProcessingSteps({ steps, stage, status = "running" }) {
   const done = status === "done";
   const current = Math.min(Math.max(stage, 0), steps.length - 1);
   const stateOf = (index) => (done || index < current ? "done" : index === current ? (status === "error" ? "error" : "current") : "todo");
@@ -47,7 +46,7 @@ export default function ProcessingSteps({ steps, stage, status = "running", deta
       </ol>
 
       <p className={styles.sentence} aria-live="polite">
-        {done ? "All done." : `${steps[current].sentence}${detail ? ` ${detail}` : ""}`}
+        {done ? "All done." : steps[current].sentence}
       </p>
       <p className={styles.note}>Long videos take longer. We are still working.</p>
     </section>

@@ -11,8 +11,11 @@ export default function BackButton() {
   if (pathname === "/dashboard") return null;
 
   function goBack() {
-    if (window.history.length > 1) router.back();
-    else router.push("/dashboard");
+    if (window.history.length > 1) {
+      // Going back shows the page as it was when it was left. Ask for it again once it is on screen, so a new video or title shows.
+      window.addEventListener("popstate", () => router.refresh(), { once: true });
+      router.back();
+    } else router.push("/dashboard");
   }
 
   return (

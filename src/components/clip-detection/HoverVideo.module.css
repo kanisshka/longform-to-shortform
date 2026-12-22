@@ -1,0 +1,14 @@
+/* lies exactly over the card's picture; clicks go through to the card */
+.video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.video[data-visible] {
+  opacity: 1;
+}

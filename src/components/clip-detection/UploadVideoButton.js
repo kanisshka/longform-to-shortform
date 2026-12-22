@@ -35,7 +35,7 @@ export default function UploadVideoButton({ buttonClassName, onReady, disabled =
       return;
     }
 
-    setUpload({ status: "uploading", message: "Uploading your video" });
+    setUpload({ status: "uploading", message: "Uploading and checking your video" });
 
     try {
       const { jobId, label } = await addVideoFile(file);
