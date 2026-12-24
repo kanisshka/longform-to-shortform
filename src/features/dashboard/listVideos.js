@@ -1,13 +1,15 @@
-import { readdir } from "node:fs/promises";
+import { readdir, stat } from "node:fs/promises";
+import path from "node:path";
 import { expireIfDue } from "../expiry/trialExpiry.js";
 import { describeShortsBatch } from "../create-shorts/makeAllShorts.js";
 import { readStatus } from "../viral-clip-detection/jobStatus.js";
-import { JOB_ID_PATTERN, JOBS_FOLDER, jobFileExists, readJobJsonIfExists } from "../viral-clip-detection/jobStorage.js";
+import { JOB_ID_PATTERN, JOBS_FOLDER, getJobFolder, jobFileExists, readJobJsonIfExists } from "../viral-clip-detection/jobStorage.js";
 import { friendlyVideoTitle } from "../video-title/videoTitle.js";
 import { addViralScores, computeViralScores } from "../viral-score/computeViralScores.js";
 import { addedLabel, headerLine, processingPercent, sourceOf, statusText, topClips, videoState } from "./summarize.js";
 
 const FEATURED_CLIPS = 4;
+const SHORTS_ON_HOME = 4;
 
 /*
   Everything the dashboard shows, read from the job folders (there is no database): one summary per video, the newest video whose
@@ -61,6 +63,7 @@ export async function getDashboard(now = new Date()) {
       shortsDone: shorts.done,
       shortsTotal: shorts.total,
       error: state === "failed" ? status.error ?? shorts.error ?? "This video could not be finished." : null,
+      expiresAt: job.expiresAt ?? null,
       durationSeconds: clipsResult?.durationSeconds ?? null,
       moments: clipsResult?.clips.length ?? null,
       previewStart: clipsResult?.clips[0]?.start ?? 0, // the card plays from the first clip
@@ -76,7 +79,27 @@ export async function getDashboard(now = new Date()) {
     processing: processing.slice(0, 1),
     processingCount: processing.length,
     featured,
+    latestShorts: await readyShorts(videos[0]),
+    now: now.getTime(),
   };
+}
+
+// The newest video's best finished shorts, for the row beside "Latest project" on Home. None while it is still being worked on.
+async function readyShorts(video) {
+  if (video?.state !== "ready") return [];
+  const clipsResult = await readJobJsonIfExists(video.jobId, "clips.json");
+  const viralScore = await readJobJsonIfExists(video.jobId, "viral-score.json");
+  if (!clipsResult || !viralScore) return [];
+
+  const shorts = [];
+  for (const clip of topClips(addViralScores(clipsResult, viralScore).clips, Infinity)) {
+    if (shorts.length === SHORTS_ON_HOME) break;
+    const status = await readStatus(video.jobId, `final-${clip.rank}-status.json`);
+    if (status.state !== "done" || !(await jobFileExists(video.jobId, `cover-${clip.rank}.jpg`))) continue;
+    const made = await stat(path.join(getJobFolder(video.jobId), `final-${clip.rank}.mp4`)).catch(() => null);
+    if (made) shorts.push({ rank: clip.rank, title: clip.title, score: clip.viral.score, version: Math.round(made.mtimeMs) });
+  }
+  return shorts;
 }
 
 // The best clips of one video, with the score details for the "Why" panel and whether each short is finished.

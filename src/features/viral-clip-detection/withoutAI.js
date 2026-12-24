@@ -1,4 +1,4 @@
-import { getFirstSentence, scoreCuriosity } from "../viral-score/signals.js";
+import { scoreCuriosity } from "../viral-score/signals.js";
 import { BEST_SCORE, WORST_SCORE } from "./askGroq.js";
 
 /*
@@ -21,15 +21,18 @@ export function scoreOpeningsWithRules(openings) {
   });
 }
 
-const MAX_TITLE_WORDS = 8;
+// Speech can go on for a long time without a full stop. Only such a run-on is cut.
+const MAX_TITLE_WORDS = 30;
 
 // What the page shows under the title, instead of the AI's description.
 const REASON = "Picked by its measured score. The AI was not available to describe it.";
 
-// A title from the clip's own words: its first sentence, cut to 8 words.
+// A title from the clip's own words: its first sentence, whole (without its full stop). "…" shows when it had to be cut.
 export function titleWithoutAI(text) {
-  const words = getFirstSentence(text)
-    .replace(/[.?!]+$/, "")
+  const end = /[.?!](\s|$)/.exec(text); // where the first sentence ends
+  const sentence = end ? text.slice(0, end.index + 1) : text;
+  const words = sentence
+    .replace(/\.+$/, "")
     .split(/\s+/)
     .filter(Boolean);
   if (words.length === 0) return { title: "Untitled clip", reason: REASON };

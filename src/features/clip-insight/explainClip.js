@@ -13,8 +13,8 @@ import { explainWithoutAI } from "./explainWithoutAI.js";
     - engaging: what keeps a viewer watching,
     - improve: what could be better.
   The AI (see askGroq.js) reads the words of the clip and writes it. When the AI cannot be used for now, a basic explanation is built from the
-  clip's own numbers and words (explainWithoutAI.js), so the button always works. The result is saved in why-<rank>.json and made again only
-  when the hook that is drawn has changed.
+  clip's own numbers and words (explainWithoutAI.js), so the button always works. The result is saved in why-<rank>.json. An answer from the
+  AI is used again until the hook that is drawn changes. A basic one is not: opening the page again asks the AI again.
 */
 export const getInsightFileName = (rank) => `why-${rank}.json`;
 
@@ -63,7 +63,7 @@ function tidy(answer) {
   };
 }
 
-// The explanation for one clip: from the saved file when the hook is the same, else made now (and saved).
+// The explanation for one clip: the saved AI answer when the hook is the same, else made now (and saved).
 export async function explainClip(jobId, rank) {
   const { clips } = await readJobJson(jobId, "clips.json");
   const clip = clips.find((candidate) => candidate.rank === rank);
@@ -72,7 +72,7 @@ export async function explainClip(jobId, rank) {
   const hookText = written ? (written.hooks[written.chosen] ?? "") : "";
 
   const saved = await readJobJsonIfExists(jobId, getInsightFileName(rank));
-  if (saved && saved.hookText === hookText) return saved;
+  if (saved && saved.hookText === hookText && saved.source !== "basic") return saved;
 
   const transcript = await readJobJsonIfExists(jobId, "transcript.json");
   const clipText = getClipText(transcript?.segments ?? [], clip.start, clip.end);

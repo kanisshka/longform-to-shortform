@@ -1,7 +1,7 @@
 // Automatic tests for planning the camera path. Run them with:  node --test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getCropSize, holdSteady, planCameraPath, splitIntoShots } from "./cameraPath.js";
+import { findWholePictureStretches, getCropSize, holdSteady, isSpeakerFace, planCameraPath, splitIntoShots } from "./cameraPath.js";
 import { measureShakiness } from "./shakiness.js";
 
 const WIDTH = 1280;
@@ -36,7 +36,8 @@ test("a small face makes the window zoom in a little, a big face does not", () =
 });
 
 test("the window never leaves the video", () => {
-  const result = plan(Array(9).fill([5, 5, 100])); // a face in the very corner
+  const result = plan(Array(9).fill([55, 55, 100])); // a face in the very corner
+  assert.equal(result.mode, "tracked");
   for (const { x, y } of result.keyframes) {
     assert.ok(x >= 0 && y >= 0 && x + result.crop.width <= WIDTH && y + result.crop.height <= HEIGHT);
   }
@@ -139,20 +140,47 @@ test("holdSteady leaves the camera alone inside the dead zone and follows with s
   assert.deepEqual(holdSteady([100, 130, 160, 100], 10), [100, 120, 150, 110]);
 });
 
-test("a stretch with no speaker (a slide, a screen recording) is shown whole, not cropped", async () => {
-  const { findFaceless } = await import("./cameraPath.js");
-  const face = { cx: 640, cy: 300, height: 120 };
-  const samples = [];
-  for (let i = 0; i < 30; i++) samples.push({ t: i / 3, face: i >= 6 && i < 18 ? null : face }); // no face from 2.0 s to 6.0 s
-  assert.deepEqual(findFaceless(samples, 10), [{ start: 2, end: 6 }]);
+// ---------- The framing rule: a speaker is followed, everything else is shown whole ----------
+
+const speaker = { cx: 640, cy: 300, height: 120 };
+// Pictures every third of a second; `faceAt(i)` gives the face of picture i.
+const film = (count, faceAt) => Array.from({ length: count }, (_, i) => ({ t: i / 3, face: faceAt(i) }));
+const whole = (samples, endTime, cuts) => findWholePictureStretches({ samples, cuts, endTime, sourceWidth: WIDTH, sourceHeight: HEIGHT });
+
+test("a stretch with no speaker (a slide, a screen recording) is shown whole, not cropped", () => {
+  assert.deepEqual(whole(film(30, (i) => (i >= 6 && i < 18 ? null : speaker)), 10), [{ start: 2, end: 6 }]); // no face from 2 s to 6 s
 });
 
-test("a short moment without a face (a turned head) does not switch to the whole picture", async () => {
-  const { findFaceless } = await import("./cameraPath.js");
-  const face = { cx: 640, cy: 300, height: 120 };
-  const samples = [];
-  for (let i = 0; i < 30; i++) samples.push({ t: i / 3, face: i >= 6 && i < 9 ? null : face }); // 1 second
-  assert.deepEqual(findFaceless(samples, 10), []);
+test("a short moment without a face (a turned head) does not switch to the whole picture", () => {
+  assert.deepEqual(whole(film(30, (i) => (i >= 6 && i < 9 ? null : speaker)), 10), []); // 1 second, same camera shot
+});
+
+test("a product shot is shown whole from its cut to the next cut, however short it is", () => {
+  const samples = film(15, (i) => (i >= 6 && i < 9 ? null : speaker)); // the product is on screen from 1.9 s to 2.75 s
+  assert.deepEqual(whole(samples, 5, [1.9, 2.75]), [{ start: 1.9, end: 2.75 }]);
+  assert.deepEqual(whole(samples, 5), []); // the same second without cuts is only a turned head
+});
+
+test("a product shot with one wrong detection in it is still shown whole", () => {
+  const samples = film(15, (i) => (i < 6 || i === 8 ? speaker : null));
+  assert.deepEqual(whole(samples, 5, [1.95]), [{ start: 1.95, end: 5 }]);
+});
+
+test("a face cut off by the edge of the picture is not a speaker facing the camera", () => {
+  const cutOff = { cx: 300, cy: 20, height: 200 }; // 40% of it is above the picture: the camera is showing her hands
+  assert.equal(isSpeakerFace(cutOff, WIDTH, HEIGHT), false);
+  assert.equal(isSpeakerFace({ cx: 300, cy: 90, height: 200 }, WIDTH, HEIGHT), true); // only 5% outside: a close-up
+  assert.equal(isSpeakerFace({ cx: 10, cy: 300, height: 200, width: 160 }, WIDTH, HEIGHT), false); // half out on the left
+  assert.deepEqual(whole(film(15, (i) => (i < 6 ? speaker : cutOff)), 5, [1.95]), [{ start: 1.95, end: 5 }]);
+});
+
+test("the window moves on the exact cut, not between two pictures", () => {
+  const samples = pictures([...Array(6).fill([1000, 300, 200]), ...Array(6).fill([250, 300, 200])]);
+  const { keyframes, crop } = planCameraPath({ samples, sourceWidth: WIDTH, sourceHeight: HEIGHT, clipSeconds: 4, cuts: [1.9583] });
+  const middle = (key) => key.x + crop.width / 2;
+  assert.ok(keyframes.some((key) => key.t === 1.958), "a position exactly on the cut");
+  assert.ok(keyframes.filter((key) => key.t < 1.958).every((key) => middle(key) > 900));
+  assert.ok(keyframes.filter((key) => key.t >= 1.958).every((key) => middle(key) < 400));
 });
 
 test("a clip with too few faces is shown whole, and the plan says so", () => {
@@ -161,11 +189,9 @@ test("a clip with too few faces is shown whole, and the plan says so", () => {
   assert.deepEqual(plan.fitSegments, [{ start: 0, end: 20 }]);
 });
 
-test("a tiny face (a webcam corner over a screen share) counts as no speaker, so the whole picture is shown", async () => {
-  const { findFaceless } = await import("./cameraPath.js");
+test("a tiny face (a webcam corner over a screen share) counts as no speaker, so the whole picture is shown", () => {
   const big = { cx: 600, cy: 300, height: 200 };
   const tiny = { cx: 1100, cy: 600, height: 40 };
   const samples = [big, big, tiny, tiny, tiny, tiny, tiny, tiny, big].map((face, i) => ({ t: i / 3, face }));
-  assert.deepEqual(findFaceless(samples, 3, HEIGHT), [{ start: 2 / 3, end: 8 / 3 }]);
-  assert.deepEqual(findFaceless(samples, 3), []); // without the picture height the old rule applies
+  assert.deepEqual(whole(samples, 3, [2 / 3, 8 / 3]), [{ start: 2 / 3, end: 8 / 3 }]);
 });

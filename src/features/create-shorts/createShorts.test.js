@@ -58,6 +58,7 @@ test("a short is made for every clip, one after the other, and the progress coun
     });
     assert.deepEqual(order, ["start 1", "end 1", "start 2", "end 2", "start 3", "end 3"]); // never two at once
     assert.deepEqual(seen.map(({ done }) => done), [0, 1, 2]);
+    assert.deepEqual(seen.map(({ current }) => current), [1, 2, 3]); // the page is told which short is being made
     assert.ok(seen.every(({ state, total }) => state === "running" && total === 3));
     assert.deepEqual(await describeShortsBatch(jobId), { state: "done", done: 3, total: 3, failed: 0 });
   });

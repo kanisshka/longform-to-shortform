@@ -102,7 +102,7 @@
   border-radius: 12px;
   font: inherit;
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 550;
   cursor: pointer;
 }
 .barUpload {
@@ -184,7 +184,7 @@
 }
 .seeAll {
   color: var(--paper);
-  font-weight: 600;
+  font-weight: 500;
   text-underline-offset: 4px;
 }
 .empty {
@@ -274,7 +274,7 @@
   color: #141413;
   font-family: var(--mono);
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-weight: 550;
 }
 .tileRange {
   color: var(--muted);
@@ -284,13 +284,13 @@
 .tileScore {
   margin-left: auto;
   font-size: 1.375rem;
-  font-weight: 700;
+  font-weight: 550;
   font-stretch: 75%;
   line-height: 1;
 }
 .tileTitle {
   font-size: 0.9375rem;
-  font-weight: 700;
+  font-weight: 550;
   line-height: 1.3;
 }
 .tileNote {
@@ -356,7 +356,7 @@
 .cardTitle {
   margin: 0;
   font-size: 1.375rem;
-  font-weight: 700;
+  font-weight: 550;
 }
 .cardText {
   margin: 0;
@@ -406,7 +406,7 @@
   background: var(--accent);
   border-color: var(--accent);
   color: #141413;
-  font-weight: 700;
+  font-weight: 550;
 }
 .outlineButton {
   align-self: flex-start;
@@ -417,7 +417,7 @@
   border: 1px solid #3b3b38;
   border-radius: 10px;
   color: var(--paper);
-  font-weight: 700;
+  font-weight: 550;
   text-decoration: none;
 }
 .outlineButton:hover {
@@ -487,7 +487,7 @@
   display: block;
   color: var(--paper);
   font-size: 1.125rem;
-  font-weight: 700;
+  font-weight: 550;
   text-decoration: none;
 }
 .videoLink:hover {
@@ -504,14 +504,14 @@
   white-space: nowrap;
   align-items: center;
   gap: 10px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .status[data-state="ready"] {
   padding: 4px 10px;
   border-radius: 6px;
   background: var(--accent);
   color: #141413;
-  font-weight: 700;
+  font-weight: 550;
 }
 .status[data-state="failed"] {
   color: #ff9b80;
@@ -593,7 +593,7 @@
   border-radius: 10px;
   font: inherit;
   font-size: 0.875rem;
-  font-weight: 650;
+  font-weight: 500;
   cursor: pointer;
 }
 .confirmYes {

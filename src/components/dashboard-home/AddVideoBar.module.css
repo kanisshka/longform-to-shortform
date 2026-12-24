@@ -33,7 +33,7 @@
   background: transparent;
   color: var(--paper);
   font: inherit;
-  font-weight: 650;
+  font-weight: 500;
   cursor: pointer;
 }
 .upload:hover {
@@ -47,8 +47,25 @@
   gap: 4px;
   padding-left: 12px;
 }
-.youtube {
+.linkIcon {
   flex: none;
+  opacity: 0.55;
+}
+/* the site's logo, once the pasted link is recognised */
+.found {
+  flex: none;
+  animation: found 250ms ease;
+}
+@keyframes found {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .found {
+    animation: none;
+  }
 }
 .input {
   flex: 1;
@@ -78,7 +95,7 @@
   background: var(--paper);
   color: #141413;
   font: inherit;
-  font-weight: 700;
+  font-weight: 550;
   cursor: pointer;
 }
 .go:hover {
@@ -113,7 +130,7 @@
 .heading {
   margin: 0;
   font-size: var(--text-h1);
-  font-weight: 600; /* lighter than the other page titles */
+  font-weight: 500; /* lighter than the other page titles */
 }
 .lead {
   margin: 0;

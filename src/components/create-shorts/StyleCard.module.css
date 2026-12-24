@@ -72,7 +72,7 @@
 
 .card[aria-pressed="true"] .name {
   color: var(--color-text);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* no demo picture: the look's text on a plain dark tile */

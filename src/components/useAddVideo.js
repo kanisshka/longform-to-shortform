@@ -36,7 +36,12 @@ export function useAddVideo() {
       return;
     }
     run(
-      () => addVideoFromLink(checked.url, (percent) => setState({ status: "busy", message: `Downloading the video, ${percent}%`, percent })),
+      () =>
+        addVideoFromLink(
+          checked.url,
+          (percent) => setState({ status: "busy", message: `Downloading the video, ${percent}%`, percent }),
+          () => setState({ status: "busy", message: "Checking your video", percent: null }),
+        ),
       "Looking up the video",
     );
   }
@@ -48,7 +53,7 @@ export function useAddVideo() {
       setState({ status: "error", message: fileError, percent: null });
       return;
     }
-    run(() => addVideoFile(file), "Uploading your video");
+    run(() => addVideoFile(file), "Uploading and checking your video");
   }
 
   function clearError() {

@@ -104,12 +104,43 @@ export async function transcribeAudio(
   }
 
   if (segments.length === 0) {
-    throw new Error("No speech was found in this video.");
+    throw new NoSpeechError("No speech was found in this video.");
   }
 
   const transcript = { language: language ?? detectedLanguage, segments, words: cleanWordTimes(words) };
   await writeJobJson(jobId, "transcript.json", transcript);
   return transcript;
+}
+
+export class NoSpeechError extends Error {}
+
+export const countWords = (segments) => segments.reduce((sum, { text }) => sum + text.split(/\s+/).filter(Boolean).length, 0);
+
+const SAMPLE_SECONDS = 30;
+const SAMPLE_PLACES = [0.2, 0.5, 0.8]; // where the samples start, as a share of the video
+
+/*
+  A quick listen before a video is accepted (features/add-video/checkNewVideo.js): three 30-second samples instead of the whole
+  video (a video of 90 seconds or less is heard whole). It stops as soon as `enough` words are heard. Reads audio.wav.
+  Returns { words, heardEverything }. It never waits for the free limit: it fails at once instead.
+*/
+export async function listenToSamples(jobId, enough) {
+  checkGroqKey();
+  const jobFolder = getJobFolder(jobId);
+  const { audioFileName, durationSeconds } = await readJobJson(jobId, "audio.json");
+  const heardEverything = durationSeconds <= SAMPLE_PLACES.length * SAMPLE_SECONDS;
+  const pieces = heardEverything
+    ? [{ start: 0, end: durationSeconds }]
+    : SAMPLE_PLACES.map((place) => Math.round(place * durationSeconds)).map((start) => ({ start, end: Math.min(durationSeconds, start + SAMPLE_SECONDS) }));
+
+  let words = 0;
+  for (const [index, piece] of pieces.entries()) {
+    const audio = await squeezeAudio(jobFolder, audioFileName, piece, durationSeconds);
+    const reply = await requestPieceTranscript(jobId, audio, getSpokenLanguage(), index, { maxWaitSeconds: 0, sleepSeconds: sleep });
+    words += countWords(readSegments(reply, piece.start));
+    if (words >= enough) break;
+  }
+  return { words, heardEverything };
 }
 
 // The language code to tell Whisper, or null to let Whisper work it out.

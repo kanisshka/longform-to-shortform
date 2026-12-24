@@ -23,6 +23,18 @@ test("no face means no rectangle and the wanted spot is kept", () => {
   assert.equal(placeHookAwayFromFace({ wanted: 0.46, hookHeight: 0.08, face: null }), 0.46);
 });
 
+test("a face seen at another moment is not in the cover's picture, so it does not move the hook", () => {
+  const face = tracked.samples[0].face;
+  // a slide for 19 seconds, then the speaker: the cover is taken from the slide at second 1
+  const slideFirst = { ...tracked, fitSegments: [{ start: 0, end: 19.4 }], cuts: [19.4], samples: [{ t: 1, face: null }, { t: 19.67, face }] };
+  assert.equal(faceRectOnCover(slideFirst, 1), null);
+  // the speaker comes on just after the cover's moment: still not in the picture
+  assert.equal(faceRectOnCover({ ...tracked, cuts: [1.1], samples: [{ t: 1.33, face }] }, 1), null);
+  assert.equal(faceRectOnCover({ ...tracked, fitSegments: [{ start: 0, end: 1.1 }], samples: [{ t: 1.33, face }] }, 1), null);
+  // one picture where the face was missed: the one just before it, in the same shot, still counts
+  assert.ok(faceRectOnCover({ ...tracked, samples: [{ t: 0.67, face }, { t: 1, face: null }] }, 1));
+});
+
 test("the hook moves off a face it would cover, to the nearest free side", () => {
   const face = { top: 0.15, bottom: 0.35 };
   const spot = placeHookAwayFromFace({ wanted: 0.22, hookHeight: 0.08, face });

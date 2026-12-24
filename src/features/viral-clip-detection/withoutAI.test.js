@@ -29,13 +29,15 @@ test("a title is the first sentence of the clip, without its full stop", () => {
   assert.equal(title, "Most people quit in week two");
 });
 
-test("a title is cut to 8 words, and the cut is shown", () => {
-  const { title } = titleWithoutAI("I lost twenty pounds without going to the gym and it started with one boring rule");
-  assert.equal(title, "I lost twenty pounds without going to the…");
+test("a long sentence is kept whole, and a question keeps its question mark", () => {
+  const sentence = "Do you think most young adults are just born good communicators or is it something that they have to learn and train?";
+  assert.equal(titleWithoutAI(`${sentence} I think so.`).title, sentence);
 });
 
-test("a sentence of exactly 8 words is not cut", () => {
-  assert.equal(titleWithoutAI("One two three four five six seven eight.").title, "One two three four five six seven eight");
+test("only a run-on past 30 words is cut, and the cut is shown", () => {
+  const words = (count) => Array.from({ length: count }, (_, i) => `word${i + 1}`).join(" ");
+  assert.equal(titleWithoutAI(`${words(30)}.`).title, words(30));
+  assert.equal(titleWithoutAI(words(45)).title, `${words(30)}…`);
 });
 
 test("a clip with no words gets a placeholder title", () => {

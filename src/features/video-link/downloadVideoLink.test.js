@@ -4,7 +4,7 @@ import { access, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 import { getJobFolder, readJobJson } from "../viral-clip-detection/jobStorage.js";
-import { cookieArgs, downloadVideoLink, explainFailure, LinkError } from "./downloadVideoLink.js";
+import { cookieArgs, downloadVideoLink, explainFailure, formatFor, LinkError } from "./downloadVideoLink.js";
 
 const LINK = "https://youtu.be/Dg3yC82J7To?si=abc";
 const exists = (folder) => access(folder).then(() => true, () => false);
@@ -27,7 +27,7 @@ function fakeYtDlp(info, { failDownloadWith } = {}) {
 }
 
 test("downloads the video into a new job folder, with a job.json like an upload's", async () => {
-  const fake = fakeYtDlp({ title: 'Why "this" works: a/b', duration: 300 });
+  const fake = fakeYtDlp({ title: 'Why "this" works: 1:1\tand 24/7?  <a|b>', duration: 300 });
   const jobId = await downloadVideoLink(LINK, { runYtDlp: fake.run });
   try {
     await checkDownloadedJob(jobId, fake);
@@ -40,7 +40,7 @@ async function checkDownloadedJob(jobId, fake) {
   const job = await readJobJson(jobId, "job.json");
   assert.equal(job.jobId, jobId);
   assert.equal(job.videoFileName, "video.mp4");
-  assert.equal(job.originalFileName, "Why this works a b.mp4"); // unsafe characters are gone
+  assert.equal(job.originalFileName, 'Why "this" works: 1:1 and 24/7? a b.mp4'); // punctuation stays, odd signs are gone
   assert.equal(job.sizeBytes, 13);
   assert.equal(job.sourceUrl, "https://www.youtube.com/watch?v=Dg3yC82J7To");
   assert.deepEqual(await readdir(getJobFolder(jobId)), ["job.json", "video.mp4"]);
@@ -53,10 +53,22 @@ async function checkDownloadedJob(jobId, fake) {
   }
 }
 
+test("a title that is already a file name does not get a second ending", async () => {
+  const fake = fakeYtDlp({ title: "Big Buck Bunny.mp4", duration: 100 });
+  const jobId = await downloadVideoLink(LINK, { runYtDlp: fake.run });
+  const { originalFileName } = await readJobJson(jobId, "job.json");
+  await rm(getJobFolder(jobId), { recursive: true, force: true });
+  assert.equal(originalFileName, "Big Buck Bunny.mp4");
+});
+
 test("refuses a bad link, a live stream and a video over 2 hours, without downloading or leaving a folder", async () => {
   const badLink = fakeYtDlp({});
-  await assert.rejects(downloadVideoLink("https://vimeo.com/1", { runYtDlp: badLink.run }), LinkError);
+  await assert.rejects(downloadVideoLink("https://example.com/1", { runYtDlp: badLink.run }), LinkError);
   assert.equal(badLink.calls.length, 0); // not even looked up
+
+  const short = fakeYtDlp({ title: "x", duration: 59 });
+  await assert.rejects(downloadVideoLink(LINK, { runYtDlp: short.run }), /shorter than 1 minute/);
+  assert.equal(short.calls.length, 1); // refused after the look-up, nothing downloaded
 
   const live = fakeYtDlp({ title: "x", is_live: true });
   await assert.rejects(downloadVideoLink(LINK, { runYtDlp: live.run }), /live stream/);
@@ -70,7 +82,7 @@ test("refuses a bad link, a live stream and a video over 2 hours, without downlo
 
 test("a failed download deletes the half-made job folder and explains why", async () => {
   const failure = Object.assign(new Error("failed"), { stderr: "ERROR: [youtube] abc: Private video. Sign in if you've been granted access" });
-  const fake = fakeYtDlp({ title: "x", duration: 10 }, { failDownloadWith: failure });
+  const fake = fakeYtDlp({ title: "x", duration: 100 }, { failDownloadWith: failure });
 
   await assert.rejects(downloadVideoLink(LINK, { runYtDlp: fake.run }), /This video is private/);
   assert.equal(await exists(fake.folder), false);
@@ -79,7 +91,7 @@ test("a failed download deletes the half-made job folder and explains why", asyn
 test("a download that leaves no video file is an error, not an empty job", async () => {
   let folder;
   const run = async (args) => {
-    if (args.includes("--dump-single-json")) return JSON.stringify({ title: "x", duration: 10 });
+    if (args.includes("--dump-single-json")) return JSON.stringify({ title: "x", duration: 100 });
     folder = path.dirname(args[args.indexOf("-o") + 1]);
     return "";
   };
@@ -101,7 +113,13 @@ test("explainFailure gives a plain message for each usual problem", () => {
   assert.match(say({ stderr: "ERROR: [youtube] aaaaaaaaaaa: This video is unavailable" }), /unavailable. It may have been removed/);
   assert.match(say({ stderr: "Sign in to confirm you're not a bot" }), /upload the video file/);
   assert.match(say({ stderr: "ERROR: Sign in to confirm your age" }), /age-restricted/);
-  assert.match(say({ stderr: "ERROR: Unable to download webpage: getaddrinfo failed" }), /connection to YouTube/);
+  assert.match(say({ stderr: "ERROR: Unable to download webpage: getaddrinfo failed" }), /connection to the video's website failed/);
+  // The website saying no is not a connection problem, even though the message also says "unable to download".
+  assert.match(say({ stderr: "ERROR: unable to download video data: HTTP Error 403: Forbidden" }), /not letting us download/);
+  assert.match(say({ stderr: "ERROR: [youtube] aaaaaaaaaaa: The page needs to be reloaded." }), /not letting us download/);
+  // Nothing at that address (Google Drive answers like this for a wrong link), or a sign-in is needed: not connection problems.
+  assert.match(say({ stderr: "ERROR: [GoogleDrive] abc: Unable to download JSON metadata: HTTP Error 404: Not Found" }), /could not find a video at this link/);
+  assert.match(say({ stderr: "ERROR: Unable to download webpage: HTTP Error 401: Unauthorized" }), /when signed in/);
   assert.match(say({ stderr: "something odd" }), /could not be downloaded/);
 });
 
@@ -117,6 +135,22 @@ test("tells the caller how far the download is, once per new percentage", async 
   const jobId = await downloadVideoLink(LINK, { runYtDlp: run, onProgress: (percent) => percents.push(percent) });
   await rm(getJobFolder(jobId), { recursive: true, force: true });
   assert.deepEqual(percents, [10, 50, 99]); // the repeated 10 is only reported once
+});
+
+test("for a long video it only asks for pictures light enough to stay under 4 GB", async () => {
+  // 90 minutes leaves room for 5688 thousand bits a second: Twitch's 1080p (7625) is too heavy, its 720p (3260) fits.
+  assert.match(formatFor(5436), /^bv\*\[height<=1080\]\[tbr<=\?5688\]\+ba\[ext=m4a\]\/b\[height<=1080\]\[tbr<=\?5688\]\//);
+  assert.ok(!formatFor(NaN).includes("tbr")); // length not known: no limit on the picture
+
+  // The download uses the rule for the video's own length.
+  const fake = fakeYtDlp({ title: "x", duration: 5436 });
+  const jobId = await downloadVideoLink(LINK, { runYtDlp: fake.run });
+  await rm(getJobFolder(jobId), { recursive: true, force: true });
+  const [lookUp, download] = fake.calls;
+  assert.equal(lookUp[lookUp.indexOf("-f") + 1], formatFor());
+  assert.equal(download[download.indexOf("-f") + 1], formatFor(5436));
+  // Both calls put H.264 and plain files first, so the look-up describes what is downloaded.
+  for (const args of fake.calls) assert.equal(args[args.indexOf("-S") + 1], "res:1080,vcodec:h264,proto");
 });
 
 test("cookie settings: none by default, a known browser or a file when set, and nothing odd is passed on", () => {

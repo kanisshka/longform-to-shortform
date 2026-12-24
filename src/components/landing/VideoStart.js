@@ -43,7 +43,7 @@ export default function VideoStart({ id, fieldClassName = "", showUpload = true 
           id={id}
           className={styles.fieldInput}
           type="url"
-          placeholder="Paste a YouTube link"
+          placeholder="Paste a video link"
           value={link}
           onChange={(event) => {
             setLink(event.target.value);

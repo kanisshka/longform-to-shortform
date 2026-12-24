@@ -23,7 +23,7 @@ const ITEMS = [
   { label: "My clips", href: "/videos", icon: <Icon><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M10 9.5l5 2.5-5 2.5z" /></Icon> },
 ];
 
-// The logo mark and the open/close button on top (the logo goes to the landing page), then Home, My clips and Settings.
+// The logo mark and the open/close button on top (the logo goes to the landing page), then Home and My clips, and Settings at the bottom.
 export default function SideNav() {
   const pathname = usePathname();
   const router = useRouter();
@@ -93,54 +93,55 @@ export default function SideNav() {
               </li>
             );
           })}
-
-          <li className={styles.settingsItem} ref={settingsRef}>
-            {settingsOpen && (
-              <div className={styles.settings} role="dialog" aria-label="Settings">
-                <p className={styles.settingsTitle}>Account</p>
-                <div className={styles.account}>
-                  <span className={styles.accountIcon} aria-hidden="true">
-                    <Small>
-                      <circle cx="12" cy="8" r="4" />
-                      <path d="M4 21a8 8 0 0 1 16 0" />
-                    </Small>
-                  </span>
-                  <span>
-                    <strong>Your account</strong>
-                    <small>Signed in</small>
-                  </span>
-                </div>
-                <div className={styles.menuLine} aria-hidden="true" />
-                <button type="button" className={styles.menuItem} onClick={signOut}>
-                  <Small>
-                    <path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H10" />
-                  </Small>
-                  Logout
-                </button>
-              </div>
-            )}
-            <button
-              type="button"
-              className={`${styles.navItem} ${styles.hasTip}`}
-              aria-label="Settings"
-              aria-haspopup="dialog"
-              aria-expanded={settingsOpen}
-              onClick={() => setSettingsOpen((value) => !value)}
-            >
-              <Icon>
-                <circle cx="12" cy="12" r="3" />
-                <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
-              </Icon>
-              <span className={styles.label}>Settings</span>
-              {!settingsOpen && (
-                <span className={styles.tip} aria-hidden="true">
-                  Settings
-                </span>
-              )}
-            </button>
-          </li>
         </ul>
       </nav>
+
+      {/* Settings sits at the very bottom of the bar, apart from the pages */}
+      <div className={styles.settingsItem} ref={settingsRef}>
+        {settingsOpen && (
+          <div className={styles.settings} role="dialog" aria-label="Settings">
+            <p className={styles.settingsTitle}>Account</p>
+            <div className={styles.account}>
+              <span className={styles.accountIcon} aria-hidden="true">
+                <Small>
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21a8 8 0 0 1 16 0" />
+                </Small>
+              </span>
+              <span>
+                <strong>Your account</strong>
+                <small>Signed in</small>
+              </span>
+            </div>
+            <div className={styles.menuLine} aria-hidden="true" />
+            <button type="button" className={styles.menuItem} onClick={signOut}>
+              <Small>
+                <path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H10" />
+              </Small>
+              Logout
+            </button>
+          </div>
+        )}
+        <button
+          type="button"
+          className={`${styles.navItem} ${styles.hasTip}`}
+          aria-label="Settings"
+          aria-haspopup="dialog"
+          aria-expanded={settingsOpen}
+          onClick={() => setSettingsOpen((value) => !value)}
+        >
+          <Icon>
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+          </Icon>
+          <span className={styles.label}>Settings</span>
+          {!settingsOpen && (
+            <span className={styles.tip} aria-hidden="true">
+              Settings
+            </span>
+          )}
+        </button>
+      </div>
       </div>
     </aside>
   );

@@ -1,0 +1,48 @@
+/* Up to four tall pictures in a row, beside the latest video (under it when there is no room). */
+.row {
+  flex: 1 1 360px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 108px));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.short {
+  position: relative;
+  display: block;
+  aspect-ratio: 9 / 16; /* the room is kept before the picture arrives, so nothing jumps */
+  overflow: hidden;
+  border-radius: 12px;
+  background: #1c1c1a;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.short img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.short:hover,
+.short:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.45);
+}
+.short:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+/* the recommendation badge, a size smaller for these small pictures */
+.short .badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 7px;
+  font-size: 0.6875rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .short:hover,
+  .short:focus-visible {
+    transform: none;
+  }
+}

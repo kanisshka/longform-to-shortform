@@ -47,7 +47,7 @@ export async function extractAudio(jobId) {
 }
 
 // Confirms the file is a video with a sound track, and returns its length in seconds.
-async function readVideoDuration(videoPath) {
+export async function readVideoDuration(videoPath) {
   const output = await runFfmpegTool(
     "ffprobe",
     ["-v", "error", "-show_entries", "format=duration:stream=codec_type", "-of", "json", videoPath],

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import FinalPanel from "./FinalPanel";
+import ScoreBadge from "./ScoreBadge";
 import styles from "./ClipDialog.module.css";
 
 /*
@@ -10,7 +11,7 @@ import styles from "./ClipDialog.module.css";
   It is a native <dialog>, so Escape closes it, the keyboard stays inside it and screen readers know it is a window.
 */
 export default function ClipDialog({ jobId, clip, job, makingShorts, onClose }) {
-  const { position, title } = clip;
+  const { title } = clip;
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -33,9 +34,7 @@ export default function ClipDialog({ jobId, clip, job, makingShorts, onClose }) 
     >
       <div className={styles.content}>
         <header className={styles.header}>
-          <span className={styles.rank} aria-hidden="true">
-            {position}
-          </span>
+          <ScoreBadge score={clip.viral.score} />
           <h2 id={`clip-title-${clip.rank}`} className={styles.title}>
             {title}
           </h2>

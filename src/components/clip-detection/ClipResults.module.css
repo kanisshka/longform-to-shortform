@@ -12,7 +12,7 @@
   gap: 4px 16px;
   margin-bottom: 10px;
   font-size: 1.25rem;
-  font-weight: 700;
+  font-weight: 550;
 }
 .hint {
   color: var(--color-text-muted);
@@ -39,7 +39,7 @@
    (--pic-h). The grid is exactly as wide as its pictures, so the cards keep their 9:16 shape. */
 @media (min-width: 900px) {
   .grid {
-    --pic-h: clamp(120px, calc((100dvh - var(--chrome, 140px) - var(--rows) * var(--per-row, 80px)) / var(--rows)), 760px);
+    --pic-h: clamp(120px, calc((100dvh - var(--chrome, 140px) - var(--rows) * var(--per-row, 106px)) / var(--rows)), 760px);
     grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
     max-width: calc(var(--cols) * (var(--pic-h) * 9 / 16 + 22px) + (var(--cols) - 1) * 14px);
   }

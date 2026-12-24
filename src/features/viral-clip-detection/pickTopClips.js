@@ -4,8 +4,7 @@ import { writeClipTitle } from "./writeClipTitle.js";
 // No limit on the number of clips: every clip that is good enough is offered. (How many openings the AI judges is still
 // limited, see MAX_OPENINGS in rateOpenings.js, so the wait has an end.)
 export const MAX_CLIPS = Infinity;
-// The lowest viral score a clip may have to be offered: 50. That is the upper part of "Fair" (45 to 59) and everything above it
-// (see viral-score/combine.js getScoreLabel). Clips below 50 (the red zone) are left out.
+// The lowest viral score (out of 100) a clip may have to be offered. Clips below it are left out.
 // The thresholds are rules of thumb, not checked against real view counts.
 export const MIN_CLIP_SCORE = 50;
 

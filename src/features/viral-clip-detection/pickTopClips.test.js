@@ -52,7 +52,7 @@ test("keeps every good clip (no limit), unless the caller sets one", () => {
 
 test("clips below the minimum score are left out, so a video with two good moments gets two clips", () => {
   const clips = [clip(0, 25, 80), clip(30, 55, 65), clip(60, 85, 55), clip(90, 115, 49), clip(120, 145, 20)];
-  assert.deepEqual(startsOf(chooseTopClips(clips)), [0, 30, 60]); // "Fair" clips from 50 up are kept, the red zone (below 50) is left out
+  assert.deepEqual(startsOf(chooseTopClips(clips)), [0, 30, 60]); // clips from 50 up are kept, below 50 they are left out
   assert.equal(MIN_CLIP_SCORE, 50);
   assert.deepEqual(startsOf(chooseTopClips([clip(0, 25, 50), clip(30, 55, 49)])), [0]); // 50 is good enough, 49 is not
 });

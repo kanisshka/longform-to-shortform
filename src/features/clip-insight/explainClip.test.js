@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "node:test";
+import { writeJobJson } from "../viral-clip-detection/jobStorage.js";
+import { chatAnswer, withFakeGroq } from "../viral-clip-detection/withFakeGroq.js";
+import { withTempJob } from "../viral-clip-detection/withTempJob.js";
+import { explainClip } from "./explainClip.js";
 import { explainWithoutAI } from "./explainWithoutAI.js";
 
 const clipText = "Why do people avoid failing on purpose? Because failure feels like a verdict. But failing on purpose teaches you more than winning by luck.";
@@ -22,4 +26,27 @@ test("a clip that stops mid-sentence and has no hook is flagged", () => {
   assert.equal(result.hook.rating, "weak");
   assert.equal(result.ending.rating, "weak");
   assert.ok(result.improve.length >= 2);
+});
+
+test("a basic explanation is not kept for good: opening it again asks the AI, and the AI's answer is kept", async () => {
+  const limitReached = { status: 429, headers: { "retry-after": "1500" }, body: { error: { message: "Rate limit reached" } } };
+  const part = { rating: "ok", text: "From the AI." };
+  const fromAI = chatAnswer({ verdict: "Post it.", hook: part, middle: part, ending: part, engaging: ["A question."], improve: ["Nothing."] });
+  const warn = mock.method(console, "warn", () => {}); // the fallback is logged; keep the test output clean
+
+  try {
+    await withTempJob(async (jobId) => {
+      await writeJobJson(jobId, "clips.json", { clips: [{ rank: 1, start: 0, end: 10, title: "Failing on purpose", viralScore: 70 }] });
+      await writeJobJson(jobId, "transcript.json", { segments: [{ start: 0, end: 10, text: clipText }] });
+
+      await withFakeGroq([limitReached, fromAI], async (requests) => {
+        assert.equal((await explainClip(jobId, 1)).source, "basic"); // the free limit is used up
+        assert.equal((await explainClip(jobId, 1)).source, "ai"); // opened again: the AI is asked again
+        assert.equal((await explainClip(jobId, 1)).source, "ai"); // from now on the saved answer is used
+        assert.equal(requests.length, 2);
+      });
+    });
+  } finally {
+    warn.mock.restore();
+  }
 });

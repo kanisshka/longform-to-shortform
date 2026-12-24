@@ -8,7 +8,8 @@ import { readShortsSettings } from "./shortsSettings.js";
   (they all use the same CPU, so doing several at once would only make each one slower).
 
   The progress is saved in shorts-batch-status.json, in the same form as every other status (see jobStatus.js):
-    { state: "running", stage: "shorts", detail: { done: 2, total: 7, failed: 0 } }
+    { state: "running", stage: "shorts", detail: { done: 2, total: 7, failed: 0, current: 3 } }
+  `current` is the clip number (rank) of the short being made right now, so the page can show which one that is.
   A short that fails does not stop the others: it keeps its own status (and its own "Try again" on the page), and the batch
   counts it in `failed`. A short that is already made is not made again, so running this twice does no extra work.
 */
@@ -33,16 +34,19 @@ export async function makeAllShorts(jobId, { makeShort = defaultMakeShort } = {}
   const total = clips.clips.length;
   let done = 0;
   let failed = 0;
-  const report = (state) => writeStatus(jobId, { state, stage: "shorts", detail: { done, total, failed } }, BATCH_STATUS_FILE);
+  let current; // the short being made
+  const report = (state) => writeStatus(jobId, { state, stage: "shorts", detail: { done, total, failed, current } }, BATCH_STATUS_FILE);
 
   try {
-    await report("running");
+    // One report before each short: it names that short, and counts the ones before it.
     for (const { rank } of clips.clips) {
+      current = rank;
+      await report("running");
       const result = await makeShort(jobId, rank);
       if (result === "failed") failed++;
       done++;
-      await report("running");
     }
+    current = undefined; // a key without a value is left out of the file
     await report("done");
   } catch (error) {
     console.error("Making all the shorts failed:", error);
@@ -58,9 +62,10 @@ async function defaultMakeShort(jobId, rank) {
   return (await readStatus(jobId, `final-${rank}-status.json`)).state === "failed" ? "failed" : "made";
 }
 
-// What the page needs: { state: "idle" | "running" | "done" | "failed", done, total, failed }. "idle" for a video without shorts settings.
+// What the page needs: { state: "idle" | "running" | "done" | "failed", done, total, failed }, and `current` while one is being made.
+// "idle" for a video without shorts settings.
 export async function describeShortsBatch(jobId) {
   const status = await readStatus(jobId, BATCH_STATUS_FILE);
-  const { done = 0, total = 0, failed = 0 } = status.detail ?? {};
-  return { state: status.state, done, total, failed, ...(status.error && { error: status.error }) };
+  const { done = 0, total = 0, failed = 0, current } = status.detail ?? {};
+  return { state: status.state, done, total, failed, ...(status.state === "running" && current !== undefined && { current }), ...(status.error && { error: status.error }) };
 }

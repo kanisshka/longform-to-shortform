@@ -1,14 +1,21 @@
 import styles from "./ShortsProgress.module.css";
 
 /*
-  The banner at the top of the results of a video started with "Create shorts": how many shorts are made so far, and when it is
-  finished how many there are. It shows nothing for a video that was not started that way.
+  The message at the top of the results of a video started with "Create shorts": while they are being made, how many are ready;
+  afterwards, only what went wrong. It shows nothing for a video that was not started that way.
   `shorts` is { state, done, total, failed } (see describeShortsBatch in create-shorts/makeAllShorts.js).
 */
 export default function ShortsProgress({ shorts }) {
   if (!shorts || shorts.state === "idle") return null;
 
-  if (shorts.state === "running") return null; // the page shows the percentage screen while shorts are made
+  if (shorts.state === "running") {
+    return (
+      <p className={styles.text} role="status">
+        <span className={styles.spinner} aria-hidden="true" />
+        {shorts.total > 0 ? `Making your shorts: ${shorts.done - shorts.failed} of ${shorts.total} ready. Finished ones can be used right away.` : "Making your shorts…"}
+      </p>
+    );
+  }
 
   if (shorts.state === "failed") {
     return (

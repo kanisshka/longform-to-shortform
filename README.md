@@ -1,15 +1,20 @@
 # Long video to short clips
 
-Upload a long video. The app finds the moments most likely to work as short vertical clips (TikTok, Reels, Shorts), gives each one a title, a viral score and a hook line, and reframes it to 9:16.
+Upload a long video, or paste its link. The app finds the moments most likely to work as short vertical clips (TikTok, Reels, Shorts), gives each one a title, a viral score and a hook line, and reframes it to 9:16.
 
 The speech-to-text and the AI both run on Groq's free plan, so nothing heavy is installed on your computer.
 
 ## What you need
 
 - **Node.js 22 or newer**
-- **FFmpeg** (the full build, with `ffprobe`, `libx264` and `libopus`) on your PATH. Check with `ffmpeg -version`.
-- **yt-dlp**, only for pasting YouTube links (uploading a file works without it). Install it with `winget install yt-dlp` on Windows, `brew install yt-dlp` on Mac, or `pipx install yt-dlp` on Linux. Check with `yt-dlp --version`.
 - **Your own free Groq key**, made at https://console.groq.com/keys (no card needed)
+
+Nothing else has to be installed. The first time the app starts it downloads its own FFmpeg and yt-dlp (about 100 MB) into `storage/tools`, so the first start takes a minute or two. yt-dlp keeps itself up to date.
+
+## Which videos work
+
+- A file (MP4, MOV, M4V, WebM or MKV, up to 4 GB) or a link from YouTube, Twitch, Kick, Google Drive, Dropbox, Loom, Rumble, Dailymotion, Wistia, Vidyard or Streamable.
+- 1 minute to 2 hours long, with someone speaking. Anything else is refused when it is added, with the reason.
 
 ## Set up and run
 
@@ -31,7 +36,7 @@ GROQ_API_KEY=your-key-here
 npm run dev
 ```
 
-Open http://localhost:3000 and upload a video. A few minutes long is enough to try it. Uploaded videos and results go to the `storage/` folder, which is not part of the repository, so use your own test video.
+Open http://localhost:3000 and add a video. A few minutes long is enough to try it. Uploaded videos and results go to the `storage/` folder, which is not part of the repository, so use your own test video.
 
 ## Good to know
 
@@ -47,4 +52,4 @@ Open http://localhost:3000 and upload a video. A few minutes long is enough to t
 node --test
 ```
 
-The tests use a fake Groq, so they need no key and use none of your free limit.
+The tests use a fake Groq, so they need no key and use none of your free limit. They do run FFmpeg by name: have it on your PATH, or add the app's `storage/tools` folder to PATH.

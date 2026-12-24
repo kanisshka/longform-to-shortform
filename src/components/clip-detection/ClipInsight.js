@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { getRecommendation } from "@/features/viral-score/combine";
 import styles from "./ClipInsight.module.css";
 
 /*
@@ -8,14 +9,6 @@ import styles from "./ClipInsight.module.css";
   the hook, the middle, the ending, what keeps people watching and what could be better (see features/clip-insight).
 */
 const RATING_TEXT = { strong: "Strong", ok: "Fine", weak: "Weak" };
-
-function scoreWord(score) {
-  if (score === null || score === undefined) return "";
-  if (score >= 80) return "Very strong";
-  if (score >= 65) return "Strong";
-  if (score >= 50) return "Average";
-  return "Weak";
-}
 
 export default function ClipInsight({ jobId, rank, onClose }) {
   const [data, setData] = useState(null);
@@ -51,10 +44,14 @@ export default function ClipInsight({ jobId, rank, onClose }) {
         <>
           <div className={styles.top}>
             {data.score !== null && (
-              <div className={styles.score} aria-label={`Viral score ${data.score} out of 100`}>
+              <div
+                className={styles.score}
+                style={{ "--tier": getRecommendation(data.score).color }}
+                aria-label={`Viral score ${data.score} out of 100: ${getRecommendation(data.score).name}`}
+              >
                 <span className={styles.number}>{data.score}</span>
                 <span className={styles.of}>/100</span>
-                <span className={styles.word}>{scoreWord(data.score)}</span>
+                <span className={styles.word}>{getRecommendation(data.score).name}</span>
               </div>
             )}
             <p className={styles.verdict}>{data.verdict}</p>

@@ -115,5 +115,5 @@ test("half of the viral score is the AI's and half is the measured signals", () 
 });
 
 test("labels", () => {
-  assert.deepEqual([30, 45, 60, 75, 88].map(getScoreLabel), ["Low", "Fair", "Good", "High", "Excellent"]);
+  assert.deepEqual([30, 59, 60, 67, 68, 74, 75, 100].map(getScoreLabel), ["Good", "Good", "Good", "Good", "Better", "Better", "Best", "Best"]);
 });
