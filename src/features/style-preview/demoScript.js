@@ -37,6 +37,9 @@ const WORDS = [
 export const DEMO = {
   videoUrl: "/demo/demo.mp4",
   posterUrl: "/demo/poster.jpg",
+  // The cover page of the demo: a still with room around the head, and where the face is in it (shares of the picture).
+  coverUrl: "/demo/cover.jpg",
+  coverFaces: [{ left: 0.43, right: 0.71, top: 0.29, bottom: 0.51 }],
   seconds: 8,
   hook: "Most people ignore the notes inside books",
   words: WORDS,

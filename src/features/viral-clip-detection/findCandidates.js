@@ -1,7 +1,10 @@
+import { isTighteningOn } from "../hook-overlay/cutClip.js";
+import { planKeepRanges } from "../hook-overlay/tightenClip.js";
 import { endsSentence } from "./groupIntoThoughts.js";
-import { readJobJson, writeJobJson } from "./jobStorage.js";
+import { readJobJson, readJobJsonIfExists, writeJobJson } from "./jobStorage.js";
 
-const MIN_CLIP_SECONDS = 20;
+// Shorter than 40 seconds rarely has room for a set-up, a point and an ending.
+const MIN_CLIP_SECONDS = 40;
 const MAX_CLIP_SECONDS = 60;
 
 // Words that only carry on from the sentence before ("And that is why...", "So here is the next one").
@@ -10,10 +13,15 @@ const MAX_CLIP_SECONDS = 60;
 // Whole words only, so "Sorry" and "Android" are fine. A quote or bracket in front of the word is ignored.
 const CONTINUATION_WORD = /^["'“‘(]*(and|but|so|because|or)\b/i;
 
+// A sentence does not start with a small letter, so a thought that does may still be part of the sentence before it.
+// Whisper sometimes puts a full stop in the middle of one: "...were unbelievably good." / "being able to recall...".
+const STARTS_SMALL = /^["'“‘(\[]*\p{Ll}/u;
+
 /*
   Step 5: list the possible clips.
 
-  A clip is made of whole thoughts (from Step 4) joined back to back, and it is 20 to 60 seconds long.
+  A clip is made of whole thoughts (from Step 4) joined back to back, and it is 40 to 60 seconds long, counted after its long silences
+  are trimmed away (see hook-overlay/tightenClip.js), so that the finished short is in that range.
   It has to start and end cleanly, so a viewer is not dropped into the middle of something:
 
   - It ENDS where a sentence ends (with . ? or !). A thought can stop in the middle of a sentence,
@@ -23,15 +31,20 @@ const CONTINUATION_WORD = /^["'“‘(]*(and|but|so|because|or)\b/i;
   - It STARTS where a sentence starts: the thought before it ended a sentence, and it does not open on
     "And", "But", "So", "Because" or "Or". In real videos, up to 15 of 32 starts came right after such a
     cut, and across 6 real videos about 3 in 10 of the other starts opened on one of those words.
+  - Neither happens at a full stop that is followed by a small letter (see STARTS_SMALL above). Many of those are real
+    ends that Whisper only forgot to give a capital, but a clip that ends a sentence early is still whole, and one that
+    ends halfway through a sentence is not. A transcript that never uses capitals is left as it is.
 
   From each thought that a clip could start with, we make two clips: the shortest
-  one that reaches 20 seconds, and the longest one that stays within 60 seconds.
+  one that reaches 40 seconds, and the longest one that stays within 60 seconds.
   Nothing is judged here. Step 6 decides which clips are any good.
   The result is saved as candidates.json in the job folder.
 */
 export async function findCandidates(jobId) {
   const { thoughts } = await readJobJson(jobId, "thoughts.json");
-  const candidates = buildCandidates(thoughts);
+  const words = (await readJobJsonIfExists(jobId, "transcript.json"))?.words ?? [];
+  const trims = isTighteningOn() && words.length > 0;
+  const candidates = buildCandidates(thoughts, trims ? { removedSeconds: (start, end) => planKeepRanges(words, start, end).removedSeconds } : {});
 
   if (candidates.length === 0) {
     throw new Error(
@@ -44,33 +57,48 @@ export async function findCandidates(jobId) {
   return result;
 }
 
-const startsOnASentence = (thought, previousThought) =>
-  (!previousThought || endsSentence(previousThought.text)) && !CONTINUATION_WORD.test(thought.text.trim());
+const startsSmall = (thought) => STARTS_SMALL.test(thought.text.trim());
 const endsOnASentence = ({ text }) => endsSentence(text);
 const anything = () => true;
 
-// What a clip may start and end with, strictest first. The first one that gives any clips at all is used.
-// Some transcripts have nothing to go by (no full stops at all, for example in a language that uses other marks, or
-// every sentence opening with "and"). Then the rules are loosened a step at a time, so a video is never refused for it.
-const RULES = [
-  { canStart: startsOnASentence, canEnd: endsOnASentence },
-  { canStart: anything, canEnd: endsOnASentence },
-  { canStart: anything, canEnd: anything },
-];
+// Some transcripts never use capitals, and then a small letter says nothing. This one does use them when most of the
+// thoughts that follow a full stop start with one.
+function usesCapitals(thoughts) {
+  const afterAStop = thoughts.filter((_, index) => index > 0 && endsSentence(thoughts[index - 1].text));
+  return afterAStop.filter(startsSmall).length * 2 <= afterAStop.length;
+}
 
 // Builds clips ({ start, end, opening, text }) out of thoughts ({ start, end, text }).
 // "opening" is the clip's first thought. Step 6 reads its first sentence to judge how the clip starts (see openingLine.js).
-export function buildCandidates(thoughts) {
-  for (const { canStart, canEnd } of RULES) {
-    const candidates = buildCandidatesWhere(thoughts, canStart, canEnd);
+// The lengths can be given, so that the tests of the other rules can use small made-up numbers.
+// `removedSeconds(start, end)` says how much will be trimmed out of that stretch when the short is cut.
+export function buildCandidates(thoughts, { minSeconds = MIN_CLIP_SECONDS, maxSeconds = MAX_CLIP_SECONDS, removedSeconds = () => 0 } = {}) {
+  const capitals = usesCapitals(thoughts);
+  // A full stop that can be trusted: the thought after it, if there is one, does not start with a small letter.
+  const endsCleanly = (thought, nextThought) => endsOnASentence(thought) && !(capitals && nextThought && startsSmall(nextThought));
+  const startsCleanly = (thought, previousThought) =>
+    (!previousThought || endsCleanly(previousThought, thought)) && !CONTINUATION_WORD.test(thought.text.trim());
+
+  // What a clip may start and end with, strictest first. The first one that gives any clips at all is used.
+  // Some transcripts have nothing to go by (no full stops at all, for example in a language that uses other marks, or
+  // every sentence opening with "and"). Then the rules are loosened a step at a time, so a video is never refused for it.
+  const rules = [
+    { canStart: startsCleanly, canEnd: endsCleanly },
+    { canStart: anything, canEnd: endsCleanly },
+    { canStart: anything, canEnd: endsOnASentence },
+    { canStart: anything, canEnd: anything },
+  ];
+
+  for (const { canStart, canEnd } of rules) {
+    const candidates = buildCandidatesWhere(thoughts, canStart, canEnd, { minSeconds, maxSeconds, removedSeconds });
     if (candidates.length > 0) return candidates;
   }
   return [];
 }
 
 // Makes the clips from every start that `canStart(thought, thoughtBefore)` accepts, using only the
-// thoughts that `canEnd(thought)` accepts as the last one.
-function buildCandidatesWhere(thoughts, canStart, canEnd) {
+// thoughts that `canEnd(thought, thoughtAfter)` accepts as the last one.
+function buildCandidatesWhere(thoughts, canStart, canEnd, { minSeconds, maxSeconds, removedSeconds }) {
   const candidates = [];
 
   for (const [firstIndex, firstThought] of thoughts.entries()) {
@@ -80,8 +108,9 @@ function buildCandidatesWhere(thoughts, canStart, canEnd) {
     const possibleEnds = [];
     for (let lastIndex = firstIndex; lastIndex < thoughts.length; lastIndex++) {
       const seconds = lengthInSeconds(firstThought.start, thoughts[lastIndex].end);
-      if (seconds > MAX_CLIP_SECONDS) break;
-      if (seconds >= MIN_CLIP_SECONDS && canEnd(thoughts[lastIndex])) possibleEnds.push(lastIndex);
+      if (seconds > maxSeconds) break;
+      if (seconds < minSeconds || !canEnd(thoughts[lastIndex], thoughts[lastIndex + 1])) continue;
+      if (seconds - removedSeconds(firstThought.start, thoughts[lastIndex].end) >= minSeconds) possibleEnds.push(lastIndex);
     }
     if (possibleEnds.length === 0) continue;
 

@@ -20,6 +20,22 @@ test("sends the excerpt and gives back the trimmed title and reason", async () =
   });
 });
 
+test("says why a clip should be left out, and shows the AI what comes after the clip", async () => {
+  const verdicts = [
+    [{ clearStart: true, completeEnding: false, promo: false }, "end"],
+    [{ clearStart: false, completeEnding: true, promo: false }, "start"],
+    [{ clearStart: false, completeEnding: false, promo: true }, "promo"],
+    [{ clearStart: "false" }, "start"],
+    [{ clearStart: true, completeEnding: true, promo: false }, undefined],
+  ];
+  for (const [verdict, problem] of verdicts) {
+    await withFakeGroq([chatAnswer({ title: "T", reason: "R.", ...verdict })], async (requests) => {
+      assert.equal((await writeClipTitle("Some text.", "And then this.")).problem, problem);
+      assert.ok(readPrompt(requests[0]).includes("Excerpt:\nSome text.\n\nWhat comes next in the video (not part of the short):\nAnd then this.\n\n"));
+    });
+  }
+});
+
 test("an answer without a title or a reason is asked for again, and then refused", async () => {
   await withFakeGroq([chatAnswer({ title: "", reason: "A reason." })], async (requests) => {
     await assert.rejects(writeClipTitle("Some text."), /answer could not be used/);

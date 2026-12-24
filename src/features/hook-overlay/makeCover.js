@@ -7,10 +7,8 @@ import { getReframePlanFileName } from "../reframe/detectFaces.js";
 import { getHookPosition } from "./hookStyleChoice.js";
 import { drawStill } from "../text-overlay/overlayImages.js";
 import { renderHookFrame } from "../text-overlay/renderTextFrames.js";
-import { hookBlock } from "../text-overlay/textBlocks.js";
 import { getJobFolder, readJobJsonIfExists } from "../viral-clip-detection/jobStorage.js";
-import { faceRectOnCover, hookHeightShare, pickCoverTime, placeHookAwayFromFace } from "./coverPlacement.js";
-import { hookPositionPercent } from "./hookStylePresets.js";
+import { pickCoverFrame } from "./coverFrame.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -22,9 +20,9 @@ const COVER_SECONDS = 0.1;
 
 /*
   The cover page of a short:
-    1. the best moment of the clip is picked (a big, clear face; see pickCoverTime in coverPlacement.js),
-    2. its picture is taken from `pictureFileName` (the vertical video WITHOUT captions: the cover has the hook only) and the hook is drawn on it, at the place the user chose (top, middle, bottom),
-       moved off the speaker's face,
+    1. the best moment of the clip is picked (the usual view, sharp, a clear face, room for text; see coverFrame.js),
+    2. its picture is taken from `pictureFileName` (the vertical video WITHOUT captions: the cover has the hook only) and the hook is
+       drawn on it, as big as fits without covering a face, near the place the user chose (see coverPlacement.js),
     3. that picture is saved as cover-<rank>.jpg and laid over the first 0.1 seconds of the video. The short then plays on with its
        own flow (captions only, no hook).
   `hookText` is null when there is no hook: the cover is then just the picture. The sound and the length of the video do not change.
@@ -36,17 +34,14 @@ export async function makeCover(jobId, rank, { sourceFileName, pictureFileName =
   await mkdir(work, { recursive: true });
   try {
     const plan = await readJobJsonIfExists(jobId, getReframePlanFileName(rank));
-    const at = pickCoverTime(plan);
+    const { at, faces } = await pickCoverFrame(path.join(jobFolder, pictureFileName), plan);
     const run = (args) => execFileAsync("ffmpeg", ["-v", "error", "-y", ...args], { cwd: jobFolder, maxBuffer: 10_000_000 });
     const dir = path.basename(work);
     await run(["-ss", String(at), "-i", pictureFileName, "-frames:v", "1", `${dir}/base.png`]);
 
     if (hookText) {
       const { width, height } = await readClipSize(path.join(jobFolder, pictureFileName));
-      const wanted = hookPositionPercent(await getHookPosition(jobId, rank)) / 100;
-      const block = hookBlock({ text: hookText, hookLine, width, height });
-      const centre = placeHookAwayFromFace({ wanted, hookHeight: hookHeightShare(block, height), face: faceRectOnCover(plan, at) });
-      const png = await renderHookFrame({ text: hookText, hookLine: { ...hookLine, topPercent: centre * 100 }, width, height });
+      const png = await renderHookFrame({ text: hookText, hookLine, width, height, position: await getHookPosition(jobId, rank), faces });
       await writeFile(path.join(work, "hook.png"), png);
       await run(["-i", `${dir}/base.png`, "-i", `${dir}/hook.png`, "-filter_complex", "overlay=format=auto", "-frames:v", "1", `${dir}/cover.png`]);
     } else {

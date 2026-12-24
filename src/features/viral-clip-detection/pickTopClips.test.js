@@ -43,11 +43,12 @@ test("a worse clip is kept when the better one it overlapped was itself dropped"
   assert.deepEqual(startsOf(top), [0, 40]);
 });
 
-test("keeps every good clip (no limit), unless the caller sets one", () => {
+test("keeps the 10 best clips at most, unless the caller sets another limit", () => {
   const twelveClips = Array.from({ length: 12 }, (_, index) => clip(index * 30, index * 30 + 25, 95 - index));
-  assert.equal(MAX_CLIPS, Infinity);
-  assert.equal(chooseTopClips(twelveClips).length, 12);
+  assert.equal(MAX_CLIPS, 10);
+  assert.deepEqual(startsOf(chooseTopClips(twelveClips)), startsOf(twelveClips.slice(0, 10)));
   assert.equal(chooseTopClips(twelveClips, 2).length, 2);
+  assert.equal(chooseTopClips(twelveClips, 20).length, 12);
 });
 
 test("clips below the minimum score are left out, so a video with two good moments gets two clips", () => {
@@ -73,10 +74,10 @@ test("on equal scores, the better opening goes first", () => {
   assert.deepEqual(startsOf(top), [30, 60, 0]);
 });
 
-test("on equal scores and openings, the earlier clip goes first, and then the shorter one", () => {
-  const top = chooseTopClips([clip(60, 85, 90), clip(0, 25, 90), clip(30, 90, 90), clip(30, 55, 90)]);
-  assert.deepEqual(startsOf(top), [0, 30, 60]);
-  assert.equal(top[1].end, 55); // the short version of the clip that starts at 30
+test("on equal scores and openings, the longer clip goes first, and then the earlier one", () => {
+  const top = chooseTopClips([clip(95, 120, 90), clip(0, 25, 90), clip(30, 90, 90), clip(30, 55, 90)]);
+  assert.deepEqual(startsOf(top), [30, 0, 95]);
+  assert.equal(top[0].end, 90); // the long version of the clip that starts at 30
 });
 
 test("does not change the list it is given", () => {
@@ -135,6 +136,67 @@ test("writes a title for every clip that is offered, and only those, and saves t
     });
     assert.deepEqual(startsOf(result.clips), [180, 150, 120, 90, 60, 30, 0]);
   });
+});
+
+test("a video with more good moments than its plan allows gets titles for the best 10 only", async () => {
+  await withTempJob(async (jobId) => {
+    await prepareJob(jobId);
+    const clips = Array.from({ length: 14 }, (_, index) => ({ start: index * 30, end: index * 30 + 25 }));
+    await writeJobJson(jobId, "candidates.json", { candidates: clips.map((c) => ({ ...c, opening: "x", text: `Text at ${c.start}` })) });
+    await writeJobJson(jobId, "ratings.json", { ratings: clips.map((c, index) => clip(c.start, c.end, 60 + index)) });
+
+    const asked = [];
+    const result = await pickTopClips(jobId, { writeTitle: async (text) => (asked.push(text), { title: "T", reason: "R." }) });
+
+    assert.equal(result.clips.length, 10);
+    assert.equal(asked.length, 10);
+    assert.equal(result.clips.at(-1).viralScore, 64); // 73 down to 64: the four weakest are left out
+  });
+});
+
+// Runs pickTopClips on made-up clips. `problems` says what the AI finds wrong with the text of a clip.
+async function pick(clips, problems) {
+  let result;
+  const asked = [];
+  await withTempJob(async (jobId) => {
+    await writeJobJson(jobId, "audio.json", { audioFileName: "audio.wav", durationSeconds: 600 });
+    await writeJobJson(jobId, "candidates.json", { candidates: clips.map((c) => ({ ...c, opening: "x", text: `${c.start}-${c.end}` })) });
+    await writeJobJson(jobId, "ratings.json", { ratings: clips });
+    await writeJobJson(jobId, "transcript.json", { segments: clips.map((c) => ({ start: c.end, end: c.end + 1, text: `after ${c.end}` })) });
+    result = await pickTopClips(jobId, {
+      writeTitle: async (text, after) => {
+        asked.push({ text, after });
+        return { title: text, reason: "R.", ...(problems[text] && { problem: problems[text] }) };
+      },
+    });
+  });
+  return { offered: result.clips.map(({ title }) => title), ranks: result.clips.map(({ rank }) => rank), asked };
+}
+
+test("a clip that does not make sense on its own is left out, and the next best is tried", async () => {
+  const clips = [clip(0, 40, 90), clip(100, 140, 80), clip(200, 240, 70)];
+  const { offered, ranks, asked } = await pick(clips, { "0-40": "promo" });
+  assert.deepEqual(offered, ["100-140", "200-240"]);
+  assert.deepEqual(ranks, [1, 2]);
+  assert.ok(asked[0].after.startsWith("after 40")); // the AI is shown what is said after the clip
+});
+
+test("a longer clip from the same start is tried when the shorter one stops too early, and not when its start is the problem", async () => {
+  const clips = [clip(0, 40, 90), clip(0, 70, 85), clip(100, 140, 80), clip(100, 170, 75)];
+  const { offered, asked } = await pick(clips, { "0-40": "end", "100-140": "start" });
+  assert.deepEqual(offered, ["0-70"]);
+  assert.deepEqual(asked.map(({ text }) => text), ["0-40", "0-70", "100-140"]);
+});
+
+test("when every clip is left out, the best one is still offered", async () => {
+  const { offered } = await pick([clip(0, 40, 90), clip(100, 140, 80)], { "0-40": "start", "100-140": "promo" });
+  assert.deepEqual(offered, ["0-40"]);
+});
+
+test("the AI is asked about 20 clips at most on the free plan", async () => {
+  const clips = Array.from({ length: 30 }, (_, index) => clip(index * 100, index * 100 + 40, 95 - index));
+  const problems = Object.fromEntries(clips.map((c) => [`${c.start}-${c.end}`, "start"]));
+  assert.equal((await pick(clips, problems)).asked.length, 20);
 });
 
 test("if the AI fails, nothing is saved, so trying again starts clean", async () => {

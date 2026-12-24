@@ -43,7 +43,7 @@ Open http://localhost:3000 and add a video. A few minutes long is enough to try 
 - **Windows is where it was built and tested.** Mac and Linux have not been tried yet. The hook text and the captions use free fonts shipped in the `fonts` folder (licences in `fonts/licenses`), so they look the same everywhere and no font has to be installed.
 - **Free limits.** Groq's free plan caps how much audio and how many AI questions you get per hour and per day. When the AI limit is reached, the app keeps going with simple rules and says so on the page.
 - **Clips are tightened.** Long pauses (over 0.7 s) and "um"/"uh" are cut out of each clip, so shorts move faster. This needs a video uploaded after word timestamps were added; older jobs are cut whole. Set `TIGHTEN_CLIPS=off` to turn it off.
-- **Captions.** The final short gets word-by-word captions: the word being spoken is highlighted. They need a video uploaded after word timestamps were added (older jobs have none, so they get no captions). Set `CAPTIONS=off` to turn them off, or `CAPTION_STYLE` to `bold-highlight` (default), `word-pop`, `karaoke`, `highlight-box` or `clean-minimal`.
+- **Captions.** The final short gets word-by-word captions: the word being spoken is highlighted. They need a video uploaded after word timestamps were added (older jobs have none, so they get no captions). Set `CAPTIONS=off` to turn them off, or `CAPTION_STYLE` to `bold-highlight` (default), `word-pop`, `karaoke`, `highlight-box`, `clean-minimal`, `crisp-white`, `tall-white`, `blue-box`, `white-box` or `soft-shadow`.
 - **Other settings** (language, AI model, speech model) are listed in `.env.example`.
 
 ## Tests
