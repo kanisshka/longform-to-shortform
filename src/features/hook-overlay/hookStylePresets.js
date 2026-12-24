@@ -1,163 +1,147 @@
 /*
-  Hook style presets: the looks of the hook line, the short title shown on top of the video in the first seconds.
+  Hook style presets: the looks of the hook line, the big title on the cover page of a short.
   Data only. They are separate from the caption styles, so any hook can be mixed with any caption.
 
-  Every look has the same parts as a caption style (see caption-styles/captionStylePresets.js for the units: sizes are a percent of the
-  video height, stroke, shadow and box sizes a percent of the font size), plus:
-    topPercent       % from the TOP of the video (the middle of the hook block)
-    maxCharsPerLine  where a long hook is broken into lines (see hookText.js wrapHook). A hook never takes more than two lines (see textBlocks.js).
+  Every look has a font, colours, and optionally a stroke (outline), a shadow and a box behind the text (see text-overlay/paintTextBlock.js).
+  Sizes of the stroke, shadow and box are percentages of the font size.
+    sizePercent      the BIGGEST the letters get, as a % of the video height. A long hook, or little room next to the face, makes them smaller.
+    lineHeight       the distance from line to line, times the font size
+    accent           the colour of the key line (the second line, numbers, or the last word of a one-line hook); null for one colour.
+                     `glow` adds a glow of that colour around those words.
+    lineColors       instead of one key line, each line takes the next of these colours
+    titleCase        Every Word Starts With A Capital
+    tilt             degrees the whole block is turned (minus = rising to the right)
+    topPercent       where the middle of the block is when there is no face to avoid (the hook overlay on a plain clip)
     seconds          how long the hook stays on the screen
   The hook is drawn by text-overlay/paintTextBlock.js, the same code for the preview and the final video.
   The fonts are the free ones in the project's "fonts" folder.
 */
 const SECONDS = 3;
+const TOP_PERCENT = 22;
+const BLACK = "#000000";
+const hardShadow = (offsetPercent) => ({ color: BLACK, opacity: 1, offsetPercent, blurPercent: 0 });
 
-export const HOOK_STYLE_PRESETS = [
+const LOOKS = [
   {
-    id: "yellow-tag",
-    name: "Yellow Tag",
-    description: "Black bold letters on a bright yellow label. Impossible to miss.",
-    font: { family: "Montserrat", weight: 800, uppercase: true, sizePercent: 3 },
-    colors: { text: "#000000" },
-    stroke: null,
-    shadow: null,
-    box: { color: "#FFE600", opacity: 1, paddingPercent: 40, radiusPercent: 20 },
-    topPercent: 22,
-    maxCharsPerLine: 28,
-    seconds: SECONDS,
+    id: "yellow-pop",
+    name: "Yellow Pop",
+    description: "Huge white capitals with the key line in yellow, a black outline and a hard shadow.",
+    font: { family: "Anton", weight: 400, uppercase: true, sizePercent: 8.2 },
+    lineHeight: 1.16,
+    colors: { text: "#FFFFFF" },
+    accent: { color: "#FFE500" },
+    stroke: { color: BLACK, widthPercent: 9 },
+    shadow: hardShadow(8),
+    box: null,
+  },
+  {
+    id: "red-alert",
+    name: "Red Highlight",
+    description: "Huge white capitals with a red box behind the key line.",
+    font: { family: "Anton", weight: 400, uppercase: true, sizePercent: 7.8 },
+    lineHeight: 1.32,
+    colors: { text: "#FFFFFF" },
+    accent: { color: "#FFFFFF" },
+    stroke: { color: BLACK, widthPercent: 8 },
+    shadow: hardShadow(7),
+    box: { color: "#E11D24", opacity: 1, paddingPercent: 24, radiusPercent: 8, accentOnly: true }, // no outline on the boxed words
   },
   {
     id: "loud-comic",
     name: "Loud Comic",
-    description: "Huge white cartoon letters with a thick black outline and a hard shadow.",
-    font: { family: "Luckiest Guy", weight: 400, uppercase: true, sizePercent: 3.6 },
+    description: "Tilted comic-book letters, a new colour on every line.",
+    font: { family: "Bangers", weight: 400, uppercase: true, sizePercent: 8 },
+    lineHeight: 1.14,
     colors: { text: "#FFFFFF" },
-    stroke: { color: "#000000", widthPercent: 14 },
-    shadow: { color: "#000000", opacity: 1, offsetPercent: 6, blurPercent: 0 },
+    accent: { color: "#FFE500" },
+    lineColors: ["#FFFFFF", "#FFE500", "#4ADE3A"],
+    tilt: -4,
+    stroke: { color: BLACK, widthPercent: 12 },
+    shadow: hardShadow(9),
     box: null,
-    topPercent: 22,
-    maxCharsPerLine: 22,
-    seconds: SECONDS,
-  },
-  {
-    id: "dark-glass",
-    name: "Dark Glass",
-    description: "White letters on a see-through dark panel. Calm and easy to read on any video.",
-    font: { family: "Poppins", weight: 700, uppercase: false, sizePercent: 3 },
-    colors: { text: "#FFFFFF" },
-    stroke: null,
-    shadow: null,
-    box: { color: "#000000", opacity: 0.6, paddingPercent: 50, radiusPercent: 35 },
-    topPercent: 22,
-    maxCharsPerLine: 32,
-    seconds: SECONDS,
-  },
-  {
-    id: "orange-pill",
-    name: "Orange Pill",
-    description: "White letters on a bright orange rounded label.",
-    font: { family: "Inter", weight: 800, uppercase: false, sizePercent: 3 },
-    colors: { text: "#FFFFFF" },
-    stroke: null,
-    shadow: null,
-    box: { color: "#FF5A1F", opacity: 1, paddingPercent: 40, radiusPercent: 50 },
-    topPercent: 22,
-    maxCharsPerLine: 30,
-    seconds: SECONDS,
-  },
-  {
-    id: "soft-shadow",
-    name: "Soft Shadow",
-    description: "Clean white letters with a soft shadow and no box. Quiet and modern.",
-    font: { family: "Lato", weight: 700, uppercase: false, sizePercent: 3 },
-    colors: { text: "#FFFFFF" },
-    stroke: null,
-    shadow: { color: "#000000", opacity: 0.75, offsetPercent: 6, blurPercent: 30 },
-    box: null,
-    topPercent: 22,
-    maxCharsPerLine: 36,
-    seconds: SECONDS,
   },
   {
     id: "impact-stack",
-    name: "Impact Stack",
-    description: "Tall, heavy capitals stacked in a few lines, white with a black outline. Looks like a movie poster.",
-    font: { family: "Anton", weight: 400, uppercase: true, sizePercent: 4 },
+    name: "Big White",
+    description: "The biggest letters: tall white capitals with a soft dark shadow, like a magazine cover.",
+    font: { family: "Anton", weight: 400, uppercase: true, sizePercent: 9.2 },
+    lineHeight: 1.15,
     colors: { text: "#FFFFFF" },
-    stroke: { color: "#000000", widthPercent: 10 },
-    shadow: { color: "#000000", opacity: 0.8, offsetPercent: 5, blurPercent: 0 },
+    accent: null,
+    stroke: { color: BLACK, widthPercent: 3 },
+    shadow: { color: BLACK, opacity: 0.7, offsetPercent: 4, blurPercent: 22 },
     box: null,
-    topPercent: 22,
-    maxCharsPerLine: 24,
-    seconds: SECONDS,
   },
   {
     id: "neon-sign",
-    name: "Neon Sign",
-    description: "Bright cyan letters with a glow, like a sign in a window.",
-    font: { family: "Righteous", weight: 400, uppercase: true, sizePercent: 3.2 },
-    colors: { text: "#00F0FF" },
-    stroke: { color: "#06203A", widthPercent: 8 },
-    shadow: { color: "#00E5FF", opacity: 1, offsetPercent: 0, blurPercent: 60 },
+    name: "Blue Glow",
+    description: "Heavy white capitals with the key line glowing blue.",
+    font: { family: "Archivo Black", weight: 400, uppercase: true, sizePercent: 6 },
+    lineHeight: 1.22,
+    colors: { text: "#FFFFFF" },
+    accent: { color: "#27C4FF", glow: true },
+    stroke: { color: "#04121F", widthPercent: 8 },
+    shadow: { color: BLACK, opacity: 0.85, offsetPercent: 3, blurPercent: 30 },
     box: null,
-    topPercent: 22,
-    maxCharsPerLine: 26,
-    seconds: SECONDS,
+  },
+  {
+    id: "soft-shadow",
+    name: "Clean Bold",
+    description: "Large clean white letters with a thin outline. Calm, and easy to read anywhere.",
+    font: { family: "Poppins", weight: 700, uppercase: false, sizePercent: 6.2 },
+    titleCase: true,
+    lineHeight: 1.2,
+    colors: { text: "#FFFFFF" },
+    accent: null,
+    stroke: { color: BLACK, widthPercent: 9 },
+    shadow: { color: BLACK, opacity: 0.65, offsetPercent: 6, blurPercent: 18 },
+    box: null,
   },
   {
     id: "white-card",
     name: "White Card",
-    description: "Black letters on a clean white card, like a title card. Sharp on any background.",
-    font: { family: "Archivo Black", weight: 400, uppercase: false, sizePercent: 2.9 },
+    description: "Heavy black serif letters on white strips, like a newspaper headline.",
+    font: { family: "Abril Fatface", weight: 400, uppercase: false, sizePercent: 6.2 },
+    titleCase: true,
+    lineHeight: 1.3,
     colors: { text: "#111111" },
-    stroke: null,
-    shadow: { color: "#000000", opacity: 0.35, offsetPercent: 8, blurPercent: 30 },
-    box: { color: "#FFFFFF", opacity: 1, paddingPercent: 45, radiusPercent: 25 },
-    topPercent: 22,
-    maxCharsPerLine: 30,
-    seconds: SECONDS,
-  },
-  {
-    id: "red-alert",
-    name: "Red Alert",
-    description: "Tall white capitals on a red banner. Makes the hook feel like breaking news.",
-    font: { family: "Bebas Neue", weight: 400, uppercase: true, sizePercent: 3.8 },
-    colors: { text: "#FFFFFF" },
+    accent: null,
     stroke: null,
     shadow: null,
-    box: { color: "#E5252A", opacity: 1, paddingPercent: 35, radiusPercent: 8 },
-    topPercent: 22,
-    maxCharsPerLine: 32,
-    seconds: SECONDS,
+    box: { color: "#FFFFFF", opacity: 0.96, paddingPercent: 24, radiusPercent: 8 },
   },
   {
-    id: "gold-serif",
-    name: "Gold Serif",
-    description: "Elegant serif letters in gold with a soft shadow. Feels premium.",
-    font: { family: "Abril Fatface", weight: 400, uppercase: false, sizePercent: 3.3 },
-    colors: { text: "#FFD27A" },
+    id: "yellow-tag",
+    name: "Yellow Tag",
+    description: "Big black capitals on bright yellow strips. Impossible to miss.",
+    font: { family: "Anton", weight: 400, uppercase: true, sizePercent: 7 },
+    lineHeight: 1.3,
+    colors: { text: "#0A0A0A" },
+    accent: null,
     stroke: null,
-    shadow: { color: "#000000", opacity: 0.8, offsetPercent: 6, blurPercent: 30 },
-    box: null,
-    topPercent: 22,
-    maxCharsPerLine: 30,
-    seconds: SECONDS,
+    shadow: null,
+    box: { color: "#FFE500", opacity: 1, paddingPercent: 20, radiusPercent: 8 },
   },
 ];
 
-export const DEFAULT_HOOK_STYLE = "yellow-tag";
+export const HOOK_STYLE_PRESETS = LOOKS.map((look) => ({ ...look, topPercent: TOP_PERCENT, seconds: SECONDS }));
+
+export const DEFAULT_HOOK_STYLE = "yellow-pop";
 
 // The pick "no hook": the short is made without a hook line on top.
 export const HOOK_OFF = "off";
 
-// Before the hook looks had their own list, the hook used the look of the caption style with the same name. Videos saved
-// back then still say "word-pop" and the like, so those old ids are turned into the matching look instead of being refused.
+// Ids of looks that are gone (and the caption-style names the hook used before it had its own list). Videos saved back then
+// still say them, so they are turned into the nearest look instead of being refused.
 const OLD_IDS = {
   "bold-highlight": "yellow-tag",
   "word-pop": "loud-comic",
-  karaoke: "dark-glass",
-  "highlight-box": "orange-pill",
+  karaoke: "soft-shadow",
+  "highlight-box": "red-alert",
   "clean-minimal": "soft-shadow",
+  "dark-glass": "soft-shadow",
+  "orange-pill": "red-alert",
+  "gold-serif": "white-card",
 };
 
 // The id of a hook look, turning an old id into its new one. Gives back the id unchanged when it is not an old one.
@@ -169,14 +153,13 @@ export const hookPresetOf = (id) => HOOK_STYLE_PRESETS.find((preset) => preset.i
 export const isHookPick = (id) => id === HOOK_OFF || hookPresetOf(id) !== null;
 
 /*
-  Where the hook sits on the cover page: the middle of the hook block, as a % from the top of the video.
-  The cover code moves it away from the speaker's face when they would overlap (see coverPlacement.js).
+  Where the user would like the hook on the cover page. It never covers a face, so it lands in the free space nearest to this
+  (see coverPlacement.js).
 */
 export const HOOK_POSITIONS = [
-  { id: "top", name: "Top", topPercent: 13 },
-  { id: "middle", name: "Middle", topPercent: 46 },
-  { id: "bottom", name: "Bottom", topPercent: 70 },
+  { id: "top", name: "Top" },
+  { id: "middle", name: "Middle" },
+  { id: "bottom", name: "Bottom" },
 ];
 export const DEFAULT_HOOK_POSITION = "middle";
 export const isHookPosition = (id) => HOOK_POSITIONS.some((position) => position.id === id);
-export const hookPositionPercent = (id) => (HOOK_POSITIONS.find((position) => position.id === id) ?? HOOK_POSITIONS[0]).topPercent;

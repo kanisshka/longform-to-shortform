@@ -31,6 +31,16 @@ test("a face the model is sure about becomes a box around the right spot", () =>
   assert.ok(Math.abs(face.width - 32) < 0.01 && Math.abs(face.height - 40) < 0.01);
 });
 
+test("the face also gets the middle of its eyes and of its mouth", () => {
+  const answer = fakeAnswer([{ stride: 8, row: 10, column: 20, score: 0.9, w: 32, h: 40 }]);
+  const cell = 10 * (MODEL_SIZE / 8) + 20;
+  answer.kps_8 = new Float32Array((MODEL_SIZE / 8) ** 2 * 10);
+  answer.kps_8.set([0, 0, 1, 0, 0.5, 1, 0, 2, 1, 2], cell * 10); // right eye, left eye, nose, mouth corners
+  const [face] = decodeFaces(answer);
+  assert.deepEqual(face.eyes, { x: (20 + 0.5) * 8, y: 10 * 8 });
+  assert.deepEqual(face.mouth, { x: (20 + 0.5) * 8, y: (10 + 2) * 8 });
+});
+
 test("faces the model is unsure about are ignored", () => {
   assert.equal(decodeFaces(fakeAnswer([{ stride: 8, row: 10, column: 20, score: 0.4, w: 32, h: 40 }])).length, 0);
 });

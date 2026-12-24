@@ -22,8 +22,8 @@ const STEPS = [
   1. Add a video: paste a link or upload a file. Nothing starts yet. As soon as the video is on the server, step 2 opens by itself.
      (Once a video is added both ways stay locked: one video at a time. "Change video" clears it and unlocks them again.)
   2. Choose how the shorts look: a caption style and a hook style, each a small 9:16 picture, and a phone-shaped demo that plays the
-     chosen look on a demo video. The "Create shorts" button is here too: it finds every good moment (a score of 60 or more) and
-     makes a short from each, then the page shows the progress and the shorts (see the clip-detection page). This step is made to fit
+     chosen look on a demo video. The "Create shorts" button is here too: it finds the good moments (a score of 50 or more, 10 at
+     most on the free plan) and makes a short from each, then the page shows the progress and the shorts (see the clip-detection page). This step is made to fit
      the screen without scrolling.
   A row of numbers at the top shows where the user is. There is one "Back" button, the page's own at the top left (see BackButton).
 */

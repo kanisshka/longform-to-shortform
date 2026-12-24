@@ -7,7 +7,7 @@ import { currentHookStyleId, DEFAULT_HOOK_POSITION, DEFAULT_HOOK_STYLE, isHookPi
 /*
   Which look the hook line of one clip has. The user picks it on the clip's card (see FinalPanel) and it is saved in
   final-<rank>-hookstyle.json, so every clip can have its own look and the choice survives a reload.
-  The looks are the ten in hookStylePresets.js, separate from the caption styles. Old ids (from before the hook had its own list)
+  The looks are the ones in hookStylePresets.js, separate from the caption styles. Old ids (from before the hook had its own list)
   are still understood and turned into the matching new look.
 */
 export { DEFAULT_HOOK_STYLE };

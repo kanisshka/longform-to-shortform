@@ -10,8 +10,11 @@ import { withTempJob } from "../viral-clip-detection/withTempJob.js";
 import { renderHookFrame } from "../text-overlay/renderTextFrames.js";
 import { chooseHookPosition, chooseHookStyle, DEFAULT_HOOK_STYLE, getHookPosition, getHookStyleId, isHookStyle } from "./hookStyleChoice.js";
 import { HOOK_STYLE_PRESETS } from "./hookStylePresets.js";
+import { registerBundledFonts } from "../text-overlay/fonts.js";
+import { hookBlock } from "../text-overlay/textBlocks.js";
 
 const hookLineOf = (id) => HOOK_STYLE_PRESETS.find((preset) => preset.id === id);
+registerBundledFonts();
 const exists = (jobId, name) => access(path.join(getJobFolder(jobId), name)).then(() => true, () => false);
 
 // Where the drawn (not see-through) pixels of a PNG are: { count, left, right, top, bottom }.
@@ -34,25 +37,54 @@ async function inkOf(png) {
   return ink;
 }
 
-test("every look draws a centred hook near the top, for as many seconds as its preset says", async () => {
-  assert.equal(HOOK_STYLE_PRESETS.length, 10);
+// The hook block of a text in a look, on a 720 x 1280 video.
+const blockOf = (text, preset, options) => hookBlock({ ctx: createCanvas(1, 1).getContext("2d"), text, hookLine: preset, width: 720, height: 1280, ...options });
+
+test("every look draws a big centred hook, for as many seconds as its preset says", async () => {
+  assert.equal(HOOK_STYLE_PRESETS.length, 8);
   for (const preset of HOOK_STYLE_PRESETS) {
     const png = await renderHookFrame({ text: "Most people quit way too early in business", hookLine: preset, width: 720, height: 1280 });
     const ink = await inkOf(png);
-    assert.ok(ink.count > 1000, `${preset.id} draws something`);
-    assert.ok(Math.abs((ink.left + ink.right) / 2 - 360) < 12, `${preset.id} is centred`);
-    assert.ok(ink.top < 1280 * 0.2 && ink.bottom < 1280 * 0.3, `${preset.id} is near the top`);
-    assert.ok(ink.right - ink.left < 720 * 0.95, `${preset.id} fits the width`);
+    assert.ok(Math.abs((ink.left + ink.right) / 2 - 360) < 16, `${preset.id} is centred`);
+    assert.ok(Math.abs((ink.top + ink.bottom) / 2 - 0.22 * 1280) < 50, `${preset.id} is around 22% of the height`);
+    assert.ok(ink.right - ink.left > 720 * 0.6, `${preset.id} is wide`);
+    assert.ok(ink.bottom - ink.top > 1280 * 0.13, `${preset.id} is tall`);
     assert.equal(preset.seconds, 3);
   }
 });
 
-test("a longer hook uses more lines, and each look has its own box", async () => {
-  const short = await inkOf(await renderHookFrame({ text: "Stop doing this", hookLine: hookLineOf("dark-glass"), width: 720, height: 1280 }));
-  const long = await inkOf(await renderHookFrame({ text: "Most people quit way too early in business", hookLine: hookLineOf("dark-glass"), width: 720, height: 1280 }));
-  assert.ok(long.bottom - long.top > (short.bottom - short.top) * 1.5);
+test("a hook gets the biggest letters that fit, in at most four lines, inside the picture", async () => {
+  const longest = "Why almost every first time founder quits before the second year and what to do instead".slice(0, 80);
+  for (const preset of HOOK_STYLE_PRESETS) {
+    for (const text of ["Stop doing this", "Most people quit way too early in business", longest]) {
+      const block = blockOf(text, preset);
+      assert.ok(block.lines.length <= 4, `${preset.id}: "${text}" has ${block.lines.length} lines`);
+      assert.ok(block.fontSize >= 0.03 * 1280, `${preset.id}: "${text}" can be read on a phone`);
+      assert.ok(block.blockHeight <= 0.34 * 1280 + 1, `${preset.id}: "${text}" is not too tall`);
+    }
+    // a normal hook is far bigger than the old small one (about 38 pixels)
+    assert.ok(blockOf("Most people quit way too early in business", preset).fontSize >= 64, `${preset.id} is big`);
+    const ink = await inkOf(await renderHookFrame({ text: longest, hookLine: preset, width: 720, height: 1280 }));
+    assert.ok(ink.left >= 0 && ink.right <= 719, `${preset.id} fits the width`);
+    // less room gives smaller letters
+    assert.ok(blockOf(longest, preset, { maxHeight: 0.12 * 1280 }).blockHeight <= 0.12 * 1280 + 1, `${preset.id} shrinks to the room`);
+  }
+});
 
-  // Yellow Tag has a solid yellow box (#FFE600): its colour must be in the picture. Loud Comic has none.
+test("the key line, numbers and the last word of a one-line hook are in the look's second colour", () => {
+  const colours = (block) => block.lines.map((line) => line.map((word) => word.color));
+  const two = blockOf("Most people quit way too early", hookLineOf("yellow-pop"), { lineCount: 2 });
+  assert.deepEqual([...new Set(colours(two)[0])], ["#FFFFFF"]);
+  assert.deepEqual([...new Set(colours(two)[1])], ["#FFE500"]);
+  const numbered = blockOf("96 percent lose this game", hookLineOf("yellow-pop"), { lineCount: 2 });
+  assert.equal(numbered.lines[0][0].color, "#FFE500");
+  assert.deepEqual(colours(blockOf("Stop doing this", hookLineOf("yellow-pop"), { lineCount: 1 })), [["#FFFFFF", "#FFFFFF", "#FFE500"]]);
+  assert.deepEqual([...new Set(colours(blockOf("Why does scrolling ruin your sleep?", hookLineOf("loud-comic"), { lineCount: 3 })).flat())], ["#FFFFFF", "#FFE500", "#4ADE3A"]);
+  // a word that already has capitals keeps them; the others get one
+  assert.equal(blockOf("why the iPhone wins", hookLineOf("soft-shadow"), { lineCount: 1 }).lines[0].map((word) => word.text).join(" "), "Why The iPhone Wins");
+});
+
+test("a look with a box draws it, one without does not", async () => {
   const yellow = async (id) => {
     const image = await loadImage(await renderHookFrame({ text: "Stop doing this today", hookLine: hookLineOf(id), width: 720, height: 1280 }));
     const canvas = createCanvas(image.width, image.height);
@@ -63,12 +95,12 @@ test("a longer hook uses more lines, and each look has its own box", async () =>
     for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 250 && data[i] > 240 && data[i + 1] > 215 && data[i + 2] < 20) found++;
     return found;
   };
-  assert.ok((await yellow("yellow-tag")) > 2000);
-  assert.equal(await yellow("loud-comic"), 0);
+  assert.ok((await yellow("yellow-tag")) > 20000);
+  assert.equal(await yellow("soft-shadow"), 0);
 });
 
 test("a hook cannot smuggle anything in", async () => {
-  const png = await renderHookFrame({ text: "{\\fs300}Huge {\\p1} 100% \"quoted\": it's", hookLine: hookLineOf("dark-glass"), width: 720, height: 1280 });
+  const png = await renderHookFrame({ text: "{\\fs300}Huge {\\p1} 100% \"quoted\": it's", hookLine: hookLineOf("soft-shadow"), width: 720, height: 1280 });
   assert.ok((await inkOf(png)).count > 1000);
 });
 
@@ -83,7 +115,7 @@ test("the hook look is the default until the user picks one, an unknown pick is 
     assert.equal(isHookStyle("neon-sign"), true);
     assert.equal(isHookStyle("karaoke"), true); // an old id, still understood
     await chooseHookStyle(jobId, 3, "karaoke");
-    assert.equal(await getHookStyleId(jobId, 3), "dark-glass"); // ...and turned into the matching new look
+    assert.equal(await getHookStyleId(jobId, 3), "soft-shadow"); // ...and turned into the matching new look
     assert.equal(isHookStyle("off"), true); // "no hook" is a pick too
     assert.equal(isHookStyle("nothing"), false);
     await chooseHookStyle(jobId, 4, "off");
@@ -110,21 +142,6 @@ test("the page is told the hook look in use", async () => {
     await chooseHookStyle(jobId, 1, "soft-shadow");
     assert.equal((await describeFinalShort(jobId, 1)).hookStyle, "soft-shadow");
   });
-});
-
-test("a hook never takes more than two lines, and it sits a bit lower than the very top", async () => {
-  const { hookBlock } = await import("../text-overlay/textBlocks.js");
-  const longest = "Why almost every first time founder quits before the second year and what to do instead";
-  for (const preset of HOOK_STYLE_PRESETS) {
-    for (const text of ["Stop doing this", "Most people quit way too early in business", longest.slice(0, 80)]) {
-      const block = hookBlock({ text, hookLine: preset, width: 720, height: 1280 });
-      assert.ok(block.lines.length <= 2, `${preset.id}: "${text}" has ${block.lines.length} lines`);
-      assert.equal(block.y, 0.22 * 1280, `${preset.id} sits at 22% of the height`);
-    }
-    // even the longest hook, in the widest look, stays inside the picture (a glow spreads a little past the letters, so a bit of room is allowed)
-    const ink = await inkOf(await renderHookFrame({ text: longest.slice(0, 80), hookLine: preset, width: 720, height: 1280 }));
-    assert.ok(ink.left >= 0 && ink.right <= 719 && ink.right - ink.left <= 720 * 0.97, `${preset.id} fits the width`);
-  }
 });
 
 test('"No hook" passes the video on as it is, without drawing anything', async () => {

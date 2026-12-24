@@ -21,13 +21,13 @@ function tone(seconds, amplitude) {
 }
 const join = (...parts) => Int16Array.from(parts.flatMap((part) => [...part]));
 
-test("length: 15 to 45 seconds is best, and longer clips lose points slowly", () => {
-  assert.equal(scoreLength(15), 100);
-  assert.equal(scoreLength(30), 100);
-  assert.equal(scoreLength(45), 100);
-  assert.equal(scoreLength(60), 67);
-  assert.equal(scoreLength(90), 0);
-  assert.equal(scoreLength(10), 50);
+test("length: 40 to 60 seconds is best, and clips outside that lose points", () => {
+  assert.equal(scoreLength(40), 100);
+  assert.equal(scoreLength(50), 100);
+  assert.equal(scoreLength(60), 100);
+  assert.equal(scoreLength(90), 50);
+  assert.equal(scoreLength(120), 0);
+  assert.equal(scoreLength(25), 50);
   assert.equal(scoreLength(3), 0);
 });
 

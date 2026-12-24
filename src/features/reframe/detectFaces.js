@@ -2,10 +2,13 @@ import { execFile, spawn } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
 import { getJobFolder, readJobJson, readJobJsonIfExists, writeJobJson } from "../viral-clip-detection/jobStorage.js";
-import { getClipFileName } from "../hook-overlay/cutClip.js";
+import { getClipFileName, getCutsFileName } from "../hook-overlay/cutClip.js";
+import { remapWordsToTightClip } from "../hook-overlay/tightenClip.js";
 import { planCameraPath } from "./cameraPath.js";
 import { findFaces, MODEL_SIZE } from "./faceModel.js";
+import { measureMouths } from "./mouthMovement.js";
 import { findAnchors, isAtAnchor } from "./speakerAnchor.js";
+import { findBlackBars, findPairStretches, findTurns, planBoxes, subtractStretches } from "./twoPeople.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -14,6 +17,7 @@ const ANCHOR_SECONDS_BETWEEN = 15; // for finding the speaker's place, one pictu
 const ANCHOR_MAX_PICTURES = 240; // ...and never more than this many, however long the video is
 const ANCHOR_FILE = "speaker-anchor.json";
 const FRAME_BYTES = MODEL_SIZE * MODEL_SIZE * 3;
+const STILL = 0.3; // a "face" whose mouth changes less than this (of 255) is a photo, not a person
 
 export function getReframePlanFileName(rank) {
   return `reframe-${rank}.json`;
@@ -29,6 +33,8 @@ export function getReframePlanFileName(rank) {
      The speaker is looked for where a face keeps turning up in the whole video (see speakerAnchor.js), so a photo on a slide is not
      mistaken for the speaker.
   3. cameraPath.js turns the faces into a smooth path for the 9:16 window.
+  4. Where there are two people in one picture, the screen is split into two boxes instead, the speaker on top
+     (twoPeople.js and mouthMovement.js).
   The plan is saved as reframe-<rank>.json.
 */
 export async function detectFaces(jobId, rank) {
@@ -45,22 +51,38 @@ export async function detectFaces(jobId, rank) {
   const samples = [];
   let previous = null; // where the speaker was in the last picture
   await readPictures(clipPath, async (bgr, index) => {
+    const toSource = (point) => ({ x: (point.x - padX) / scale, y: (point.y - padY) / scale });
     const faces = (await findFaces(bgr)).map((box) => ({
       cx: (box.x + box.width / 2 - padX) / scale,
       cy: (box.y + box.height / 2 - padY) / scale,
       height: box.height / scale,
       width: box.width / scale,
+      eyes: toSource(box.eyes),
+      mouth: toSource(box.mouth),
     }));
     // With a known speaker place only faces there count; a picture with no face there (a full-screen slide) has no speaker.
     const candidates = anchors ? faces.filter((face) => isAtAnchor(face, anchors, sourceWidth)) : faces;
     const face = chooseSpeaker(candidates, previous);
     if (face) previous = face;
-    samples.push({ t: index / PICTURES_PER_SECOND, face });
+    const bars = findBlackBars(bgr, MODEL_SIZE, { x: padX, y: padY, width: sourceWidth * scale, height: sourceHeight * scale });
+    samples.push({
+      t: index / PICTURES_PER_SECOND,
+      face,
+      faces,
+      bars: { top: bars.top / scale, bottom: bars.bottom / scale, left: bars.left / scale, right: bars.right / scale },
+    });
   });
   if (samples.length === 0) throw new Error("No pictures could be taken from the clip.");
 
+  const cameraPath = planCameraPath({ samples, sourceWidth, sourceHeight, clipSeconds: seconds, cuts });
+  const endTime = Math.max(seconds, samples.at(-1).t);
+  const twoBoxes = await planTwoBoxes(jobId, rank, clipPath, { samples, cuts, endTime, sourceWidth, sourceHeight });
   const plan = {
-    ...planCameraPath({ samples, sourceWidth, sourceHeight, clipSeconds: seconds, cuts }),
+    ...cameraPath,
+    splitSegments: twoBoxes.splitSegments,
+    // Two boxes replace the followed or whole picture; where the two cannot be boxed, the whole picture is shown.
+    fitSegments: [...subtractStretches(cameraPath.fitSegments, [...twoBoxes.splitSegments, ...twoBoxes.whole]), ...twoBoxes.whole]
+      .sort((a, b) => a.start - b.start),
     sourceWidth,
     sourceHeight,
     picturesChecked: samples.length,
@@ -71,6 +93,41 @@ export async function detectFaces(jobId, rank) {
   };
   await writeJobJson(jobId, getReframePlanFileName(rank), plan);
   return plan;
+}
+
+/*
+  The stretches with two people in one picture. Returns { splitSegments: [{ start, end, speaker, top, bottom }], whole: [{ start, end }] },
+  `top` and `bottom` being { box, face } (see planBoxes in twoPeople.js), and `whole` the stretches that have two people who
+  cannot be boxed.
+*/
+async function planTwoBoxes(jobId, rank, clipPath, { samples, cuts, endTime, sourceWidth, sourceHeight }) {
+  const splitSegments = [];
+  const whole = [];
+  const stretches = findPairStretches({ samples, cuts, endTime, sourceWidth, sourceHeight });
+  if (stretches.length === 0) return { splitSegments, whole };
+
+  // When words are said, on the clip's own timeline. Without word times, every moment counts as speech.
+  const transcript = await readJobJsonIfExists(jobId, "transcript.json");
+  const kept = await readJobJsonIfExists(jobId, getCutsFileName(rank));
+  const words = transcript?.words?.length && kept?.keep ? remapWordsToTightClip(transcript.words, kept.keep) : null;
+
+  for (const { start, end, pictures } of stretches) {
+    const boxes = planBoxes(pictures, sourceWidth, sourceHeight);
+    if (!boxes) {
+      whole.push({ start, end });
+      continue;
+    }
+    const frames = await measureMouths(clipPath, { start, end, pictures, sourceWidth, sourceHeight });
+    const still = (key) => frames.length > 0 && frames.reduce((sum, frame) => sum + frame[key], 0) / frames.length < STILL;
+    if (still("leftChange") || still("rightChange")) continue; // a photo on a slide, not a second person
+
+    const spoken = frames.map((frame) => ({ ...frame, speaking: !words || words.some((word) => frame.t >= word.start && frame.t <= word.end) }));
+    for (const turn of findTurns(spoken, { start, end })) {
+      const [top, bottom] = turn.speaker === "left" ? [boxes.left, boxes.right] : [boxes.right, boxes.left];
+      splitSegments.push({ start: turn.start, end: turn.end, speaker: turn.speaker, top, bottom });
+    }
+  }
+  return { splitSegments, whole };
 }
 
 /*
@@ -141,14 +198,17 @@ async function readClipInfo(clipPath) {
 
 // Hands the pictures to `onPicture(bgr, index)` one at a time, as FFmpeg makes them.
 // They are never all in memory together: FFmpeg waits while we are busy with one.
-async function readPictures(clipPath, onPicture, picturesPerSecond = PICTURES_PER_SECOND) {
+// `choose` is the FFmpeg filter that picks the pictures, or how many to take per second. Each is shrunk into the model's square.
+export async function readPictures(clipPath, onPicture, choose = PICTURES_PER_SECOND) {
+  // "round=up": picture number i is what is on screen at i/3 seconds, not a moment later, so it falls in the right camera shot.
+  const picking = typeof choose === "number" ? `fps=${choose}:round=up` : choose;
   const ffmpeg = spawn(
     "ffmpeg",
     [
       "-v", "error",
       "-i", clipPath,
-      // "round=up": picture number i is what is on screen at i/3 seconds, not a moment later, so it falls in the right camera shot.
-      "-vf", `fps=${picturesPerSecond}:round=up,scale=${MODEL_SIZE}:${MODEL_SIZE}:force_original_aspect_ratio=decrease,pad=${MODEL_SIZE}:${MODEL_SIZE}:(ow-iw)/2:(oh-ih)/2:black`,
+      "-vf", `${picking},scale=${MODEL_SIZE}:${MODEL_SIZE}:force_original_aspect_ratio=decrease,pad=${MODEL_SIZE}:${MODEL_SIZE}:(ow-iw)/2:(oh-ih)/2:black`,
+      "-fps_mode", "passthrough", // only the chosen pictures, none doubled to keep a steady rate
       "-f", "rawvideo", "-pix_fmt", "bgr24",
       "pipe:1",
     ],

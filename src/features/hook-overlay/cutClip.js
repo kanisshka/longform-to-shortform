@@ -31,7 +31,7 @@ export function getCutsFileName(rank) {
 }
 
 // Tightening is on unless TIGHTEN_CLIPS is set to off, false, no or 0.
-function isTighteningOn() {
+export function isTighteningOn() {
   return !["off", "false", "no", "0"].includes((process.env.TIGHTEN_CLIPS ?? "").trim().toLowerCase());
 }
 

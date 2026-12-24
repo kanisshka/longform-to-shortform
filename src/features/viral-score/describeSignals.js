@@ -31,7 +31,7 @@ export function analyzeClip({ clip, segments, samples }) {
   const curiosity = scoreCuriosity(getFirstSentence(text));
 
   const signals = [
-    signal("length", "Length", scoreLength(seconds), `${Math.round(seconds)} s`, "15 to 45 seconds works best for Shorts, Reels and TikTok."),
+    signal("length", "Length", scoreLength(seconds), `${Math.round(seconds)} s`, "40 to 60 seconds gives room for a whole point."),
     signal("pace", "Speaking pace", scorePace(wordsPerSecond), `${wordsPerSecond.toFixed(1)} words per second`, wordsPerSecond < 2.2 ? "The speech is slow. Trim pauses or pick a livelier part." : "The speech is very fast and may be hard to follow."),
     signal("energy", "Voice energy", scoreEnergy(loudness.energySpread), `loudness varies by ${loudness.energySpread.toFixed(1)} dB`, "The voice is fairly flat. Clips where the speaker stresses words keep attention better."),
     signal("deadAir", "Dead air", scoreDeadAir(loudness.silentShare, loudness.silentStartSeconds), `${Math.round(loudness.silentShare * 100)}% silence`, loudness.silentStartSeconds > 1 ? `The clip starts with ${loudness.silentStartSeconds.toFixed(1)} s of silence. Start the clip later.` : "There is a lot of silence inside the clip."),
