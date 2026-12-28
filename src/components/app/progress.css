@@ -1,4 +1,5 @@
-/* The four-step loader. Scoped under .cutting, so it cannot change anything else. */
+/* The four-step loader. Scoped under .cutting, so it cannot change anything else.
+   It is about as tall as the greeting and link box whose place it takes. */
 @keyframes cutting-turn {
   to {
     transform: rotate(360deg);
@@ -15,21 +16,21 @@
   min-width: 0;
 }
 .ls-dash .cutting .name {
-  margin-top: 10px;
+  margin-top: 4px;
   overflow-wrap: anywhere;
 }
 .ls-dash .cutting .side {
   display: flex;
   align-items: baseline;
-  gap: 24px;
+  gap: 20px;
 }
 .ls-dash .cutting .link {
   font-size: 15px;
 }
 .ls-dash .cutting ol {
   list-style: none;
-  margin: 26px 0 0;
-  padding: clamp(24px, 2.8vw, 40px);
+  margin: 14px 0 0;
+  padding: 16px 22px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   border-radius: 14px;
@@ -39,18 +40,18 @@
 .ls-dash .cutting li {
   min-width: 0;
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-columns: 32px minmax(0, 1fr);
   align-items: center;
-  column-gap: 12px;
+  column-gap: 10px;
 }
 .ls-dash .cutting .dot {
   position: relative;
-  width: 52px;
-  height: 52px;
+  width: 32px;
+  height: 32px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 5px solid #2f2f35;
+  border: 3px solid #2f2f35;
   color: #111113;
 }
 .ls-dash .cutting .done .dot {
@@ -59,15 +60,15 @@
 }
 .ls-dash .cutting .turn {
   position: absolute;
-  left: -5px;
-  top: -5px;
+  left: -3px;
+  top: -3px;
   max-width: none;
   animation: cutting-turn 1.5s linear infinite;
 }
 .ls-dash .cutting .wire {
-  height: 5px;
-  margin-right: 12px;
-  border-radius: 3px;
+  height: 3px;
+  margin-right: 10px;
+  border-radius: 2px;
   overflow: hidden;
   background: #2f2f35;
 }
@@ -82,18 +83,17 @@
 }
 .ls-dash .cutting li p {
   grid-column: 1 / -1;
-  margin-top: 18px;
+  margin-top: 10px;
   padding-right: 16px;
-  font-size: 20px;
+  font-size: 15px;
   line-height: 1.25;
   font-weight: 500;
-  letter-spacing: -0.015em;
   color: #fff;
 }
 .ls-dash .cutting li small {
   display: block;
-  margin-top: 4px;
-  font-size: 16px;
+  margin-top: 2px;
+  font-size: 14px;
   font-weight: 400;
   letter-spacing: 0;
   color: #a3a3aa;
@@ -115,10 +115,11 @@
 @media (max-width: 899px) {
   .ls-dash .cutting ol {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+    gap: 10px;
+    padding: 14px 16px;
   }
   .ls-dash .cutting li {
-    column-gap: 16px;
+    column-gap: 12px;
   }
   .ls-dash .cutting li p {
     grid-column: auto;

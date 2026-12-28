@@ -21,11 +21,11 @@ export default function Progress({ job, onStop }) {
     <section className="cutting" aria-label="Video in progress">
       <header>
         <div>
-          <h1 className="title">{finished ? 'Your shorts are ready' : 'Cutting your video'}</h1>
-          {job.title && <p className="name lead">{job.title}</p>}
+          <h1 className="head">{finished ? 'Your shorts are ready' : 'Cutting your video'}</h1>
+          {job.title && <p className="name sub">{job.title}</p>}
         </div>
         <div className="side">
-          <span className="title">{percent}%</span>
+          <span className="head">{percent}%</span>
           {onStop && !finished && (
             <button type="button" className="link" onClick={onStop}>
               Stop
@@ -44,12 +44,12 @@ export default function Progress({ job, onStop }) {
               <span className="dot" aria-hidden="true">
                 {state === 'done' && (
                   <svg
-                    width="22"
-                    height="22"
+                    width="14"
+                    height="14"
                     viewBox="0 0 22 22"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="2.6"
+                    strokeWidth="3"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   >
@@ -57,7 +57,7 @@ export default function Progress({ job, onStop }) {
                   </svg>
                 )}
                 {state === 'now' && (
-                  <svg className="turn" width="52" height="52" viewBox="0 0 52 52">
+                  <svg className="turn" width="32" height="32" viewBox="0 0 52 52">
                     <circle
                       cx="26"
                       cy="26"
