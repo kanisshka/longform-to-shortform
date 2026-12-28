@@ -4,6 +4,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { getJobFolder, readJobJson } from "../viral-clip-detection/jobStorage.js";
 import { getClipFileName } from "../hook-overlay/cutClip.js";
+import { makeVideo } from "../video-tools/makeVideo.js";
 import { getReframePlanFileName } from "./detectFaces.js";
 
 const execFileAsync = promisify(execFile);
@@ -25,8 +26,9 @@ export function getReframeVideoFileName(rank) {
   - A small command file ("sendcmd") tells "crop" where the window is for every picture of the video (the path has
     30 positions a second), so FFmpeg moves it along the path while it renders.
     With no face to follow, the window just stays in the centre.
-  - Where two people are in one picture (plan.splitSegments), two boxes are cut and put one above the other. Each of the two
-    "crop" filters is told where its box is by its own command file, so any number of swaps costs the same.
+  - Where two people are in one picture (plan.splitSegments), two boxes are cut and put one above the other. There is one pair
+    of "crop" filters for every box size, and a pair never changes its size: the app's FFmpeg freezes when a "crop" is resized
+    while the video is being made. Command files only tell a pair where to look, so any number of swaps costs the same.
   - The sound is copied as it is.
 */
 export async function renderReframe(jobId, rank) {
@@ -63,42 +65,42 @@ export async function renderReframe(jobId, rank) {
   const start = inBigPicture(first);
   filters.push(`crop@window=w=${OUTPUT_WIDTH}:h=${OUTPUT_HEIGHT}:x=${start.x}:y=${start.y}`, "setsar=1");
 
-  // The two boxes, cut from the clip itself (not the big picture): one chain for the top one, one for the bottom one.
-  const splitSegments = plan.splitSegments ?? [];
-  let boxFilters = null;
-  if (splitSegments.length > 0) {
-    boxFilters = {};
+  // The two boxes, cut from the clip itself (not the big picture): for every box size, one chain for the top one and one for
+  // the bottom one. The size is set once, here; the commands move the box and never resize it (see above).
+  const boxes = [];
+  for (const [index, segments] of groupByBoxSize(plan.splitSegments ?? []).entries()) {
+    const pair = { segments };
     for (const half of ["top", "bottom"]) {
-      const name = `crop@${half}`;
-      const commands = splitSegments
+      const name = `crop@${half}${index}`;
+      const commands = segments
         .map((segment) => {
-          const { width, height, x, y } = segment[half].box;
-          return `${Math.max(0, segment.start - 0.001).toFixed(3)} ${name} w ${width}, ${name} h ${height}, ${name} x ${x}, ${name} y ${y};`;
+          const { x, y } = segment[half].box;
+          return `${Math.max(0, segment.start - 0.001).toFixed(3)} ${name} x ${x}, ${name} y ${y};`;
         })
         .join("\n");
-      const fileName = `reframe-${rank}-${half}.cmd`;
+      const fileName = `reframe-${rank}-${half}-${index}.cmd`;
       await writeFile(path.join(jobFolder, fileName), commands, "utf8");
-      const { width, height, x, y } = splitSegments[0][half].box;
-      boxFilters[half] = [`sendcmd=f=${fileName}`, `${name}=w=${width}:h=${height}:x=${x}:y=${y}`, `scale=${OUTPUT_WIDTH}:${OUTPUT_HEIGHT / 2}:flags=lanczos`, "setsar=1"];
+      const { width, height, x, y } = segments[0][half].box;
+      pair[half] = [`sendcmd=f=${fileName}`, `${name}=w=${width}:h=${height}:x=${x}:y=${y}`, `scale=${OUTPUT_WIDTH}:${OUTPUT_HEIGHT / 2}:flags=lanczos`, "setsar=1"];
     }
+    boxes.push(pair);
   }
 
   try {
     // Run inside the job folder, so the file names need no folder path (and no drive letter, which FFmpeg filters dislike).
-    await execFileAsync(
-      "ffmpeg",
+    await makeVideo(
       [
         "-v", "error",
         "-y",
         "-i", clipFileName,
-        ...(fitSegments.length > 0 || boxFilters
-          ? ["-filter_complex", buildFilterGraph({ trackedFilters: filters, fitSegments, wholeClipFit, splitSegments, boxFilters }), "-map", "[out]", "-map", "0:a?"]
+        ...(fitSegments.length > 0 || boxes.length > 0
+          ? ["-filter_complex", buildFilterGraph({ trackedFilters: filters, fitSegments, wholeClipFit, boxes }), "-map", "[out]", "-map", "0:a?"]
           : ["-vf", filters.join(",")]),
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
         "-c:a", "copy",
         "-movflags", "+faststart",
-        outputFileName,
       ],
+      outputFileName,
       { cwd: jobFolder },
     );
   } catch (error) {
@@ -116,9 +118,10 @@ export async function renderReframe(jobId, rank) {
   The filter graph when some stretches have no speaker (a slide, a screen recording): the tracked crop is drawn for the whole clip, and
   over the stretches without a face the whole picture is laid, fitted in the tall frame on a blurred, enlarged copy of itself.
   With no face to follow at all (wholeClipFit) only the fitted picture is made.
-  Over the stretches with two people, the two boxes (`boxFilters.top` and `.bottom`) are stacked and laid on top of all that.
+  Over the stretches with two people, two boxes are stacked and laid on top of all that. `boxes` has one entry for every box
+  size: { top, bottom } are the filters of its two boxes, and `segments` the stretches in which that pair is shown.
 */
-export function buildFilterGraph({ trackedFilters, fitSegments, wholeClipFit = false, splitSegments = [], boxFilters = null }) {
+export function buildFilterGraph({ trackedFilters, fitSegments, wholeClipFit = false, boxes = [] }) {
   // The whole picture, fitted in the tall frame over a blurred copy that fills it. Reads [bg] and [front], writes [name].
   const fit = (name) =>
     [
@@ -149,14 +152,25 @@ export function buildFilterGraph({ trackedFilters, fitSegments, wholeClipFit = f
       chains.push(`[track][fit]overlay=enable='${during(fitSegments)}'[fitted]`);
     }
   }
-  if (boxFilters) {
-    branches.push("t", "b");
-    chains.push(`[t]${boxFilters.top.join(",")}[upper]`, `[b]${boxFilters.bottom.join(",")}[lower]`, "[upper][lower]vstack[two]");
-    chains.push(`[${layer}][two]overlay=enable='${during(splitSegments)}'[boxed]`);
-    layer = "boxed";
-  }
+  boxes.forEach(({ segments, top, bottom }, index) => {
+    branches.push(`t${index}`, `b${index}`);
+    chains.push(`[t${index}]${top.join(",")}[upper${index}]`, `[b${index}]${bottom.join(",")}[lower${index}]`, `[upper${index}][lower${index}]vstack[two${index}]`);
+    chains.push(`[${layer}][two${index}]overlay=enable='${during(segments)}'[boxed${index}]`);
+    layer = `boxed${index}`;
+  });
   const source = branches.length > 1 ? `[0:v]split=${branches.length}${branches.map((name) => `[${name}]`).join("")}` : `[0:v]null[${branches[0]}]`;
   return [source, ...chains, `[${layer}]setsar=1,format=yuv420p[out]`].join(";");
+}
+
+// The stretches with two boxes, put together by the size of those boxes: [[stretches of one size], [of another size], ...].
+function groupByBoxSize(splitSegments) {
+  const groups = new Map();
+  for (const segment of splitSegments) {
+    const size = [segment.top.box, segment.bottom.box].map(({ width, height }) => `${width}x${height}`).join(" ");
+    if (!groups.has(size)) groups.set(size, []);
+    groups.get(size).push(segment);
+  }
+  return [...groups.values()];
 }
 
 const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
