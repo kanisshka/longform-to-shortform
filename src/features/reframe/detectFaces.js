@@ -6,6 +6,7 @@ import { getClipFileName, getCutsFileName } from "../hook-overlay/cutClip.js";
 import { remapWordsToTightClip } from "../hook-overlay/tightenClip.js";
 import { planCameraPath } from "./cameraPath.js";
 import { findFaces, MODEL_SIZE } from "./faceModel.js";
+import { markFilmScenes, stripShare, usualStrip } from "./filmScenes.js";
 import { measureMouths } from "./mouthMovement.js";
 import { findAnchors, isAtAnchor } from "./speakerAnchor.js";
 import { findBlackBars, findPairStretches, findTurns, planBoxes, subtractStretches } from "./twoPeople.js";
@@ -38,6 +39,7 @@ export function getReframePlanFileName(rank) {
   3. cameraPath.js turns the faces into a smooth path for the 9:16 window.
   4. Where there are two people in one picture, the screen is split into two boxes instead, the speaker on top
      (twoPeople.js and mouthMovement.js).
+  5. A movie trailer played inside the video is shown whole, nobody in it is followed (filmScenes.js).
   The plan is saved as reframe-<rank>.json.
 */
 export async function detectFaces(jobId, rank) {
@@ -45,12 +47,11 @@ export async function detectFaces(jobId, rank) {
   const { width: sourceWidth, height: sourceHeight, seconds } = await readClipInfo(clipPath);
 
   // The picture was shrunk to fit the square. These turn a position in the square back into the video's pixels.
-  const scale = Math.min(MODEL_SIZE / sourceWidth, MODEL_SIZE / sourceHeight);
-  const padX = (MODEL_SIZE - sourceWidth * scale) / 2;
-  const padY = (MODEL_SIZE - sourceHeight * scale) / 2;
+  const area = fitInSquare(sourceWidth, sourceHeight);
+  const { scale, x: padX, y: padY } = area;
 
-  const anchors = await getSpeakerAnchors(jobId, sourceWidth, sourceHeight);
-  const cuts = await findCuts(clipPath);
+  const { anchors, usualStrip: usual } = await lookAtWholeVideo(jobId, sourceWidth, sourceHeight);
+  const changes = await findChanges(clipPath);
   const samples = [];
   let previous = null; // where the speaker was in the last picture
   await readPictures(clipPath, async (bgr, index) => {
@@ -65,7 +66,7 @@ export async function detectFaces(jobId, rank) {
     }));
     const { face, closeUp } = pickSpeaker(faces, { anchors, previous, sourceWidth, sourceHeight });
     if (face && !closeUp) previous = face; // a close-up does not change who is picked in the next wide shot
-    const bars = findBlackBars(bgr, MODEL_SIZE, { x: padX, y: padY, width: sourceWidth * scale, height: sourceHeight * scale });
+    const bars = findBlackBars(bgr, MODEL_SIZE, area);
     samples.push({
       t: index / PICTURES_PER_SECOND,
       face,
@@ -75,6 +76,10 @@ export async function detectFaces(jobId, rank) {
     });
   });
   if (samples.length === 0) throw new Error("No pictures could be taken from the clip.");
+  // Where a movie trailer starts and ends, the framing changes as it does on a camera cut.
+  const filmEdges = markFilmScenes(samples, { usual, changes, sourceHeight });
+  const cameraCuts = changes.filter(({ score }) => score >= CUT_SCORE).map(({ t }) => t);
+  const cuts = [...new Set([...cameraCuts, ...filmEdges])].sort((a, b) => a - b);
   await dropPhotos(clipPath, samples, { cuts, sourceWidth, sourceHeight });
 
   const cameraPath = planCameraPath({ samples, sourceWidth, sourceHeight, clipSeconds: seconds, cuts });
@@ -134,44 +139,54 @@ async function planTwoBoxes(jobId, rank, clipPath, { samples, cuts, endTime, sou
 }
 
 /*
-  Where the real speaker sits in the whole video (see speakerAnchor.js), worked out once per video and saved, so every clip of the
-  video uses the same answer. Returns a list of places { cx, cy, height, support } or null.
+  What only the whole video can tell: where the real speaker sits (see speakerAnchor.js; a list of places { cx, cy, height,
+  support }, or null) and which black strips the video always has (see filmScenes.js). Worked out once per video and saved, so
+  every clip of the video uses the same answer.
 */
-async function getSpeakerAnchors(jobId, sourceWidth, sourceHeight) {
+async function lookAtWholeVideo(jobId, sourceWidth, sourceHeight) {
   const saved = await readJobJsonIfExists(jobId, ANCHOR_FILE);
-  if (saved) return saved.anchors;
+  if (saved?.usualStrip !== undefined) return saved; // a file saved before strips were looked at is made again
 
   const job = await readJobJson(jobId, "job.json");
   const videoPath = path.join(getJobFolder(jobId), job.videoFileName);
   const { seconds } = await readClipInfo(videoPath);
   const perSecond = Math.max(Math.min(1 / ANCHOR_SECONDS_BETWEEN, ANCHOR_MAX_PICTURES / seconds), 1 / 3600);
 
-  const scale = Math.min(MODEL_SIZE / sourceWidth, MODEL_SIZE / sourceHeight);
-  const padX = (MODEL_SIZE - sourceWidth * scale) / 2;
-  const padY = (MODEL_SIZE - sourceHeight * scale) / 2;
+  const area = fitInSquare(sourceWidth, sourceHeight);
+  const { scale, x: padX, y: padY } = area;
   const pictures = [];
+  const strips = [];
   await readPictures(videoPath, async (bgr) => {
+    strips.push(stripShare(findBlackBars(bgr, MODEL_SIZE, area), area.height));
     const faces = await findFaces(bgr);
     pictures.push(
       faces.map((box) => ({ cx: (box.x + box.width / 2 - padX) / scale, cy: (box.y + box.height / 2 - padY) / scale, height: box.height / scale })),
     );
   }, perSecond);
 
-  const anchors = findAnchors(pictures, sourceWidth);
-  await writeJobJson(jobId, ANCHOR_FILE, { anchors, picturesChecked: pictures.length });
-  return anchors;
+  const found = { anchors: findAnchors(pictures, sourceWidth), usualStrip: usualStrip(strips), picturesChecked: pictures.length };
+  await writeJobJson(jobId, ANCHOR_FILE, found);
+  return found;
+}
+
+// Where a picture lands when it is shrunk into the model's square (`scale` is how much it was shrunk).
+function fitInSquare(width, height) {
+  const scale = Math.min(MODEL_SIZE / width, MODEL_SIZE / height);
+  return { scale, x: (MODEL_SIZE - width * scale) / 2, y: (MODEL_SIZE - height * scale) / 2, width: width * scale, height: height * scale };
 }
 
 const CUT_SCORE = 10; // FFmpeg's "how different is this picture from the last one" (0 to 100) from which a new camera shot starts
+const CHANGE_SCORE = 4; // a smaller change: not enough for a new shot, enough to tell to the exact picture where a trailer begins
 
-// The times (in seconds) where the clip cuts to another camera shot, to the exact picture.
-export async function findCuts(clipPath) {
+// Where the picture changes, to the exact picture: [{ t (seconds), score }]. A score of CUT_SCORE or more is a camera cut.
+export async function findChanges(clipPath) {
   const { stderr } = await execFileAsync(
     "ffmpeg",
-    ["-hide_banner", "-nostats", "-i", clipPath, "-an", "-vf", `scale=320:-2,scdet=threshold=${CUT_SCORE}`, "-f", "null", "-"],
+    ["-hide_banner", "-nostats", "-i", clipPath, "-an", "-vf", `scale=320:-2,scdet=threshold=${CHANGE_SCORE}`, "-f", "null", "-"],
     { maxBuffer: 10_000_000 },
   );
-  return [...stderr.matchAll(/lavfi\.scd\.time:\s*([0-9.]+)/g)].map((match) => Number(match[1]));
+  return [...stderr.matchAll(/lavfi\.scd\.score:\s*([0-9.]+),\s*lavfi\.scd\.time:\s*([0-9.]+)/g)]
+    .map(([, score, t]) => ({ t: Number(t), score: Number(score) }));
 }
 
 /*
