@@ -31,6 +31,8 @@ export default function Dashboard({
   const go = onView ?? setInside;
   const home = view === 'home',
     none = !projects.length;
+  // A video on its way to the server, or being worked on. A link the server has not answered yet changes nothing.
+  const loading = adding && !adding.waiting ? adding : job;
 
   return (
     <div className="ls-dash app">
@@ -44,26 +46,27 @@ export default function Dashboard({
         }}
       >
         <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
+          {/* hidden, not removed, while loading: a typed link and an error message are still there if adding fails */}
           {home && none && !job && (
-            <FirstVisit
-              returning={returning}
-              freeLeft={freeLeft}
-              adding={adding}
-              notice={notice}
-              onLink={onLink}
-              onUpload={onUpload}
-              onUndo={onUndo}
-            />
+            <div hidden={!!loading}>
+              <FirstVisit
+                returning={returning}
+                freeLeft={freeLeft}
+                adding={adding}
+                notice={notice}
+                onLink={onLink}
+                onUpload={onUpload}
+                onUndo={onUndo}
+              />
+            </div>
           )}
           {home && !(none && !job) && (
-            <>
-              <section>
-                <h1 className="title">Hey there. What are we cutting today?</h1>
-                <StartBox busy={!!(job || adding)} notice={notice} onLink={onLink} onUpload={onUpload} />
-              </section>
-              {(adding || job) && <Progress job={adding ?? job} onStop={adding ? undefined : onStop} />}
-            </>
+            <section hidden={!!loading}>
+              <h1 className="title">Hey there. What are we cutting today?</h1>
+              <StartBox busy={!!(job || adding)} notice={notice} onLink={onLink} onUpload={onUpload} />
+            </section>
           )}
+          {home && loading && <Progress job={loading} onStop={adding ? undefined : onStop} />}
           {!home && <h1 className="title">My clips</h1>}
           {(home ? projects.slice(0, 1) : projects).map((p) => (
             <Project

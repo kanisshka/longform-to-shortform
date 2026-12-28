@@ -46,7 +46,7 @@ function usePendingVideo(addLink, addFile) {
     const timer = setTimeout(() => {
       const pending = takePendingVideo();
       const show = (error) => setNotice(error.message);
-      if (pending?.kind === 'link') addLink(pending.url).catch(show);
+      if (pending?.kind === 'link') addLink(pending.url, { atOnce: true }).catch(show); // no button was pressed here
       else if (pending?.file) addFile(pending.file).catch(show);
       // the page was reloaded on the way here, so the file has to be chosen again
       else if (pending?.kind === 'file') setNotice('Signed in. Now choose your video file with Upload.');

@@ -1,6 +1,8 @@
 // Automatic tests for the dashboard's calculations. Run them with:  node --test
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { FINAL_SHORT_STAGES } from "../final-short/runFinalShort.js";
+import { RATING_ROUNDS } from "../viral-clip-detection/stages.js";
 import { addedLabel, bestFirst, jobProgress, timeLeft, videoState } from "./summarize.js";
 
 test("a video is new, processing, ready or failed", () => {
@@ -12,11 +14,39 @@ test("a video is new, processing, ready or failed", () => {
 });
 
 test("progress moves only with what the server has finished", () => {
-  assert.deepEqual(jobProgress({ state: "running", stage: "extracting" }, {}), { percent: 0 });
-  assert.deepEqual(jobProgress({ state: "running", stage: "transcribing", detail: { done: 1, total: 2 } }, {}), { percent: 15 });
-  assert.deepEqual(jobProgress({ state: "running", stage: "finding" }, {}), { percent: 30 });
-  assert.deepEqual(jobProgress({ state: "done" }, { done: 0, total: 0 }), { percent: 72, label: "Cutting the shorts" });
-  assert.deepEqual(jobProgress({ state: "done" }, { done: 5, total: 10 }), { percent: 86, label: "Cutting the shorts" });
+  assert.deepEqual(jobProgress({ state: "running", stage: "extracting" }, {}), { percent: 0, step: 0 });
+  assert.deepEqual(jobProgress({ state: "running", stage: "transcribing", detail: { label: "Listening to part 2 of 2", done: 1, total: 2 } }, {}), {
+    percent: 15,
+    step: 0,
+    note: "Listening to part 2 of 2",
+  });
+  assert.deepEqual(jobProgress({ state: "running", stage: "finding" }, {}), { percent: 30, step: 1 });
+  assert.deepEqual(jobProgress({ state: "done" }, { done: 0, total: 0 }), { percent: 72, step: 2 });
+});
+
+test("the three rounds of rating follow one another, so the percent never goes back", () => {
+  const at = (label, done, total) => jobProgress({ state: "running", stage: "rating", detail: { label, done, total } }, {}).percent;
+  const seen = RATING_ROUNDS.flatMap((label) => [at(label), at(label, 1, 2), at(label, 2, 2)]);
+  assert.deepEqual(seen, [44, 46, 49, 49, 51, 53, 53, 56, 58]);
+});
+
+test("cutting lasts until the last short reaches its captions", () => {
+  const making = (done, stage) => jobProgress({ state: "done" }, { done, total: 3 }, { state: "running", stage });
+  assert.deepEqual(making(0, "cutting"), { percent: 72, step: 2, note: "Short 1 of 3" });
+  assert.deepEqual(making(0, "captioning"), { percent: 76, step: 2, note: "Short 1 of 3" }); // captions of an earlier short
+  assert.deepEqual(making(2, "rendering"), { percent: 89, step: 2, note: "Short 3 of 3" });
+  assert.deepEqual(making(2, "captioning"), { percent: 90, step: 3 });
+  assert.deepEqual(making(2, "overlaying"), { percent: 97, step: 3 });
+});
+
+test("the percent only goes up from the first short to the last", () => {
+  const seen = [];
+  for (let done = 0; done < 8; done++) {
+    for (const stage of FINAL_SHORT_STAGES) seen.push(jobProgress({ state: "done" }, { done, total: 8 }, { state: "running", stage }).percent);
+    seen.push(jobProgress({ state: "done" }, { done, total: 8 }, { state: "done" }).percent);
+  }
+  assert.deepEqual(seen, [...seen].sort((a, b) => a - b));
+  assert.equal(seen.at(-1), 100);
 });
 
 test("the added date says today, yesterday or the day", () => {

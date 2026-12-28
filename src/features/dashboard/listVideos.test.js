@@ -43,7 +43,7 @@ test("every kind of video is shown the way the dashboard expects", async () => {
   const { projects, job, returning } = await getDashboard(now).finally(() => (console.error = logged));
 
   assert.deepEqual(projects.map((project) => project.id), [id(2), id(1)]); // newest first; new, expired, working and damaged left out
-  assert.equal(job.percent, 30);
+  assert.deepEqual(job, { title: "Your video", percent: 30, step: 1 });
   assert.equal(returning, true);
 
   const [failed, ready] = projects;
@@ -62,9 +62,10 @@ test("every kind of video is shown the way the dashboard expects", async () => {
 test("finished shorts can be used while the rest are still being made", async () => {
   await rm(path.join(folder, "storage"), { recursive: true, force: true });
   const batch = { state: "running", stage: "shorts", detail: { done: 1, total: 2, failed: 0, current: 2 }, pid: process.pid };
-  await makeVideo(7, { "status.json": done, "clips.json": clips, "viral-score.json": scores, "shorts-batch-status.json": batch, ...made(1) });
+  const making = { state: "running", stage: "rendering", pid: process.pid };
+  await makeVideo(7, { "status.json": done, "clips.json": clips, "viral-score.json": scores, "shorts-batch-status.json": batch, "final-2-status.json": making, ...made(1) });
 
   const { projects, job } = await getDashboard(now);
   assert.deepEqual(projects[0].shorts.map((short) => short.id), [1]);
-  assert.deepEqual(job, { percent: 86, label: "Cutting the shorts" });
+  assert.deepEqual(job, { title: "Your video", percent: 88, step: 2, note: "Short 2 of 2" });
 });

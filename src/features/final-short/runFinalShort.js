@@ -48,6 +48,8 @@ const STEPS = [
   },
 ];
 
+export const FINAL_SHORT_STAGES = STEPS.map((step) => step.stage); // in the order they are done
+
 // Step 1: mark the clip as "running" so the page shows progress at once. False when it already is.
 // `choice` (optional) switches to another written hook, `captionStyle` (optional) to another caption look (or "off") and
 // `hookStyle` (optional) to another look of the hook line, so only the captions and the hook have to be drawn again.

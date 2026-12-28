@@ -16,7 +16,7 @@ import { addedLabel, bestFirst, jobProgress, timeLeft, videoState } from "./summ
   sent to the page as it is:
     projects   one for each video that has something to show, newest first:
                { id, title, duration, added, deletesIn, image, href, shorts: [{ id, start, length, score, title, image, small?, frame }], problem? }
-    job        the newest video being worked on, { percent, label? }, or null
+    job        the newest video being worked on, { title, percent, step, note? } (see Progress.jsx), or null
     returning  true when the person had videos before that have expired
 */
 export async function getDashboard(now = new Date()) {
@@ -51,12 +51,14 @@ async function readVideo(jobId, now) {
   if (state === "new") return null; // added, but never started
 
   const working = state === "processing";
+  const title = friendlyVideoTitle(job.originalFileName, Infinity);
+  const short = batch.current === undefined ? undefined : await readStatus(jobId, finalStatusFileName(batch.current));
   const clips = status.state === "done" ? await readJobJsonIfExists(jobId, "clips.json") : null;
   const shorts = clips ? await readShorts(jobId, clips) : [];
   // a video still being worked on gets its own place as soon as its first short can be used
   const project = working && !shorts.length ? null : {
     id: jobId,
-    title: friendlyVideoTitle(job.originalFileName, Infinity),
+    title,
     duration: clips?.durationSeconds ?? null,
     added: addedLabel(job.uploadedAt, now),
     deletesIn: timeLeft(job.expiresAt, now),
@@ -65,7 +67,7 @@ async function readVideo(jobId, now) {
     shorts,
     ...(!shorts.length && { problem: whyNoShorts(state, status, batch) }),
   };
-  return { uploadedAt, project, job: working ? jobProgress(status, batch) : null };
+  return { uploadedAt, project, job: working ? { title, ...jobProgress(status, batch, short) } : null };
 }
 
 // The finished shorts of a video, best first.

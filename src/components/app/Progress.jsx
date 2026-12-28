@@ -1,60 +1,91 @@
-const STAGES = [
-  [0, 'Listening to the video'],
-  [30, 'Finding the best moments'],
-  [72, 'Cutting the shorts'],
-  [90, 'Adding captions'],
-];
-const FOUND = { 0: 38, 4: 47, 6: 56, 9: 66 }; // frame number: percent at which it turns to colour
+'use client';
+import './progress.css';
 
-// job: { percent?, label? }. percent must come from the real pipeline, never from a timer; leave it out when it is not known.
+// Each step, and the percent at which it starts
+const STEPS = [
+  ['Listening', 0],
+  ['Finding moments', 30],
+  ['Cutting shorts', 72],
+  ['Adding captions', 90],
+];
+
+// Takes the place of the heading and link box while a video is processing.
+// job: { percent: 0-100, title?: video title, step?: 0-3, note?: text under the current step }
+// percent must come from the real pipeline, never from a timer. Pass step if the backend knows it.
 export default function Progress({ job, onStop }) {
-  const known = job.percent != null;
-  const percent = known ? Math.max(0, Math.min(100, job.percent)) : 0;
-  const stage = job.label ?? STAGES.findLast(([from]) => percent >= from)[1];
-  const cells = Array.from({ length: 12 }, (_, i) => ({
-    pos: `${(i % 4) * 33.3333}% ${Math.floor(i / 4) * 50}%`,
-    f:
-      percent >= (FOUND[i] ?? 101)
-        ? 'none'
-        : percent * 0.12 > i
-          ? 'grayscale(1) brightness(.75)'
-          : 'grayscale(1) brightness(.32)',
-  }));
+  const percent = Math.max(0, Math.min(100, Math.round(job.percent) || 0));
+  const finished = percent >= 100;
+  const current = job.step ?? STEPS.findLastIndex(([, from]) => percent >= from);
 
   return (
-    <section aria-label="Video in progress" style={{ marginTop: 'clamp(40px, 4.6vw, 64px)' }}>
-      <div
-        style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: '4px 24px' }}
-      >
-        <h2 role="status" className="head">
-          {stage}
-        </h2>
-        <span style={{ display: 'flex', alignItems: 'baseline', gap: '20px' }}>
-          {known && (
-            <span style={{ fontSize: '24px', fontWeight: '500', fontVariantNumeric: 'tabular-nums' }}>{Math.round(percent)}%</span>
-          )}
-          {onStop && (
-            <button type="button" className="link" onClick={onStop} style={{ fontSize: '15px' }}>
+    <section className="cutting" aria-label="Video in progress">
+      <header>
+        <div>
+          <h1 className="title">{finished ? 'Your shorts are ready' : 'Cutting your video'}</h1>
+          {job.title && <p className="name lead">{job.title}</p>}
+        </div>
+        <div className="side">
+          <span className="title">{percent}%</span>
+          {onStop && !finished && (
+            <button type="button" className="link" onClick={onStop}>
               Stop
             </button>
           )}
-        </span>
-      </div>
-      <div
-        className="cells"
-        aria-hidden="true"
-        style={{ marginTop: '14px', display: 'grid', gridTemplateColumns: 'repeat(12, minmax(0, 1fr))', gap: '6px' }}
-      >
-        {cells.map((c, i) => (
-          <div
-            key={i}
-            className="cell"
-            style={{ backgroundImage: 'url(/longshort/reel-frames.webp)', backgroundPosition: c.pos, filter: c.f }}
-          />
-        ))}
-      </div>
-      <p className="sub" style={{ marginTop: '14px' }}>
-        Frames turn to colour as we find moments worth posting.
+        </div>
+      </header>
+      <ol>
+        {STEPS.map(([name, from], i) => {
+          const state = finished || i < current ? 'done' : i === current ? 'now' : 'next';
+          const to = STEPS[i + 1]?.[1] ?? 100;
+          const part =
+            state === 'done' ? 100 : state === 'now' ? Math.max(0, Math.min(100, ((percent - from) / (to - from)) * 100)) : 0;
+          return (
+            <li key={name} className={state} aria-current={state === 'now' ? 'step' : undefined}>
+              <span className="dot" aria-hidden="true">
+                {state === 'done' && (
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 22 22"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M5 11.5l4 4 8-9" />
+                  </svg>
+                )}
+                {state === 'now' && (
+                  <svg className="turn" width="52" height="52" viewBox="0 0 52 52">
+                    <circle
+                      cx="26"
+                      cy="26"
+                      r="23.5"
+                      fill="none"
+                      stroke="#ec7652"
+                      strokeWidth="5"
+                      strokeLinecap="round"
+                      strokeDasharray="52 96"
+                    />
+                  </svg>
+                )}
+              </span>
+              {i < STEPS.length - 1 && (
+                <span className="wire" aria-hidden="true">
+                  <span style={{ width: part + '%' }} />
+                </span>
+              )}
+              <p>
+                {name}
+                <small>{state === 'done' ? 'Done' : state === 'now' ? (job.note ?? 'Working on it') : 'Next'}</small>
+              </p>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="spoken" role="status">
+        {finished ? 'Your shorts are ready' : STEPS[current][0]}
       </p>
     </section>
   );

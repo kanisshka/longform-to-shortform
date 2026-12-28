@@ -1,0 +1,139 @@
+/* The four-step loader. Scoped under .cutting, so it cannot change anything else. */
+@keyframes cutting-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ls-dash .cutting header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px 32px;
+}
+.ls-dash .cutting header > div:first-child {
+  min-width: 0;
+}
+.ls-dash .cutting .name {
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+.ls-dash .cutting .side {
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+}
+.ls-dash .cutting .link {
+  font-size: 15px;
+}
+.ls-dash .cutting ol {
+  list-style: none;
+  margin: 26px 0 0;
+  padding: clamp(24px, 2.8vw, 40px);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-radius: 14px;
+  background: #17171a;
+  border: 1px solid #2f2f35;
+}
+.ls-dash .cutting li {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+}
+.ls-dash .cutting .dot {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 5px solid #2f2f35;
+  color: #111113;
+}
+.ls-dash .cutting .done .dot {
+  border-color: #f4f3ef;
+  background: #f4f3ef;
+}
+.ls-dash .cutting .turn {
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  max-width: none;
+  animation: cutting-turn 1.5s linear infinite;
+}
+.ls-dash .cutting .wire {
+  height: 5px;
+  margin-right: 12px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #2f2f35;
+}
+.ls-dash .cutting .wire > span {
+  display: block;
+  height: 100%;
+  background: #ec7652;
+  transition: width 0.4s linear;
+}
+.ls-dash .cutting .done .wire > span {
+  background: #f4f3ef;
+}
+.ls-dash .cutting li p {
+  grid-column: 1 / -1;
+  margin-top: 18px;
+  padding-right: 16px;
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: #fff;
+}
+.ls-dash .cutting li small {
+  display: block;
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #a3a3aa;
+}
+.ls-dash .cutting .now small {
+  color: #ff9a7a;
+}
+.ls-dash .cutting .next p {
+  color: #a3a3aa;
+}
+.ls-dash .cutting .spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 899px) {
+  .ls-dash .cutting ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .ls-dash .cutting li {
+    column-gap: 16px;
+  }
+  .ls-dash .cutting li p {
+    grid-column: auto;
+    margin: 0;
+    padding: 0;
+  }
+  .ls-dash .cutting .wire {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ls-dash .cutting .turn {
+    animation: none;
+  }
+  .ls-dash .cutting .wire > span {
+    transition: none;
+  }
+}

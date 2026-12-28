@@ -3,24 +3,28 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { addVideoFile, addVideoFromLink } from "@/features/add-video/addVideo";
+import { friendlyVideoTitle } from "@/features/video-title/videoTitle";
 import { checkVideoLink } from "@/features/video-link/linkRules";
 import { getVideoFileError } from "@/features/viral-clip-detection/uploadRules";
 
 /*
   Adding a video from the dashboard: the link or file is checked, the video is downloaded or uploaded right there, and then the
   visitor goes to the tool's "choose the look" step (/create?job=…), so nothing is asked twice.
-  `adding` is { label, percent? } while that is going on (percent only when it is really known), otherwise null.
+  `adding` is the loading screen's first step while that is going on, as Progress.jsx takes it ({ percent: 0, step: 0, title?,
+  note }), otherwise null. The note says how far the download or upload is. `waiting` is set while the server has not answered a
+  link yet: the button says "Starting" and the page stays as it is (`atOnce` shows the loading screen without that wait).
   addLink and addFile throw an Error whose text is plain language, ready to show.
 */
 export function useAddVideo() {
   const router = useRouter();
   const [adding, setAdding] = useState(null);
 
-  async function run(label, work) {
-    setAdding({ label });
+  const show = (note, more) => setAdding({ percent: 0, step: 0, note, ...more });
+
+  async function run(work) {
     try {
       const { jobId, label: title } = await work();
-      setAdding({ label: "Opening the next step", percent: 100 });
+      show("Opening the next step", { title });
       router.push(`/create?job=${encodeURIComponent(jobId)}&label=${encodeURIComponent(title)}`);
     } catch (error) {
       setAdding(null);
@@ -28,14 +32,15 @@ export function useAddVideo() {
     }
   }
 
-  async function addLink(link) {
+  async function addLink(link, { atOnce = false } = {}) {
     const checked = checkVideoLink(link);
     if (checked.error) throw new Error(checked.error);
-    await run("Looking up the video", () =>
+    show("Looking up the video", { waiting: !atOnce });
+    await run(() =>
       addVideoFromLink(
         checked.url,
-        (percent) => setAdding({ label: "Downloading the video", percent }),
-        () => setAdding({ label: "Checking your video" }),
+        (percent) => show(`Downloading ${percent}%`),
+        () => show("Checking your video"),
       ),
     );
   }
@@ -43,7 +48,15 @@ export function useAddVideo() {
   async function addFile(file) {
     const problem = getVideoFileError(file.name, file.size);
     if (problem) throw new Error(problem);
-    await run("Uploading and checking your video", () => addVideoFile(file));
+    const note = (text) => show(text, { title: friendlyVideoTitle(file.name, Infinity) });
+    note("Uploading 0%");
+    await run(() =>
+      addVideoFile(
+        file,
+        (percent) => note(`Uploading ${percent}%`),
+        () => note("Checking your video"),
+      ),
+    );
   }
 
   return { adding, addLink, addFile };

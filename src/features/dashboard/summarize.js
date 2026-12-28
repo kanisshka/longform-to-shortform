@@ -1,3 +1,6 @@
+import { FINAL_SHORT_STAGES } from "../final-short/runFinalShort.js";
+import { RATING_ROUNDS } from "../viral-clip-detection/stages.js";
+
 /*
   The dashboard's small calculations, kept apart from the file reading (listVideos.js) so they are easy to test.
   A video is in one of four states:
@@ -14,17 +17,54 @@ export function videoState(status, shorts) {
   return "new";
 }
 
-// Where each stage sits on the dashboard's progress bar, which starts "finding moments" at 30% and "cutting the shorts" at 72%.
+/*
+  The loading screen (components/app/Progress.jsx) has four steps: 0 Listening (from 0%), 1 Finding moments (from 30%),
+  2 Cutting shorts (from 72%) and 3 Adding captions (from 90%). The percent only counts what the server has really finished.
+*/
 const SPANS = { extracting: [0, 0], transcribing: [0, 30], finding: [30, 44], rating: [44, 58], analyzing: [58, 72] };
-const CUTTING = [72, 100];
+const CUTTING = [72, 90];
+const CAPTIONS = [90, 100];
 const share = (done = 0, total = 0) => (total > 0 ? Math.min(done / total, 1) : 0);
+const along = ([from, to], part) => Math.round(from + (to - from) * part);
 
-// How far a video being worked on is, from what the server has really finished: { percent, label? }.
-export function jobProgress(status, shorts) {
-  const finding = status.state === "running";
-  const [from, to] = finding ? (SPANS[status.stage] ?? SPANS.extracting) : CUTTING;
-  const inside = finding ? share(status.detail?.done, status.detail?.total) : share(shorts.done, shorts.total);
-  return { percent: Math.round(from + (to - from) * inside), ...(!finding && { label: "Cutting the shorts" }) };
+/*
+  How far a video being worked on is: { percent, step, note? }. `status` is the finding of the clips, `shorts` the making of all
+  the shorts (describeShortsBatch), `short` the status of the short being made right now.
+*/
+export function jobProgress(status, shorts, short) {
+  return status.state === "running" ? findingProgress(status) : makingProgress(shorts, short);
+}
+
+function findingProgress({ stage, detail = {} }) {
+  const step = stage === "finding" || stage === "rating" || stage === "analyzing" ? 1 : 0;
+  let [from, to] = SPANS[stage] ?? SPANS.extracting;
+  if (stage === "rating") {
+    const size = (to - from) / RATING_ROUNDS.length;
+    from += size * Math.max(0, RATING_ROUNDS.indexOf(detail.label));
+    to = from + size;
+  }
+  // while listening, the server's own words tell more than "Working on it" (which part, or why it is waiting)
+  return { percent: along([from, to], share(detail.done, detail.total)), step, ...(step === 0 && detail.label && { note: detail.label }) };
+}
+
+/*
+  Each short is cut and captioned before the next one is started, so "Cutting shorts" lasts until the last short reaches its
+  captions, and only then is it "Adding captions". That way a finished step never opens again.
+*/
+function makingProgress({ done = 0, total = 0 }, short) {
+  if (!total) return { percent: CUTTING[0], step: 2 };
+  const jobs = FINAL_SHORT_STAGES.length;
+  const captions = FINAL_SHORT_STAGES.indexOf("captioning");
+  // how many of the jobs on the current short are finished
+  const finished =
+    short?.state === "running" ? Math.max(0, FINAL_SHORT_STAGES.indexOf(short.stage)) : short?.state === "done" || short?.state === "failed" ? jobs : 0;
+
+  if (done >= total - 1 && finished >= captions) return { percent: along(CAPTIONS, (finished - captions) / (jobs - captions)), step: 3 };
+  return {
+    percent: along(CUTTING, share(done * jobs + finished, (total - 1) * jobs + captions)),
+    step: 2,
+    note: `Short ${Math.min(done + 1, total)} of ${total}`,
+  };
 }
 
 // "today", "yesterday" or "12 Dec"

@@ -18,16 +18,20 @@ function useStart({ busy, onLink, onUpload }) {
   const [link, setLink] = useState('');
   const [error, setError] = useState('');
   const [over, setOver] = useState(false);
+  const [starting, setStarting] = useState(false);
 
   const run = async (work, message) => {
+    if (starting) return;
     if (busy) return setError('One video is already being cut. Add the next one when it’s done.');
     setError('');
+    setStarting(true);
     try {
       await work();
       setLink('');
     } catch (e) {
       setError(e?.message || message); // the app's own errors are plain sentences
     }
+    setStarting(false);
   };
   const add = (file) => {
     if (!file) return;
@@ -40,6 +44,7 @@ function useStart({ busy, onLink, onUpload }) {
     link,
     error,
     over,
+    starting,
     type: (e) => {
       setLink(e.target.value);
       setError('');
@@ -104,6 +109,7 @@ export function StartBox(props) {
         <button
           type="button"
           className="second up pick"
+          disabled={s.starting}
           onClick={() => file.current.click()}
           aria-label="Upload a video"
           style={{ flex: 'none', padding: '0 20px' }}
@@ -128,8 +134,8 @@ export function StartBox(props) {
           aria-describedby="link-note"
           style={{ padding: '0 14px', border: '0', background: 'transparent', fontSize: '18px' }}
         />
-        <button type="submit" className="main go">
-          Find clips
+        <button type="submit" className="main go" disabled={s.starting}>
+          {s.starting ? 'Starting' : 'Find clips'}
         </button>
         <input ref={file} type="file" hidden accept={ACCEPT} onChange={s.choose} />
       </form>
@@ -171,6 +177,7 @@ export function FirstStartBox(props) {
         <button
           type="button"
           className="second pick"
+          disabled={s.starting}
           onClick={() => file.current.click()}
           style={{ marginTop: 'auto', padding: '0 22px' }}
         >
@@ -208,8 +215,8 @@ export function FirstStartBox(props) {
               fontSize: '17px',
             }}
           />
-          <button type="submit" className="main go">
-            Find clips
+          <button type="submit" className="main go" disabled={s.starting}>
+            {s.starting ? 'Starting' : 'Find clips'}
           </button>
         </div>
       </div>

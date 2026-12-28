@@ -1,13 +1,12 @@
 'use client';
 import { useState } from 'react';
-import Progress from './Progress';
 import { ShortCard, WideShot } from './Shorts';
 import { FirstStartBox } from './StartBox';
 import { litWords } from './format';
 import { EXAMPLE } from './sample';
 import { useBeat } from './useBeat';
 
-// Shown while the person has no videos. returning: they had some before. adding: a video on its way to the server.
+// Shown while the person has no videos. returning: they had some before. adding: set while a video is on its way to the server.
 export default function FirstVisit({ returning, freeLeft, adding, notice, onLink, onUpload, onUndo }) {
   const beat = useBeat();
   const [picked, setPicked] = useState(null); // null: the example plays by itself
@@ -29,7 +28,6 @@ export default function FirstVisit({ returning, freeLeft, adding, notice, onLink
           </p>
         )}
         <FirstStartBox busy={!!adding} notice={notice} onLink={onLink} onUpload={onUpload} />
-        {adding && <Progress job={adding} />}
         {onUndo && (
           <button type="button" className="link" onClick={onUndo} style={{ marginTop: '8px', fontSize: '15px' }}>
             Bring back the deleted video

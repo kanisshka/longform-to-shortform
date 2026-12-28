@@ -12,3 +12,6 @@ export const STAGES = [
   { key: "rating", label: "Picking the strongest ones" },
   { key: "analyzing", label: "Checking how they will do" },
 ];
+
+// What the "rating" stage does, in order. Each round counts from 0, so the dashboard gives each its own part of the progress.
+export const RATING_ROUNDS = ["Checking how each moment starts", "Checking the strongest moments", "Writing titles for your shorts"];

@@ -6,7 +6,7 @@ import { jobFileExists } from "./jobStorage.js";
 import { pickTopClips } from "./pickTopClips.js";
 import { rateClips } from "./rateClips.js";
 import { rateOpenings } from "./rateOpenings.js";
-import { STAGES } from "./stages.js";
+import { RATING_ROUNDS, STAGES } from "./stages.js";
 import { transcribeAudio } from "./transcribeAudio.js";
 import { computeViralScores } from "../viral-score/computeViralScores.js";
 
@@ -22,9 +22,9 @@ const STEPS = [
   { stage: "transcribing", output: "transcript.json", run: transcribeAudio },
   { stage: "finding", output: "thoughts.json", run: groupIntoThoughts },
   { stage: "finding", output: "candidates.json", run: findCandidates },
-  { stage: "rating", output: "openings.json", run: rateOpenings, progressLabel: "Checking how each moment starts" },
-  { stage: "rating", output: "ratings.json", run: rateClips, progressLabel: "Checking the strongest moments" },
-  { stage: "rating", output: "clips.json", run: pickTopClips, progressLabel: "Writing titles for your shorts" },
+  { stage: "rating", output: "openings.json", run: rateOpenings, progressLabel: RATING_ROUNDS[0] },
+  { stage: "rating", output: "ratings.json", run: rateClips, progressLabel: RATING_ROUNDS[1] },
+  { stage: "rating", output: "clips.json", run: pickTopClips, progressLabel: RATING_ROUNDS[2] },
   // Viral Score Analysis (its own feature, see features/viral-score): needs no AI, so it takes a second.
   { stage: "analyzing", output: "viral-score.json", run: computeViralScores },
 ];

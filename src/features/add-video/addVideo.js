@@ -86,22 +86,28 @@ export async function addVideoFromLink(url, onProgress = () => {}, onChecking = 
   return { jobId, label: title ?? "Your video" };
 }
 
-// `file` must already be checked (getVideoFileError).
-export async function addVideoFile(file) {
+// Sends the file and gives back the server's answer. XMLHttpRequest, because fetch cannot tell how much of a file has gone.
+function sendFile(file, onProgress, onChecking) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", "/api/clip-detection/jobs");
+    request.setRequestHeader("X-File-Name", encodeURIComponent(file.name));
+    request.responseType = "json";
+    request.upload.onprogress = (event) => event.lengthComputable && onProgress(Math.floor((event.loaded / event.total) * 100));
+    request.upload.onload = () => onChecking();
+    request.onload = () => resolve({ ok: request.status >= 200 && request.status < 300, result: request.response ?? {} });
+    request.onerror = () => reject(new Error(UPLOAD_OFFLINE));
+    request.send(file); // the file itself, so the server can save it while it streams in
+  });
+}
+
+// `file` must already be checked (getVideoFileError). `onProgress(percent)` is called as the file is sent, and `onChecking()`
+// once it has arrived and is being looked at.
+export async function addVideoFile(file, onProgress = () => {}, onChecking = () => {}) {
   const problem = lengthProblem((await readLengthInBrowser(file)) ?? NaN);
   if (problem) throw new Error(problem);
 
-  let response;
-  try {
-    response = await fetch("/api/clip-detection/jobs", {
-      method: "POST",
-      headers: { "X-File-Name": encodeURIComponent(file.name) },
-      body: file, // the file itself, so the server can save it while it streams in
-    });
-  } catch {
-    throw new Error(UPLOAD_OFFLINE);
-  }
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error ?? UPLOAD_FAILED);
+  const { ok, result } = await sendFile(file, onProgress, onChecking);
+  if (!ok) throw new Error(result.error ?? UPLOAD_FAILED);
   return { jobId: result.jobId, label: friendlyVideoTitle(file.name, Infinity) };
 }
