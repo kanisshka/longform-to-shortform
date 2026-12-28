@@ -30,7 +30,8 @@ export default function AddVideoBar() {
         setLink(pending.url);
         addLink(pending.url);
       } else if (pending?.kind === "file") {
-        setAskForFile(true);
+        if (pending.file) addFile(pending.file);
+        else setAskForFile(true); // the page was reloaded on the way here, so the file has to be chosen again
       }
     }, 0);
     return () => clearTimeout(timer);

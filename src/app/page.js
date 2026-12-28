@@ -1,34 +1,10 @@
-import LandingHeader from "@/components/landing/LandingHeader";
-import Hero from "@/components/landing/Hero";
-import HowItWorks from "@/components/landing/HowItWorks";
-import Features from "@/components/landing/Features";
-import CaptionStyles from "@/components/landing/CaptionStyles";
-import Pricing from "@/components/landing/Pricing";
-import Faq from "@/components/landing/Faq";
-import FinalCta from "@/components/landing/FinalCta";
-import LandingFooter from "@/components/landing/LandingFooter";
-import { landingFontClasses } from "@/components/landing/landingFonts";
-import styles from "@/components/landing/Landing.module.css";
+import HomePage from "@/components/landing/HomePage";
 
 export const metadata = {
   title: "longshort.xyz — long videos to shorts",
   description: "Paste a long video and get captioned shorts for TikTok and Reels.",
 };
 
-export default function LandingPage() {
-  return (
-    <div id="top" className={`${styles.landing} ${landingFontClasses}`}>
-      <LandingHeader />
-      <main>
-        <Hero />
-        <HowItWorks />
-        <Features />
-        <CaptionStyles />
-        <Pricing />
-        <Faq />
-        <FinalCta />
-      </main>
-      <LandingFooter />
-    </div>
-  );
+export default function Page() {
+  return <HomePage />;
 }
