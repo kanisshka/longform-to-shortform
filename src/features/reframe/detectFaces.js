@@ -18,6 +18,8 @@ const ANCHOR_MAX_PICTURES = 240; // ...and never more than this many, however lo
 const ANCHOR_FILE = "speaker-anchor.json";
 const FRAME_BYTES = MODEL_SIZE * MODEL_SIZE * 3;
 const STILL = 0.3; // a "face" whose mouth changes less than this (of 255) is a photo, not a person
+const CLOSE_UP_SHARE = 0.2; // a face at least this share of the picture's height is a close-up
+const CLOSE_UP_STILL = 1.5; // a close-up changing less than this is a photo (a slowly zooming photo measures about 0.5, people 4 and up)
 
 export function getReframePlanFileName(rank) {
   return `reframe-${rank}.json`;
@@ -31,7 +33,8 @@ export function getReframePlanFileName(rank) {
      unless another face is close to where the speaker was just before and almost as large
      (so the camera doesn't jump between two people who are about the same size).
      The speaker is looked for where a face keeps turning up in the whole video (see speakerAnchor.js), so a photo on a slide is not
-     mistaken for the speaker.
+     mistaken for the speaker. With nobody there, a big close-up face counts too, as long as it moves (a talk show's close-ups are
+     bigger than usual and somewhere else).
   3. cameraPath.js turns the faces into a smooth path for the 9:16 window.
   4. Where there are two people in one picture, the screen is split into two boxes instead, the speaker on top
      (twoPeople.js and mouthMovement.js).
@@ -60,19 +63,19 @@ export async function detectFaces(jobId, rank) {
       eyes: toSource(box.eyes),
       mouth: toSource(box.mouth),
     }));
-    // With a known speaker place only faces there count; a picture with no face there (a full-screen slide) has no speaker.
-    const candidates = anchors ? faces.filter((face) => isAtAnchor(face, anchors, sourceWidth)) : faces;
-    const face = chooseSpeaker(candidates, previous);
-    if (face) previous = face;
+    const { face, closeUp } = pickSpeaker(faces, { anchors, previous, sourceWidth, sourceHeight });
+    if (face && !closeUp) previous = face; // a close-up does not change who is picked in the next wide shot
     const bars = findBlackBars(bgr, MODEL_SIZE, { x: padX, y: padY, width: sourceWidth * scale, height: sourceHeight * scale });
     samples.push({
       t: index / PICTURES_PER_SECOND,
       face,
+      closeUp,
       faces,
       bars: { top: bars.top / scale, bottom: bars.bottom / scale, left: bars.left / scale, right: bars.right / scale },
     });
   });
   if (samples.length === 0) throw new Error("No pictures could be taken from the clip.");
+  await dropPhotos(clipPath, samples, { cuts, sourceWidth, sourceHeight });
 
   const cameraPath = planCameraPath({ samples, sourceWidth, sourceHeight, clipSeconds: seconds, cuts });
   const endTime = Math.max(seconds, samples.at(-1).t);
@@ -169,6 +172,45 @@ export async function findCuts(clipPath) {
     { maxBuffer: 10_000_000 },
   );
   return [...stderr.matchAll(/lavfi\.scd\.time:\s*([0-9.]+)/g)].map((match) => Number(match[1]));
+}
+
+/*
+  Which face in one picture is the speaker: { face, closeUp }. With a known speaker place only faces there count. With nobody
+  there, a close-up counts too (closeUp: true), to be checked afterwards that it is not a photo (see dropPhotos). A picture with
+  neither (a full-screen slide) has no speaker.
+*/
+export function pickSpeaker(faces, { anchors, previous, sourceWidth, sourceHeight }) {
+  if (!anchors) return { face: chooseSpeaker(faces, previous), closeUp: false };
+  const atPlace = faces.filter((face) => isAtAnchor(face, anchors, sourceWidth));
+  if (atPlace.length > 0) return { face: chooseSpeaker(atPlace, previous), closeUp: false };
+  const face = chooseSpeaker(faces.filter((face) => face.height >= CLOSE_UP_SHARE * sourceHeight), previous);
+  return { face, closeUp: face !== null };
+}
+
+/*
+  A close-up away from the usual places is only the speaker if it moves: a photo on a slide keeps still. The close-ups that follow
+  one another inside one camera shot are measured together; those of a still one lose their face (sample.face = null).
+*/
+export async function dropPhotos(clipPath, samples, { cuts, sourceWidth, sourceHeight }, measure = measureMouths) {
+  const runs = [];
+  let run = null; // the close-ups we are in the middle of
+  let before = null; // the time of the picture before
+  for (const sample of samples) {
+    const newShot = before !== null && cuts.some((cut) => cut > before && cut <= sample.t);
+    before = sample.t;
+    if (!sample.closeUp) run = null;
+    else if (!run || newShot) runs.push((run = [sample]));
+    else run.push(sample);
+  }
+
+  for (const close of runs) {
+    const pictures = close.map(({ t, face }) => ({ t, pair: [face, face] })); // the measuring takes two faces; here both are this one
+    const end = close.at(-1).t + 1 / PICTURES_PER_SECOND;
+    const frames = await measure(clipPath, { start: close[0].t, end, pictures, sourceWidth, sourceHeight });
+    if (frames.length === 0) continue; // nothing to judge by (the very end of the clip)
+    if (frames.reduce((sum, frame) => sum + frame.leftChange, 0) / frames.length >= CLOSE_UP_STILL) continue;
+    for (const sample of close) sample.face = null;
+  }
 }
 
 // The largest face, but a face near the previous speaker that is at least 70% as large wins over a bigger one far away.
