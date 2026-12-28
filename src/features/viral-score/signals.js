@@ -12,7 +12,7 @@ function scale(value, from, to) {
 }
 
 // ---------- 1. Length ----------
-const LENGTH_BEST_FROM = 40; // seconds. The same range clips are cut to (see findCandidates.js)
+const LENGTH_BEST_FROM = 15; // seconds. The same range clips are cut to (see findCandidates.js)
 const LENGTH_BEST_TO = 60;
 const LENGTH_TOO_SHORT = 10; // 0 points at or below this
 const LENGTH_TOO_LONG = 120; // 0 points at or above this

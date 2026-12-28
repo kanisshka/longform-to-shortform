@@ -112,7 +112,8 @@ test("writes a title for every clip that is offered, and only those, and saves t
     const progress = [];
 
     const result = await pickTopClips(jobId, {
-      writeTitle: async (text) => {
+      writeTitle: async (parts) => {
+        const text = parts.join(" | ");
         asked.push(text);
         return { title: `Title of: ${text}`, reason: "A reason." };
       },
@@ -146,7 +147,7 @@ test("a video with more good moments than its plan allows gets titles for the be
     await writeJobJson(jobId, "ratings.json", { ratings: clips.map((c, index) => clip(c.start, c.end, 60 + index)) });
 
     const asked = [];
-    const result = await pickTopClips(jobId, { writeTitle: async (text) => (asked.push(text), { title: "T", reason: "R." }) });
+    const result = await pickTopClips(jobId, { writeTitle: async (parts) => (asked.push(parts), { title: "T", reason: "R." }) });
 
     assert.equal(result.clips.length, 10);
     assert.equal(asked.length, 10);
@@ -154,23 +155,32 @@ test("a video with more good moments than its plan allows gets titles for the be
   });
 });
 
-// Runs pickTopClips on made-up clips. `problems` says what the AI finds wrong with the text of a clip.
-async function pick(clips, problems) {
+// Runs pickTopClips on made-up clips. A clip's text is "start-end"; a longer clip from the same start adds its own to it, as
+// real transcripts do. `problems` says what the made-up AI finds wrong, and `endings` which ending it picks, both by the
+// text of the first clip it is shown.
+async function pick(clips, problems, endings = {}) {
+  const textOf = (clip) =>
+    clips
+      .filter((other) => other.start === clip.start && other.end <= clip.end)
+      .sort((a, b) => a.end - b.end)
+      .map(({ start, end }) => `${start}-${end}`)
+      .join(" ");
   let result;
   const asked = [];
   await withTempJob(async (jobId) => {
     await writeJobJson(jobId, "audio.json", { audioFileName: "audio.wav", durationSeconds: 600 });
-    await writeJobJson(jobId, "candidates.json", { candidates: clips.map((c) => ({ ...c, opening: "x", text: `${c.start}-${c.end}` })) });
+    await writeJobJson(jobId, "candidates.json", { candidates: clips.map((c) => ({ ...c, opening: "x", text: textOf(c) })) });
     await writeJobJson(jobId, "ratings.json", { ratings: clips });
     await writeJobJson(jobId, "transcript.json", { segments: clips.map((c) => ({ start: c.end, end: c.end + 1, text: `after ${c.end}` })) });
     result = await pickTopClips(jobId, {
-      writeTitle: async (text, after) => {
-        asked.push({ text, after });
-        return { title: text, reason: "R.", ...(problems[text] && { problem: problems[text] }) };
+      writeTitle: async (parts, after) => {
+        asked.push({ parts, after });
+        const key = parts[0];
+        return { title: "T", reason: "R.", ending: endings[key], ...(problems[key] && { problem: problems[key] }) };
       },
     });
   });
-  return { offered: result.clips.map(({ title }) => title), ranks: result.clips.map(({ rank }) => rank), asked };
+  return { offered: result.clips.map(({ start, end }) => `${start}-${end}`), ranks: result.clips.map(({ rank }) => rank), asked };
 }
 
 test("a clip that does not make sense on its own is left out, and the next best is tried", async () => {
@@ -181,11 +191,32 @@ test("a clip that does not make sense on its own is left out, and the next best 
   assert.ok(asked[0].after.startsWith("after 40")); // the AI is shown what is said after the clip
 });
 
-test("a longer clip from the same start is tried when the shorter one stops too early, and not when its start is the problem", async () => {
-  const clips = [clip(0, 40, 90), clip(0, 70, 85), clip(100, 140, 80), clip(100, 170, 75)];
-  const { offered, asked } = await pick(clips, { "0-40": "end", "100-140": "start" });
-  assert.deepEqual(offered, ["0-70"]);
-  assert.deepEqual(asked.map(({ text }) => text), ["0-40", "0-70", "100-140"]);
+test("the AI is shown every ending of a start at once, shortest first, and can pick a shorter one than the best scored", async () => {
+  const clips = [clip(0, 40, 90), clip(0, 20, 70), clip(0, 30, 80), clip(100, 140, 60)];
+  const { offered, asked } = await pick(clips, {}, { "0-20": 2 });
+  assert.deepEqual(asked.map(({ parts }) => parts), [["0-20", "0-30", "0-40"], ["100-140"]]);
+  assert.deepEqual(offered, ["0-30", "100-140"]);
+  assert.ok(asked[0].after.startsWith("after 40")); // what comes after the longest ending
+});
+
+test("when the AI names no ending, or one that is not there, the best scored ending is used", async () => {
+  const clips = [clip(0, 20, 70), clip(0, 40, 90)];
+  assert.deepEqual((await pick(clips, {})).offered, ["0-40"]);
+  assert.deepEqual((await pick(clips, {}, { "0-20": 9 })).offered, ["0-40"]);
+});
+
+test("an ending that runs into a kept clip, or scores below the minimum, is not offered", async () => {
+  const clips = [clip(50, 80, 95), clip(20, 40, 90), clip(20, 50, 80), clip(20, 70, 85), clip(20, 30, 40)];
+  const { asked } = await pick(clips, {});
+  // The 20-30 clip scores too low and 20-70 runs into 50-80. The first ending offered is 20-40, so its whole text comes first.
+  assert.deepEqual(asked.map(({ parts }) => parts), [["50-80"], ["20-30 20-40", "20-50"]]);
+});
+
+test("a start the AI rejects is not asked about again", async () => {
+  const clips = [clip(0, 40, 90), clip(0, 60, 85), clip(100, 140, 80)];
+  const { offered, asked } = await pick(clips, { "0-40": "start" });
+  assert.deepEqual(offered, ["100-140"]);
+  assert.equal(asked.length, 2);
 });
 
 test("when every clip is left out, the best one is still offered", async () => {

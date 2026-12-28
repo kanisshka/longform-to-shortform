@@ -7,7 +7,7 @@ export const MAX_CLIPS = getPlan().maxShortsPerVideo;
 // The lowest viral score (out of 100) a clip may have to be offered. Clips below it are left out.
 // The thresholds are rules of thumb, not checked against real view counts.
 export const MIN_CLIP_SCORE = 50;
-// The AI is asked about at most this many clips for every place in the plan, however many it leaves out.
+// The AI is asked about at most this many starts for every place in the plan, however many it leaves out.
 const CHECKS_PER_PLACE = 2;
 // How much of what is said after a clip the AI sees, to tell whether the clip stops too early.
 const WORDS_AFTER = 40;
@@ -23,9 +23,11 @@ const PROBLEMS = { promo: "an advert or an introduction", start: "its opening ne
   3. Keep the clips that are good enough (a viral score of MIN_CLIP_SCORE (50) or more), up to the most the video's plan
      allows (10 on the free plan): a video with two good moments gets two clips, one with twenty gets the best ten. If
      nothing reaches the minimum, the single best clip is still offered, so a video never ends up with no clip at all.
-  4. The AI reads each of those clips in full to write its title and a one-line reason, and says whether it makes sense
-     on its own (see writeClipTitle.js). One that does not is left out, and the next best is tried. If every one is
-     left out, the best clip is still offered.
+  4. The AI is shown each of those clips with every place it could end (15 to 60 seconds, see findCandidates.js) and
+     picks the ending that makes the most complete sense, which need not be the longest or the best scored one. In the
+     same answer it writes a title and a one-line reason, and says whether the clip makes sense on its own (see
+     writeClipTitle.js). One that does not is left out, and the next best is tried. If every one is left out, the best
+     clip is still offered.
 
   The result is saved as clips.json, the final answer of clip detection.
   It also holds the video's length, which the results page needs to draw the timeline.
@@ -41,10 +43,12 @@ export async function pickTopClips(jobId, { onProgress, writeTitle = writeClipTi
   const { maxShortsPerVideo } = await getJobPlan(jobId);
   const { segments = [] } = (await readJobJsonIfExists(jobId, "transcript.json")) ?? {};
 
-  const judge = (clip) => {
-    // A start has at most two clips and they end at different times, so start and end find exactly one.
-    const { text } = candidates.find(({ start, end }) => start === clip.start && end === clip.end);
-    return writeTitle(text, textAfter(segments, clip.end));
+  // `endings` are clips that begin at the same place, shortest first. Each one's text begins with the whole of the one
+  // before it, so the AI gets the first clip's text and then what each later ending adds.
+  const judge = (endings) => {
+    const texts = endings.map((clip) => candidates.find(({ start, end }) => start === clip.start && end === clip.end).text);
+    const parts = texts.map((text, index) => (index === 0 ? text : text.slice(texts[index - 1].length).trim()));
+    return writeTitle(parts, textAfter(segments, endings.at(-1).end));
   };
   const clips = await chooseClipsThatMakeSense(ratings, maxShortsPerVideo, judge, onProgress);
 
@@ -67,44 +71,48 @@ export function chooseTopClips(ratings, maxClips = MAX_CLIPS, minScore = MIN_CLI
   return chosen.map((clip, index) => ({ rank: index + 1, ...clip }));
 }
 
-// Goes down the list like chooseTopClips, but keeps a clip only when `judge(clip)` finds no problem with it.
+// Goes down the list like chooseTopClips, one start at a time. `judge(endings)` is given every good ending of that start
+// and says which one to use; the start is kept only when it finds no problem.
 async function chooseClipsThatMakeSense(ratings, maxClips, judge, onProgress) {
   const bestFirst = [...ratings].sort(compareClips);
   const expected = chooseTopClips(ratings, maxClips).length; // for the progress shown, if nothing is left out
 
   const chosen = [];
-  const badStarts = new Set(); // another clip with the same start (or end) would have the same problem, so it is not asked about
-  const badEnds = new Set();
+  const askedStarts = new Set(); // each start is asked about once, with all its endings
   let first = null; // the best clip the AI was asked about
-  let asked = 0;
+
+  // Asks about one start. Gives back the clip with the ending the AI chose (`clip` itself when it chose none).
+  const ask = async (clip, endings) => {
+    const { title, reason, problem, ending } = await judge(endings);
+    return { picked: { ...(endings[ending - 1] ?? clip), title, reason }, problem };
+  };
+  const endingsFrom = (start, clips) => clips.filter((other) => other.start === start).sort((a, b) => a.end - b.end);
 
   for (const clip of bestFirst) {
-    if (chosen.length === maxClips || asked === maxClips * CHECKS_PER_PLACE || clip.viralScore < MIN_CLIP_SCORE) break;
-    if (badStarts.has(clip.start) || badEnds.has(clip.end) || chosen.some((kept) => overlaps(kept, clip))) continue;
+    if (chosen.length === maxClips || askedStarts.size === maxClips * CHECKS_PER_PLACE || clip.viralScore < MIN_CLIP_SCORE) break;
+    if (askedStarts.has(clip.start) || chosen.some((kept) => overlaps(kept, clip))) continue;
+    askedStarts.add(clip.start);
 
-    const { title, reason, problem } = await judge(clip);
-    asked++;
-    first ??= { ...clip, title, reason };
+    // Only endings the AI could really have: good enough, and not running into a clip already kept.
+    const free = bestFirst.filter((other) => other.viralScore >= MIN_CLIP_SCORE && !chosen.some((kept) => overlaps(kept, other)));
+    const { picked, problem } = await ask(clip, endingsFrom(clip.start, free));
+    first ??= picked;
     if (problem) {
-      if (problem === "end") badEnds.add(clip.end);
-      else badStarts.add(clip.start);
-      console.log(`Left out ${Math.round(clip.start)}s-${Math.round(clip.end)}s "${title}": ${PROBLEMS[problem]}.`);
+      console.log(`Left out ${Math.round(picked.start)}s-${Math.round(picked.end)}s "${picked.title}": ${PROBLEMS[problem]}.`);
     } else {
-      chosen.push({ ...clip, title, reason });
+      chosen.push(picked);
       await onProgress?.({ done: chosen.length, total: Math.max(expected, chosen.length) });
     }
   }
 
   // A video never ends up with no clip: the best one is offered even if it was left out or scores below the minimum.
   if (chosen.length === 0 && bestFirst.length > 0) {
-    if (!first) {
-      const { title, reason } = await judge(bestFirst[0]);
-      first = { ...bestFirst[0], title, reason };
-    }
+    first ??= (await ask(bestFirst[0], endingsFrom(bestFirst[0].start, bestFirst))).picked;
     chosen.push(first);
     await onProgress?.({ done: 1, total: 1 });
   }
-  return chosen.map((clip, index) => ({ rank: index + 1, ...clip }));
+  // A chosen ending can score a little differently from the one that put its start in line, so the order is set again.
+  return chosen.sort(compareClips).map((clip, index) => ({ rank: index + 1, ...clip }));
 }
 
 // The first words said after `time`.

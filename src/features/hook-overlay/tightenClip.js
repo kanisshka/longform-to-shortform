@@ -54,7 +54,8 @@ export function planKeepRanges(words, clipStart, clipEnd) {
       cuts.push({ start: atClipStart ? start : start + EDGE_SECONDS, end: atClipEnd ? end : end - EDGE_SECONDS });
     }
   };
-  const hasFillerBetween = (from, to) => clipWords.some((word) => isFillerWord(word.text) && word.start >= from - 0.01 && word.end <= to + 0.01);
+  const fillers = clipWords.filter((word) => isFillerWord(word.text)); // found once: this is asked for every gap
+  const hasFillerBetween = (from, to) => fillers.some((word) => word.start >= from - 0.01 && word.end <= to + 0.01);
 
   addCut(clipStart, spoken[0].start, hasFillerBetween(clipStart, spoken[0].start), { atClipStart: true });
   for (let index = 1; index < spoken.length; index++) {

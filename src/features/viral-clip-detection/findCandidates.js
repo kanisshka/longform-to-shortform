@@ -3,9 +3,12 @@ import { planKeepRanges } from "../hook-overlay/tightenClip.js";
 import { endsSentence } from "./groupIntoThoughts.js";
 import { readJobJson, readJobJsonIfExists, writeJobJson } from "./jobStorage.js";
 
-// Shorter than 40 seconds rarely has room for a set-up, a point and an ending.
-const MIN_CLIP_SECONDS = 40;
+// A short is as long as its point needs: a complete 20 seconds beats a stretched 40.
+const MIN_CLIP_SECONDS = 15;
 const MAX_CLIP_SECONDS = 60;
+// The stretch cut out of the video may be up to this many times longer than the finished short, the rest being silence. More than
+// that would join parts of the video that are too far apart.
+const MOST_BEFORE_TRIMMING = 1.5;
 
 // Words that only carry on from the sentence before ("And that is why...", "So here is the next one").
 // A clip that opens on one makes no sense to a viewer who has not seen what came before.
@@ -20,7 +23,7 @@ const STARTS_SMALL = /^["'“‘(\[]*\p{Ll}/u;
 /*
   Step 5: list the possible clips.
 
-  A clip is made of whole thoughts (from Step 4) joined back to back, and it is 40 to 60 seconds long, counted after its long silences
+  A clip is made of whole thoughts (from Step 4) joined back to back, and it is 15 to 60 seconds long, counted after its long silences
   are trimmed away (see hook-overlay/tightenClip.js), so that the finished short is in that range.
   It has to start and end cleanly, so a viewer is not dropped into the middle of something:
 
@@ -35,9 +38,10 @@ const STARTS_SMALL = /^["'“‘(\[]*\p{Ll}/u;
     ends that Whisper only forgot to give a capital, but a clip that ends a sentence early is still whole, and one that
     ends halfway through a sentence is not. A transcript that never uses capitals is left as it is.
 
-  From each thought that a clip could start with, we make two clips: the shortest
-  one that reaches 40 seconds, and the longest one that stays within 60 seconds.
-  Nothing is judged here. Step 6 decides which clips are any good.
+  Both lengths are of the finished short, after trimming.
+  From each thought that a clip could start with, we make one clip for every place it could end between
+  those two lengths. Nothing is judged here. Step 6 decides which starts are any good, and Step 7 asks the
+  AI which of a start's endings makes the most complete sense (see pickTopClips.js).
   The result is saved as candidates.json in the job folder.
 */
 export async function findCandidates(jobId) {
@@ -104,19 +108,13 @@ function buildCandidatesWhere(thoughts, canStart, canEnd, { minSeconds, maxSecon
   for (const [firstIndex, firstThought] of thoughts.entries()) {
     if (!canStart(firstThought, thoughts[firstIndex - 1])) continue;
 
-    // Every thought that could end a clip starting here, shortest clip first.
-    const possibleEnds = [];
+    // Every thought that could end a clip starting here makes one clip, shortest first.
     for (let lastIndex = firstIndex; lastIndex < thoughts.length; lastIndex++) {
       const seconds = lengthInSeconds(firstThought.start, thoughts[lastIndex].end);
-      if (seconds > maxSeconds) break;
+      if (seconds > maxSeconds * MOST_BEFORE_TRIMMING) break;
       if (seconds < minSeconds || !canEnd(thoughts[lastIndex], thoughts[lastIndex + 1])) continue;
-      if (seconds - removedSeconds(firstThought.start, thoughts[lastIndex].end) >= minSeconds) possibleEnds.push(lastIndex);
-    }
-    if (possibleEnds.length === 0) continue;
-
-    // Keep the shortest and the longest. A Set drops the repeat when they are the same clip.
-    const keptEnds = new Set([possibleEnds[0], possibleEnds.at(-1)]);
-    for (const lastIndex of keptEnds) {
+      const finished = lengthInSeconds(removedSeconds(firstThought.start, thoughts[lastIndex].end), seconds); // what is left after trimming
+      if (finished < minSeconds || finished > maxSeconds) continue;
       candidates.push({
         start: firstThought.start,
         end: thoughts[lastIndex].end,

@@ -17,15 +17,15 @@ function timesOf(candidates) {
   return candidates.map(({ start, end }) => [start, end]);
 }
 
-test("from each start, makes the shortest clip that reaches 20 s and the longest within 60 s", () => {
+test("from each start, makes a clip for every place it can end between 20 s and 60 s", () => {
   assert.deepEqual(timesOf(build(TEN_SECOND_THOUGHTS)), [
-    [0, 20], [0, 60],
-    [10, 30], [10, 70],
-    [20, 40], [20, 80],
-    [30, 50], [30, 80], // the video ends before 60 s are reached
-    [40, 60], [40, 80],
+    [0, 20], [0, 30], [0, 40], [0, 50], [0, 60],
+    [10, 30], [10, 40], [10, 50], [10, 60], [10, 70],
+    [20, 40], [20, 50], [20, 60], [20, 70], [20, 80],
+    [30, 50], [30, 60], [30, 70], [30, 80], // the video ends before 60 s are reached
+    [40, 60], [40, 70], [40, 80],
     [50, 70], [50, 80],
-    [60, 80], // the shortest and the longest are the same clip, so only one
+    [60, 80],
     // The last thought can't start a clip: only 10 s are left.
   ]);
 });
@@ -56,8 +56,6 @@ test("every clip starts where a thought starts, ends where a thought ends, and i
     assert.ok(thoughts.some((thought) => thought.end === end), `${end} is not the end of a thought`);
     assert.ok(end - start >= 20 && end - start <= 60, `${start}-${end} is not 20-60 s long`);
   }
-  const clipsPerStart = Object.values(Object.groupBy(candidates, ({ start }) => start));
-  assert.ok(clipsPerStart.every((clips) => clips.length <= 2));
 });
 
 test("a clip never ends on a thought that stops in the middle of a sentence", () => {
@@ -113,7 +111,7 @@ test("a clip never starts right after a thought that stopped in the middle of a 
   ]);
 
   // The start at 12 is the end of the sentence "One and Two." and a viewer would join it halfway.
-  assert.deepEqual(timesOf(candidates), [[0, 25], [0, 55], [25, 55]]);
+  assert.deepEqual(timesOf(candidates), [[0, 25], [0, 40], [0, 55], [25, 55]]);
 });
 
 test("the first thought of the video can start a clip", () => {
@@ -168,7 +166,7 @@ test("a transcript with no full stops at all still gives clips, ending on any th
   const candidates = build(
     Array.from({ length: 4 }, (_, index) => ({ start: index * 10, end: index * 10 + 10, text: `thought ${index}` })),
   );
-  assert.deepEqual(timesOf(candidates), [[0, 20], [0, 40], [10, 30], [10, 40], [20, 40]]);
+  assert.deepEqual(timesOf(candidates), [[0, 20], [0, 30], [0, 40], [10, 30], [10, 40], [20, 40]]);
 });
 
 test("a single thought of 20 s or more can be a clip on its own", () => {
@@ -198,16 +196,31 @@ test("an empty list of thoughts gives no clips", () => {
   assert.deepEqual(build([]), []);
 });
 
-test("real clips are 40 to 60 seconds long", () => {
+test("real clips are 15 to 60 seconds long", () => {
   const thoughts = Array.from({ length: 12 }, (_, index) => ({ start: index * 10, end: index * 10 + 10, text: `Thought ${index}.` }));
   const lengths = buildCandidates(thoughts).map(({ start, end }) => end - start);
-  assert.equal(Math.min(...lengths), 40);
+  assert.equal(Math.min(...lengths), 20); // the first sentence end that is 15 seconds or more away
   assert.equal(Math.max(...lengths), 60);
+});
+
+test("every sentence ending between the two lengths is offered, not only the shortest and the longest", () => {
+  const thoughts = Array.from({ length: 5 }, (_, index) => ({ start: index * 10, end: index * 10 + 10, text: `Thought ${index}.` }));
+  const ends = buildCandidates(thoughts).filter(({ start }) => start === 0).map(({ end }) => end);
+  assert.deepEqual(ends, [20, 30, 40, 50]);
 });
 
 test("the shortest length is counted after the silences that will be trimmed away", () => {
   const thoughts = Array.from({ length: 6 }, (_, index) => ({ start: index * 10, end: index * 10 + 10, text: `Thought ${index}.` }));
-  // Every stretch loses 2 seconds, so 40 seconds of video makes only 38 of short: it takes 50.
+  // Every stretch loses 2 seconds, so 20 seconds of video makes 18 of short, and 10 would make only 8.
   const lengths = buildCandidates(thoughts, { removedSeconds: () => 2 }).map(({ start, end }) => end - start);
-  assert.equal(Math.min(...lengths), 50);
+  assert.equal(Math.min(...lengths), 20);
+  const trimmedMore = buildCandidates(thoughts, { removedSeconds: () => 6 }).map(({ start, end }) => end - start);
+  assert.equal(Math.min(...trimmedMore), 30); // 20 seconds would now leave only 14
+});
+
+test("the longest length is also counted after trimming, but silence cannot stretch a clip without end", () => {
+  const thoughts = Array.from({ length: 12 }, (_, index) => ({ start: index * 10, end: index * 10 + 10, text: `Thought ${index}.` }));
+  const longest = (removed) => Math.max(...buildCandidates(thoughts, { removedSeconds: () => removed }).map(({ start, end }) => end - start));
+  assert.equal(longest(12), 70); // 70 seconds of video make 58 seconds of short
+  assert.equal(longest(45), 90); // never more than 90 seconds of video, however much of it is silence
 });
