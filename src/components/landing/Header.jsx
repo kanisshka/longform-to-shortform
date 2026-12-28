@@ -1,3 +1,4 @@
+import Logo from '../app/Logo';
 export default function Header({ actions }) {
   return (
     <header
@@ -25,14 +26,7 @@ export default function Header({ actions }) {
           fontSize: '22px',
         }}
       >
-        <svg width="30" height="18" viewBox="0 0 30 18" aria-hidden="true">
-          <rect x="1" y="3" width="28" height="12" rx="3" fill="none" stroke="#fff" strokeWidth="2" />
-          <rect x="17" y="0" width="10" height="18" rx="2" fill="#ff6a4d" />
-        </svg>
-        <span>
-          <span style={{ fontStretch: '125%' }}>long</span>
-          <span style={{ fontStretch: '62%' }}>short</span>
-        </span>
+        <Logo width={31} />
       </a>
       <nav className="menu" aria-label="Main" style={{ display: 'flex', flexWrap: 'wrap', gap: '0 26px', fontSize: '15px' }}>
         <a href="#how" style={{ padding: '11px 0' }}>

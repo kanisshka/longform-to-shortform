@@ -3,9 +3,10 @@ import SideNav from "@/components/dashboard-home/SideNav";
 import styles from "@/components/dashboard-home/Shell.module.css";
 import { loginFontClass } from "@/components/login/loginFonts";
 
-export const metadata = { title: "Home — longshort.xyz" };
+export const metadata = { title: "longshort.xyz" };
 
-// The frame of every signed-in page (dashboard, create, results, styles): the sidebar, and the page beside it.
+// The frame of the tool's own pages (create, results): the sidebar, and the page beside it. Home and My clips have their own
+// (app/(dashboard)).
 export default function DashboardLayout({ children }) {
   return (
     <div className={`${styles.shell} ${loginFontClass}`}>

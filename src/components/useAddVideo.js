@@ -7,58 +7,44 @@ import { checkVideoLink } from "@/features/video-link/linkRules";
 import { getVideoFileError } from "@/features/viral-clip-detection/uploadRules";
 
 /*
-  Adding a video from a page that is not the tool itself (the landing page, the dashboard): the link is checked, the video is
-  downloaded or uploaded right there with a progress message, and then the visitor goes to the tool's "choose the look" step
-  (/create?job=…), so nothing is asked twice.
-  `state` is { status: "idle" | "busy" | "error", message, percent } (percent is null until the real percentage is known).
+  Adding a video from the dashboard: the link or file is checked, the video is downloaded or uploaded right there, and then the
+  visitor goes to the tool's "choose the look" step (/create?job=…), so nothing is asked twice.
+  `adding` is { label, percent? } while that is going on (percent only when it is really known), otherwise null.
+  addLink and addFile throw an Error whose text is plain language, ready to show.
 */
 export function useAddVideo() {
   const router = useRouter();
-  const [state, setState] = useState({ status: "idle", message: "", percent: null });
-  const busy = state.status === "busy";
+  const [adding, setAdding] = useState(null);
 
-  async function run(work, startMessage) {
-    setState({ status: "busy", message: startMessage, percent: null });
+  async function run(label, work) {
+    setAdding({ label });
     try {
-      const { jobId, label } = await work();
-      setState({ status: "busy", message: "Done. Opening the next step", percent: 100 });
-      router.push(`/create?job=${encodeURIComponent(jobId)}&label=${encodeURIComponent(label)}`);
+      const { jobId, label: title } = await work();
+      setAdding({ label: "Opening the next step", percent: 100 });
+      router.push(`/create?job=${encodeURIComponent(jobId)}&label=${encodeURIComponent(title)}`);
     } catch (error) {
-      setState({ status: "error", message: error.message, percent: null });
+      setAdding(null);
+      throw error;
     }
   }
 
-  function addLink(link) {
-    if (busy) return;
+  async function addLink(link) {
     const checked = checkVideoLink(link);
-    if (checked.error) {
-      setState({ status: "error", message: checked.error, percent: null });
-      return;
-    }
-    run(
-      () =>
-        addVideoFromLink(
-          checked.url,
-          (percent) => setState({ status: "busy", message: `Downloading the video, ${percent}%`, percent }),
-          () => setState({ status: "busy", message: "Checking your video", percent: null }),
-        ),
-      "Looking up the video",
+    if (checked.error) throw new Error(checked.error);
+    await run("Looking up the video", () =>
+      addVideoFromLink(
+        checked.url,
+        (percent) => setAdding({ label: "Downloading the video", percent }),
+        () => setAdding({ label: "Checking your video" }),
+      ),
     );
   }
 
-  function addFile(file) {
-    if (!file || busy) return;
-    const fileError = getVideoFileError(file.name, file.size);
-    if (fileError) {
-      setState({ status: "error", message: fileError, percent: null });
-      return;
-    }
-    run(() => addVideoFile(file), "Uploading and checking your video");
+  async function addFile(file) {
+    const problem = getVideoFileError(file.name, file.size);
+    if (problem) throw new Error(problem);
+    await run("Uploading and checking your video", () => addVideoFile(file));
   }
 
-  function clearError() {
-    if (state.status === "error") setState({ status: "idle", message: "", percent: null });
-  }
-
-  return { state, busy, addLink, addFile, clearError };
+  return { adding, addLink, addFile };
 }

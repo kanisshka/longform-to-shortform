@@ -36,6 +36,8 @@ function readLengthInBrowser(file) {
     const address = URL.createObjectURL(file);
     const done = (seconds) => {
       clearTimeout(timer);
+      video.removeAttribute("src"); // let go of the file before its address is cancelled, or the browser reports it missing
+      video.load();
       URL.revokeObjectURL(address);
       resolve(seconds);
     };

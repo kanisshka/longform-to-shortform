@@ -1,4 +1,4 @@
-import { beginFinalShort, runFinalShort } from "../final-short/runFinalShort.js";
+import { beginFinalShort, finalStatusFileName, runFinalShort } from "../final-short/runFinalShort.js";
 import { readStatus, writeStatus } from "../viral-clip-detection/jobStatus.js";
 import { readJobJsonIfExists } from "../viral-clip-detection/jobStorage.js";
 import { readShortsSettings } from "./shortsSettings.js";
@@ -59,7 +59,7 @@ async function defaultMakeShort(jobId, rank) {
   const started = await beginFinalShort(jobId, rank);
   if (!started) return "skipped"; // it is already being made, e.g. by a click on the page
   await runFinalShort(jobId, rank);
-  return (await readStatus(jobId, `final-${rank}-status.json`)).state === "failed" ? "failed" : "made";
+  return (await readStatus(jobId, finalStatusFileName(rank))).state === "failed" ? "failed" : "made";
 }
 
 // What the page needs: { state: "idle" | "running" | "done" | "failed", done, total, failed }, and `current` while one is being made.

@@ -77,7 +77,7 @@ export default function CreateShorts({ initialVideo = null, intro = null, below 
         setCreating({ status: "error", message: result.error ?? "We couldn't start. Please try again." });
         return;
       }
-      router.push(`/clip-detection/${video.jobId}`);
+      router.push("/dashboard"); // the dashboard shows the progress, then the shorts
     } catch {
       setCreating({ status: "error", message: "We couldn't connect. Please check your internet connection and try again." });
     }
