@@ -66,7 +66,7 @@ export default function LoginPage({ mode: start = 'login', onGoogle, onEmailLink
           flexDirection: 'column',
           minHeight: '100vh',
           boxSizing: 'border-box',
-          padding: '28px clamp(20px, 4vw, 60px)',
+          padding: 'min(28px, 3.4vh) clamp(20px, 4vw, 60px)', // the min(…vh) spacings give way on a short window
         }}
       >
         <a
@@ -86,7 +86,7 @@ export default function LoginPage({ mode: start = 'login', onGoogle, onEmailLink
             width: '100%',
             maxWidth: '420px',
             margin: '0 auto',
-            padding: '48px 0',
+            padding: '12px 0', // centred, so the space around it only matters when the window is short
           }}
         >
           {!sent && (
@@ -106,7 +106,7 @@ export default function LoginPage({ mode: start = 'login', onGoogle, onEmailLink
                     </button>
                   ))}
                 </div>
-                <h1 className="title" style={{ marginTop: '30px' }}>
+                <h1 className="title" style={{ marginTop: 'min(30px, 4.2vh)' }}>
                   {login ? 'Welcome back' : 'Join longshort'}
                 </h1>
                 <p className="lead" style={{ marginTop: '12px' }}>
@@ -117,11 +117,11 @@ export default function LoginPage({ mode: start = 'login', onGoogle, onEmailLink
                   className="main btn full"
                   onClick={google}
                   disabled={busy}
-                  style={{ marginTop: '32px' }}
+                  style={{ marginTop: 'min(32px, 4.4vh)' }}
                 >
                   Continue with Google
                 </button>
-                <div className="sub" style={{ margin: '26px 0', display: 'flex', alignItems: 'center', gap: '16px' }}>
+                <div className="sub" style={{ margin: 'min(26px, 3.2vh) 0', display: 'flex', alignItems: 'center', gap: '16px' }}>
                   <span className="rule" />
                   or
                   <span className="rule" />
@@ -146,7 +146,7 @@ export default function LoginPage({ mode: start = 'login', onGoogle, onEmailLink
                       marginTop: '8px',
                       width: '100%',
                       boxSizing: 'border-box',
-                      minHeight: '54px',
+                      minHeight: 'clamp(44px, 7.5vh, 54px)',
                       padding: '0 16px',
                       border: '1px solid #3a3a41',
                       borderRadius: '11px',
@@ -161,7 +161,7 @@ export default function LoginPage({ mode: start = 'login', onGoogle, onEmailLink
                     {busy ? 'Sending' : 'Email me a sign-in link'}
                   </button>
                 </form>
-                <p className="sub" style={{ marginTop: '24px' }}>
+                <p className="sub" style={{ marginTop: 'min(24px, 3vh)' }}>
                   By continuing you agree to the <a href={links.terms ?? '/terms'}>Terms</a> and the{' '}
                   <a href={links.privacy ?? '/privacy'}>Privacy Policy</a>.
                 </p>

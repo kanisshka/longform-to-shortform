@@ -1,15 +1,21 @@
 'use client';
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import './app.css';
 import FirstVisit from './FirstVisit';
 import Progress from './Progress';
-import Project from './Project';
 import Sidebar from './Sidebar';
 import { StartBox } from './StartBox';
+import VideoCard from './VideoCard';
+
+const ON_HOME = 3; // one row of cards; the rest are on My clips
+// the players and the edit window come with it, so they are only fetched by someone who opens Favorites
+const Favorites = dynamic(() => import('./Favorites'));
 
 // Everything shown here comes in as props. See HANDOFF-APP.md for each one.
 export default function Dashboard({
   projects,
+  favorites = [],
   job = null,
   adding = null,
   notice,
@@ -22,7 +28,6 @@ export default function Dashboard({
   onStop,
   onDelete,
   onUndo,
-  onDownload,
   onLogout,
   links = {},
 }) {
@@ -30,6 +35,7 @@ export default function Dashboard({
   const view = outside ?? inside;
   const go = onView ?? setInside;
   const home = view === 'home',
+    clips = view === 'clips',
     none = !projects.length;
   // A video on its way to the server, or being worked on. A link the server has not answered yet changes nothing.
   const loading = adding && !adding.waiting ? adding : job;
@@ -67,17 +73,27 @@ export default function Dashboard({
             </section>
           )}
           {home && loading && <Progress job={loading} onStop={adding ? undefined : onStop} />}
-          {!home && <h1 className="title">My clips</h1>}
-          {(home ? projects.slice(0, 1) : projects).map((p) => (
-            <Project
-              key={p.id}
-              project={p}
-              onDelete={onDelete}
-              onDownload={onDownload}
-              onViewAll={home ? () => go('clips') : undefined}
-            />
-          ))}
-          {!home && none && (
+          {clips && <h1 className="title">My clips</h1>}
+          {view === 'favorites' && <Favorites items={favorites} />}
+          {home && !none && (
+            <div
+              className="block"
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px 24px' }}
+            >
+              <h2 className="head">Recent videos</h2>
+              <button type="button" className="second" onClick={() => go('clips')} style={{ minHeight: '40px', padding: '0 16px' }}>
+                View all
+              </button>
+            </div>
+          )}
+          {(home || clips) && !none && (
+            <ul className="cards">
+              {(home ? projects.slice(0, ON_HOME) : projects).map((p) => (
+                <VideoCard key={p.id} project={p} onDelete={onDelete} />
+              ))}
+            </ul>
+          )}
+          {clips && none && (
             <section style={{ marginTop: '20px' }}>
               <p className="lead" style={{ maxWidth: '32em' }}>
                 Nothing here yet. Add a long video and its shorts will show up on this page.

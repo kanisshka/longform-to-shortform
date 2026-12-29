@@ -3,12 +3,12 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useAddVideo } from '@/components/useAddVideo';
 import { takePendingVideo } from '@/features/add-video/pendingVideo';
-import { deleteVideo, downloadShort } from '@/features/dashboard/actions';
+import { deleteVideo } from '@/features/dashboard/actions';
 import Dashboard from './Dashboard';
 
 // Connects the designed Dashboard to the app. `initial` is what getDashboard() gave the server (features/dashboard/listVideos.js).
 
-const ADDRESS = { home: '/dashboard', clips: '/videos' };
+const ADDRESS = { home: '/dashboard', clips: '/videos', favorites: '/favorites' };
 const WHILE_WORKING = 3000;
 const WHILE_IDLE = 60_000; // keeps "Deletes in" and expired videos right on a page left open
 
@@ -59,14 +59,22 @@ function usePendingVideo(addLink, addFile) {
 
 export default function DashboardView({ initial }) {
   const router = useRouter();
-  const view = usePathname() === ADDRESS.clips ? 'clips' : 'home';
+  const path = usePathname();
+  const view = Object.keys(ADDRESS).find((name) => ADDRESS[name] === path) ?? 'home';
   const [data, reload] = useLiveData(initial);
+  // a heart may have been pressed since these were read (coming back with the Back button shows the page as it was)
+  useEffect(() => {
+    if (view !== 'favorites') return;
+    const timer = setTimeout(reload, 0);
+    return () => clearTimeout(timer);
+  }, [view, reload]);
   const { adding, addLink, addFile } = useAddVideo();
   const [notice, clearNotice] = usePendingVideo(addLink, addFile);
 
   return (
     <Dashboard
       projects={data.projects}
+      favorites={data.favorites}
       job={data.job}
       returning={data.returning}
       adding={adding}
@@ -85,7 +93,6 @@ export default function DashboardView({ initial }) {
         await deleteVideo(id);
         await reload();
       }}
-      onDownload={(short, project) => downloadShort(project.id, short.id)}
       onLogout={() => router.push('/')}
     />
   );

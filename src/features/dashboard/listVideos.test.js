@@ -26,12 +26,13 @@ async function makeVideo(n, files) {
 }
 
 const clips = { durationSeconds: 600, clips: [{ rank: 1, title: "First", start: 10, end: 40 }, { rank: 2, title: "Second", start: 100.5, end: 130.5 }] };
-const scores = { clips: [{ rank: 1, score: 40 }, { rank: 2, score: 90 }] };
 const done = { state: "done" };
 const made = (rank) => ({ [`final-${rank}-status.json`]: done, [`final-${rank}.mp4`]: "video" });
+const scores = { clips: [{ rank: 1, score: 40 }, { rank: 2, score: 90 }] };
+const heart = (rank, at) => ({ [`favorite-${rank}.json`]: { addedAt: `2026-12-28T${at}:00.000Z` } });
 
 test("every kind of video is shown the way the dashboard expects", async () => {
-  await makeVideo(1, { "status.json": done, "clips.json": clips, "viral-score.json": scores, ...made(1), ...made(2), "cover-2.jpg": "picture" });
+  await makeVideo(1, { "status.json": done, "clips.json": clips, ...made(1), ...made(2) });
   await makeVideo(2, { "status.json": { state: "failed", stage: "rating", error: "boom" } });
   await makeVideo(3, {}); // added, never started
   await makeVideo(4, { "expired.json": {} });
@@ -47,25 +48,37 @@ test("every kind of video is shown the way the dashboard expects", async () => {
   assert.equal(returning, true);
 
   const [failed, ready] = projects;
-  assert.deepEqual(failed.shorts, []);
+  assert.equal(failed.shortCount, 0);
   assert.ok(failed.problem.length > 0);
   assert.equal(ready.duration, 600);
   assert.equal(ready.added, "today");
   assert.equal(ready.deletesIn, "24 hours");
   assert.equal(ready.problem, undefined);
-  assert.deepEqual(ready.shorts.map((short) => [short.id, short.length]), [[2, 30], [1, 30]]); // best first
-  assert.match(ready.shorts[0].image, /\/clips\/2\/final\/cover\?w=480&v=\d+$/);
-  assert.equal(ready.shorts[1].image, ready.shorts[1].frame); // no cover: the wide picture
-  assert.match(ready.shorts[0].frame, /\/clips\/2\/frame\?v=100$/);
+  assert.equal(ready.shortCount, 2);
+  assert.equal(ready.image, `/api/clip-detection/jobs/${id(1)}/poster`);
+  assert.equal(ready.href, `/clip-detection/${id(1)}`);
+  assert.equal(ready.working, undefined);
 });
 
 test("finished shorts can be used while the rest are still being made", async () => {
   await rm(path.join(folder, "storage"), { recursive: true, force: true });
   const batch = { state: "running", stage: "shorts", detail: { done: 1, total: 2, failed: 0, current: 2 }, pid: process.pid };
   const making = { state: "running", stage: "rendering", pid: process.pid };
-  await makeVideo(7, { "status.json": done, "clips.json": clips, "viral-score.json": scores, "shorts-batch-status.json": batch, "final-2-status.json": making, ...made(1) });
+  await makeVideo(7, { "status.json": done, "clips.json": clips, "shorts-batch-status.json": batch, "final-2-status.json": making, ...made(1) });
 
   const { projects, job } = await getDashboard(now);
-  assert.deepEqual(projects[0].shorts.map((short) => short.id), [1]);
+  assert.deepEqual([projects[0].shortCount, projects[0].working], [1, true]);
   assert.deepEqual(job, { title: "Your video", percent: 88, step: 2, note: "Short 2 of 2" });
+});
+
+test("the shorts with a heart are listed, last marked first", async () => {
+  await rm(path.join(folder, "storage"), { recursive: true, force: true });
+  await makeVideo(8, { "status.json": done, "clips.json": clips, "viral-score.json": scores, ...made(1), ...made(2), ...heart(1, "09:00") });
+  await makeVideo(9, { "status.json": done, "clips.json": clips, "viral-score.json": scores, ...made(1), ...made(2), ...heart(2, "10:00"), ...heart(7, "11:00") });
+
+  const { favorites } = await getDashboard(now);
+
+  // heart 7 has no clip any more and is left out
+  assert.deepEqual(favorites.map(({ jobId, clip }) => [jobId, clip.rank]), [[id(9), 2], [id(8), 1]]);
+  assert.deepEqual(favorites[0].clip, { rank: 2, title: "Second", start: 100.5, end: 130.5, viral: { score: 90 } });
 });

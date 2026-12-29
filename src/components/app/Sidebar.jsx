@@ -10,6 +10,7 @@ const NAV = [
     label: 'My clips',
     icon: 'M4.5 3h11A1.5 1.5 0 0 1 17 4.5v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 15.5v-11A1.5 1.5 0 0 1 4.5 3zM8.5 7.2v5.6L13 10z',
   },
+  { id: 'favorites', label: 'Favorites', icon: 'M10 16.5C6 13.9 3 11.2 3 7.8A3.6 3.6 0 0 1 10 6a3.6 3.6 0 0 1 7 1.8c0 3.4-3 6.1-7 8.7z' },
 ];
 
 export default function Sidebar({ view, go, links, onLogout }) {

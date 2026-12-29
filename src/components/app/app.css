@@ -19,19 +19,20 @@
 :is(.ls-login, .ls-dash) *::after {
   box-sizing: border-box;
 }
-:is(.ls-login, .ls-dash) :is(button, input) {
+/* resets: in :where(), so that the styles of a component (a short's card, its edit window) always win over them */
+:where(.ls-login, .ls-dash) :where(button, input) {
   letter-spacing: normal;
   font: inherit;
 }
-:is(.ls-login, .ls-dash) button {
+:where(.ls-login, .ls-dash) button {
   cursor: pointer;
   color: inherit;
 }
-:is(.ls-login, .ls-dash) button:disabled {
+:where(.ls-login, .ls-dash) button:disabled {
   opacity: 0.6;
   cursor: default;
 }
-:is(.ls-login, .ls-dash) :is(h1, h2, p) {
+:where(.ls-login, .ls-dash) :where(h1, h2, p) {
   margin: 0;
 }
 :is(.ls-login, .ls-dash) :focus-visible {
@@ -139,7 +140,7 @@
   color: #111113;
 }
 .ls-login .btn {
-  min-height: 54px;
+  min-height: clamp(44px, 7.5vh, 54px);
   border-radius: 11px;
   font-weight: 600;
 }
@@ -171,6 +172,19 @@
   height: 100%;
   object-fit: cover;
 }
+/* Beside each other, the two halves are exactly one window tall: the page does not scroll. On a window too short even for
+   the tightened form, only its column scrolls, and the strip stays where it is. */
+@media (min-width: 900px) {
+  .ls-login.page {
+    height: 100vh;
+    height: 100dvh;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .ls-login .side {
+    min-height: 0 !important;
+    overflow-y: auto;
+  }
+}
 @media (max-width: 899px) {
   .ls-login.page {
     grid-template-columns: minmax(0, 1fr);
@@ -188,11 +202,11 @@
 .ls-dash {
   font-size: 16px;
 }
-.ls-dash a {
+:where(.ls-dash) a {
   color: #c6c6cb;
   text-decoration: none;
 }
-.ls-dash a:hover {
+:where(.ls-dash) a:hover {
   color: #fff;
 }
 .ls-dash .main,
@@ -230,6 +244,11 @@
 }
 .ls-dash .link:hover {
   text-decoration-color: #fff;
+}
+
+/* a short's edit window, opened on Favorites: spaced as on the shorts page, so it is no taller */
+.ls-dash dialog {
+  line-height: normal;
 }
 
 /* the sidebar */
@@ -305,15 +324,99 @@
   border-left: 1px solid #2f2f35;
 }
 
-/* one long video beside its shorts */
+/* one card for each long video */
+.ls-dash .cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  align-items: start;
+  gap: 30px 20px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ls-dash .video a {
+  display: block;
+  color: #f4f3ef;
+}
+.ls-dash .video .wide {
+  display: block;
+  transition: box-shadow 0.15s;
+}
+.ls-dash .video a:hover .wide {
+  box-shadow:
+    0 0 0 2px #0e0e10,
+    0 0 0 4px #77777f;
+}
+.ls-dash .tag {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(10, 10, 12, 0.78);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ls-dash .name,
+.ls-dash .about {
+  display: block;
+  padding-right: 44px; /* the bin sits there */
+  overflow-wrap: anywhere;
+}
+.ls-dash .name {
+  margin-top: 12px;
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 500;
+}
+.ls-dash .about {
+  margin-top: 4px;
+}
+.ls-dash .bin {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #a3a3aa;
+}
+.ls-dash .bin:hover {
+  background: #1d1d21;
+  color: #ffb4a0;
+}
+.ls-dash .confirm {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  aspect-ratio: 16/9;
+  padding: 16px;
+  border-radius: 9px;
+  background: rgba(14, 14, 16, 0.9);
+  text-align: center;
+}
+.ls-dash .confirm button {
+  min-height: 40px;
+  padding: 0 18px;
+}
+
+/* the example: one long video beside its shorts */
 .ls-dash .row {
   display: flex;
   align-items: flex-start;
   gap: 12px;
   margin-top: 20px;
-}
-.ls-dash .solo {
-  max-width: 900px;
 }
 .ls-dash .wide {
   flex: 1.7778 1 0;
@@ -387,33 +490,6 @@
   text-transform: uppercase;
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
 }
-.ls-dash .meta {
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-  margin-top: 9px;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-.ls-dash .meta > :last-child {
-  color: #a3a3aa;
-}
-.ls-dash .short .pic {
-  transition: box-shadow 0.15s;
-}
-.ls-dash .short:hover .pic {
-  box-shadow:
-    0 0 0 2px #0e0e10,
-    0 0 0 4px #77777f;
-}
-.ls-dash .short .pic.flat {
-  box-shadow: none !important;
-}
-.ls-dash .short[aria-pressed='true'] .pic {
-  box-shadow:
-    0 0 0 2px #0e0e10,
-    0 0 0 4px #fff;
-}
 /* a page that is not written yet */
 .ls-dash.soon {
   display: flex;
@@ -425,22 +501,6 @@
   text-align: center;
 }
 
-@media (min-width: 900px) {
-  .ls-dash .many {
-    --u: calc((100% - 74px) / 4.8716);
-    overflow-x: auto;
-    margin-left: -4px;
-    margin-right: -4px;
-    padding: 4px 4px 12px;
-    scrollbar-color: #3a3a41 transparent;
-  }
-  .ls-dash .many .wide {
-    flex: 0 0 calc(var(--u) * 1.7778);
-  }
-  .ls-dash .many .short {
-    flex: 0 0 calc(var(--u) * 0.5625);
-  }
-}
 @media (max-width: 899px) {
   .ls-dash.app {
     flex-direction: column;
@@ -493,6 +553,17 @@
   .ls-dash .box:not(.start) .lk {
     padding: 0 8px !important;
     font-size: 16px !important;
+  }
+}
+/* phones: the three pages take their own row under the logo */
+@media (max-width: 479px) {
+  .ls-dash .rail {
+    flex-wrap: wrap;
+  }
+  .ls-dash .rail nav {
+    flex: 1 0 100%;
+    justify-content: space-between;
+    margin: 6px 0 0 !important;
   }
 }
 @media (prefers-reduced-motion: reduce) {

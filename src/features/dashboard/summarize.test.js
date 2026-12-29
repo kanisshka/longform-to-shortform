@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FINAL_SHORT_STAGES } from "../final-short/runFinalShort.js";
 import { RATING_ROUNDS } from "../viral-clip-detection/stages.js";
-import { addedLabel, bestFirst, jobProgress, timeLeft, videoState } from "./summarize.js";
+import { addedLabel, jobProgress, timeLeft, videoState } from "./summarize.js";
 
 test("a video is new, processing, ready or failed", () => {
   assert.equal(videoState({ state: "idle" }, { state: "idle" }), "new");
@@ -55,11 +55,6 @@ test("the added date says today, yesterday or the day", () => {
   assert.equal(addedLabel(new Date(2026, 11, 17, 23, 0).toISOString(), now), "yesterday");
   assert.equal(addedLabel(new Date(2026, 11, 12, 9, 0).toISOString(), now), "12 Dec");
   assert.equal(addedLabel("not a date", now), "");
-});
-
-test("the best scores come first, and a clip without a score is kept at the end", () => {
-  const clips = [{ rank: 1, viral: { score: 50 } }, { rank: 2 }, { rank: 3, viral: { score: 90 } }, { rank: 4, viral: { score: 70 } }];
-  assert.deepEqual(bestFirst(clips).map((clip) => clip.rank), [3, 4, 1, 2]);
 });
 
 test("the time left before a video is deleted is rounded down", () => {

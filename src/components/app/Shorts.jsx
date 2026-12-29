@@ -27,22 +27,12 @@ export function WideShot({ src, alt, at, duration, shorts, pickedId }) {
   );
 }
 
-// One vertical short as a button. `words` are drawn over the picture; `children` sit under it.
-// small: a 240 px copy of the 480 px `src`, so only a sharp screen loads the big one.
-export function ShortCard({ src, small, label, on, onPick, words, flat, picStyle, wordsStyle, children }) {
+// One vertical short as a button. `words` are drawn over the picture.
+export function ShortCard({ src, label, on, onPick, words, picStyle, wordsStyle }) {
   return (
     <button type="button" className="short" onClick={onPick} aria-pressed={on} aria-label={label}>
-      <span className={flat ? 'pic flat' : 'pic'}>
-        <img
-          className="fill"
-          src={small ?? src}
-          srcSet={small && `${small} 240w, ${src} 480w`}
-          sizes={small && '(min-width: 900px) 160px, 31vw'}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          style={picStyle}
-        />
+      <span className="pic">
+        <img className="fill" src={src} alt="" loading="lazy" decoding="async" style={picStyle} />
         {words.length > 0 && (
           <span className="words" aria-hidden="true" style={wordsStyle}>
             {words.map((w, i) => (
@@ -53,7 +43,6 @@ export function ShortCard({ src, small, label, on, onPick, words, flat, picStyle
           </span>
         )}
       </span>
-      {children}
     </button>
   );
 }

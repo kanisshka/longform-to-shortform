@@ -58,7 +58,6 @@ export default function FirstVisit({ returning, freeLeft, adding, notice, onLink
                 on={on}
                 onPick={() => setPicked(i)}
                 words={litWords(x.caption, on ? beat % 8 : -1)}
-                flat
                 picStyle={{ filter: on ? 'none' : 'grayscale(1) brightness(.45)', transition: 'filter .6s' }}
                 wordsStyle={{ opacity: on ? 1 : 0, transition: 'opacity .4s' }}
               />

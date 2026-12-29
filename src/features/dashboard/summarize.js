@@ -88,6 +88,3 @@ export function timeLeft(expiresAt, now = new Date()) {
   const hours = Math.floor(minutes / 60);
   return `${hours} ${hours === 1 ? "hour" : "hours"}`;
 }
-
-// Best viral score first; equal or missing scores keep the order clip detection gave them.
-export const bestFirst = (clips) => [...clips].sort((a, b) => (b.viral?.score ?? 0) - (a.viral?.score ?? 0) || a.rank - b.rank);

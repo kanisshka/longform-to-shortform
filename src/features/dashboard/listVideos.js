@@ -1,23 +1,22 @@
-import { readdir, stat } from "node:fs/promises";
-import path from "node:path";
+import { readdir } from "node:fs/promises";
 import { describeShortsBatch } from "../create-shorts/makeAllShorts.js";
 import { expireIfDue } from "../expiry/trialExpiry.js";
+import { readFavorites } from "../favorites/favorites.js";
 import { finalStatusFileName, getFinalVideoFileName } from "../final-short/runFinalShort.js";
-import { getCoverFileName } from "../hook-overlay/makeCover.js";
 import { friendlyVideoTitle } from "../video-title/videoTitle.js";
 import { readStatus } from "../viral-clip-detection/jobStatus.js";
-import { JOB_ID_PATTERN, JOBS_FOLDER, getJobFolder, jobFileExists, readJobJsonIfExists } from "../viral-clip-detection/jobStorage.js";
-import { getRecommendation } from "../viral-score/combine.js";
+import { JOB_ID_PATTERN, JOBS_FOLDER, jobFileExists, readJobJsonIfExists } from "../viral-clip-detection/jobStorage.js";
 import { addViralScores } from "../viral-score/computeViralScores.js";
-import { addedLabel, bestFirst, jobProgress, timeLeft, videoState } from "./summarize.js";
+import { addedLabel, jobProgress, timeLeft, videoState } from "./summarize.js";
 
 /*
   Everything the dashboard shows, read from the job folders (there is no database). Only plain data comes out, so it can be
   sent to the page as it is:
     projects   one for each video that has something to show, newest first:
-               { id, title, duration, added, deletesIn, image, href, shorts: [{ id, start, length, score, title, image, small?, frame }], problem? }
+               { id, title, duration, added, deletesIn, image, href, shortCount, working?, problem? }
     job        the newest video being worked on, { title, percent, step, note? } (see Progress.jsx), or null
     returning  true when the person had videos before that have expired
+    favorites  the shorts with their heart on, last marked first: { jobId, addedAt, clip: { rank, title, start, end, viral: { score } } }
 */
 export async function getDashboard(now = new Date()) {
   const ids = (await readdir(JOBS_FOLDER).catch(() => [])).filter((name) => JOB_ID_PATTERN.test(name));
@@ -35,6 +34,7 @@ export async function getDashboard(now = new Date()) {
     projects: found.map((video) => video.project).filter(Boolean),
     job: found.find((video) => video.job)?.job ?? null,
     returning: found.some((video) => video.expired),
+    favorites: found.flatMap((video) => video.favorites ?? []).sort((a, b) => b.addedAt.localeCompare(a.addedAt)),
     now: now.getTime(),
   };
 }
@@ -54,9 +54,9 @@ async function readVideo(jobId, now) {
   const title = friendlyVideoTitle(job.originalFileName, Infinity);
   const short = batch.current === undefined ? undefined : await readStatus(jobId, finalStatusFileName(batch.current));
   const clips = status.state === "done" ? await readJobJsonIfExists(jobId, "clips.json") : null;
-  const shorts = clips ? await readShorts(jobId, clips) : [];
-  // a video still being worked on gets its own place as soon as its first short can be used
-  const project = working && !shorts.length ? null : {
+  const shortCount = clips ? await countShorts(jobId, clips.clips) : 0;
+  // a video still being worked on gets its own card as soon as its first short can be used
+  const project = working && !shortCount ? null : {
     id: jobId,
     title,
     duration: clips?.durationSeconds ?? null,
@@ -64,40 +64,36 @@ async function readVideo(jobId, now) {
     deletesIn: timeLeft(job.expiresAt, now),
     image: `/api/clip-detection/jobs/${jobId}/poster`,
     href: `/clip-detection/${jobId}`,
-    shorts,
-    ...(!shorts.length && { problem: whyNoShorts(state, status, batch) }),
+    shortCount,
+    ...(working && { working }),
+    ...(!shortCount && { problem: whyNoShorts(state, status, batch) }),
   };
-  return { uploadedAt, project, job: working ? { title, ...jobProgress(status, batch, short) } : null };
+  return { uploadedAt, project, favorites: await favoriteShorts(jobId), job: working ? { title, ...jobProgress(status, batch, short) } : null };
 }
 
-// The finished shorts of a video, best first.
-async function readShorts(jobId, clipsResult) {
-  const scores = await readJobJsonIfExists(jobId, "viral-score.json");
-  const clips = bestFirst(addViralScores(clipsResult, scores).clips);
-  return (await Promise.all(clips.map((clip) => readShort(jobId, clip)))).filter(Boolean);
+// The video's shorts that have their heart on. Only what a card needs is sent: this is asked for again and again.
+async function favoriteShorts(jobId) {
+  const marked = await readFavorites(jobId);
+  if (!marked.length) return [];
+  const [found, scores] = await Promise.all([readJobJsonIfExists(jobId, "clips.json"), readJobJsonIfExists(jobId, "viral-score.json")]);
+  const clips = found ? addViralScores(found, scores).clips : [];
+  return marked.flatMap(({ rank, addedAt }) => {
+    const clip = clips.find((candidate) => candidate.rank === rank);
+    if (!clip?.viral) return [];
+    const { title, start, end, viral } = clip;
+    return [{ jobId, addedAt, clip: { rank, title, start, end, viral: { score: viral.score } } }];
+  });
 }
 
-async function readShort(jobId, { rank, title, start, end, viral }) {
-  const [status, video, hasCover] = await Promise.all([
-    readStatus(jobId, finalStatusFileName(rank)),
-    stat(path.join(getJobFolder(jobId), getFinalVideoFileName(rank))).catch(() => null),
-    jobFileExists(jobId, getCoverFileName(rank)),
-  ]);
-  if (status.state !== "done" || !video) return null;
-
-  const address = `/api/clip-detection/jobs/${jobId}/clips/${rank}`;
-  const frame = `${address}/frame?v=${Math.floor(start)}`;
-  const cover = (width) => `${address}/final/cover?w=${width}&v=${Math.round(video.mtimeMs)}`;
-  return {
-    id: rank,
-    start,
-    length: end - start,
-    score: viral ? getRecommendation(viral.score).name : "",
-    title,
-    image: hasCover ? cover(480) : frame,
-    ...(hasCover && { small: cover(240) }), // enough for an ordinary screen
-    frame,
-  };
+// How many of the video's shorts are finished and can be used.
+async function countShorts(jobId, clips) {
+  const ready = await Promise.all(
+    clips.map(async ({ rank }) => {
+      const [status, hasVideo] = await Promise.all([readStatus(jobId, finalStatusFileName(rank)), jobFileExists(jobId, getFinalVideoFileName(rank))]);
+      return status.state === "done" && hasVideo;
+    }),
+  );
+  return ready.filter(Boolean).length;
 }
 
 // What to say under a video that has no finished short. Nothing: the page has its own words for "no shorts came out".
