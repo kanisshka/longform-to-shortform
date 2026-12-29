@@ -8,6 +8,8 @@ What is needed to build the same Supabase project again, for example in another 
 
 A change to the tables is a new file in `migrations/`. A file that has been run is not edited.
 
+**What is written there.** As the app works, it writes each video's details into `videos` and one row per short into `shorts`, hearts included. The video files stay in `storage/jobs`, and the app still reads from there, so these tables are a second copy (`src/features/library/record.js`).
+
 **Videos already in `storage/jobs`** (added before there was sign-in, or before a move to a new project) belong to nobody, so no account sees them. Sign in to the app once, then give them to your account:
 
 ```bash

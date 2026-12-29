@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { describeShortsBatch, makeAllShorts, markShortsComing } from "@/features/create-shorts/makeAllShorts";
 import { readShortsSettings, saveShortsSettings } from "@/features/create-shorts/shortsSettings";
 import { expireIfDue, isExpired } from "@/features/expiry/trialExpiry";
+import { recordVideo } from "@/features/library/record";
 import { removeVideo } from "@/features/library/videos";
 import { readStatus } from "@/features/viral-clip-detection/jobStatus";
 import { deleteJob, findJob, readJobJson, readJobJsonIfExists } from "@/features/viral-clip-detection/jobStorage";
@@ -48,8 +49,11 @@ export async function POST(request, { params }) {
   if (await beginClipDetection(jobId)) {
     if (await readShortsSettings(jobId)) await markShortsComing(jobId);
     after(async () => {
+      recordVideo(jobId); // to the database: the looks picked, and that the work has started
       await runClipDetection(jobId);
-      await makeAllShorts(jobId); // does nothing unless the video was started with "Create shorts"
+      recordVideo(jobId); // the shorts that were found
+      await makeAllShorts(jobId, { onShort: () => recordVideo(jobId) }); // does nothing unless the video was started with "Create shorts"
+      await recordVideo(jobId);
     });
   }
   return Response.json(await describeJob(jobId), { status: 202 });

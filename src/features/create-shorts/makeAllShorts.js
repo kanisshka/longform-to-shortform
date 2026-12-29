@@ -22,7 +22,8 @@ export async function markShortsComing(jobId) {
 }
 
 // Runs when the clips are found. Does nothing for a video that was not started with "Create shorts".
-export async function makeAllShorts(jobId, { makeShort = defaultMakeShort } = {}) {
+// `onShort(rank)` is told after each short is finished or has failed.
+export async function makeAllShorts(jobId, { makeShort = defaultMakeShort, onShort = () => {} } = {}) {
   if (!(await readShortsSettings(jobId))) return;
   const clips = await readJobJsonIfExists(jobId, "clips.json");
   if (!clips?.clips?.length) {
@@ -45,6 +46,7 @@ export async function makeAllShorts(jobId, { makeShort = defaultMakeShort } = {}
       const result = await makeShort(jobId, rank);
       if (result === "failed") failed++;
       done++;
+      onShort(rank);
     }
     current = undefined; // a key without a value is left out of the file
     await report("done");

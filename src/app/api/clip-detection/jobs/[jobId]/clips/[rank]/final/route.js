@@ -3,6 +3,7 @@ import { isFavorite } from "@/features/favorites/favorites";
 import { after } from "next/server";
 import { clipNotFound, findClip } from "@/features/hook-overlay/findClip";
 import { beginFinalShort, describeFinalShort, runFinalShort } from "@/features/final-short/runFinalShort";
+import { recordVideo } from "@/features/library/record";
 
 /*
   GET  /api/clip-detection/jobs/<jobId>/clips/<rank>/final
@@ -41,7 +42,12 @@ export async function POST(request, { params }) {
   }
 
   // Making the video takes a while, so it carries on after this response is sent.
-  if (started) after(() => runFinalShort(clip.jobId, clip.rank));
+  if (started) {
+    after(async () => {
+      await runFinalShort(clip.jobId, clip.rank);
+      await recordVideo(clip.jobId); // the new look, hook or words go to the database too
+    });
+  }
   return Response.json(await describe(clip), { status: 202 });
 }
 
