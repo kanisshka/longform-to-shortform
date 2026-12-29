@@ -15,7 +15,7 @@
   font-size: 17px;
   font-weight: 400;
   line-height: 1.5;
-  overflow: hidden;
+  overflow-x: clip;
 }
 .ls,
 .ls *,
@@ -90,6 +90,16 @@
   padding-left: var(--side);
   padding-right: var(--side);
 }
+/* the header stays at the top, and the page scrolls under it, blurred */
+.ls .top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid #222226;
+  background: rgb(14 14 16 / 0.7);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
 .ls .sec {
   padding-top: clamp(88px, 9.6vw, 148px);
 }
@@ -128,7 +138,6 @@
   position: relative;
   height: 801px;
   overflow: hidden;
-  border-top: 1px solid #222226;
 }
 .ls .reel {
   position: absolute;
@@ -321,6 +330,10 @@
   }
   .ls .cells {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+  /* the header is two rows here: a section reached from the menu starts a little lower */
+  .ls .sec {
+    scroll-margin-top: 48px;
   }
   .ls .menu {
     order: 3;

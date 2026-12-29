@@ -3,6 +3,7 @@ import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import './app.css';
 import FirstVisit from './FirstVisit';
+import HelpButton from './HelpButton';
 import Progress from './Progress';
 import Sidebar from './Sidebar';
 import { StartBox } from './StartBox';
@@ -48,7 +49,7 @@ export default function Dashboard({
           flex: '1',
           minWidth: '0',
           boxSizing: 'border-box',
-          padding: 'clamp(28px, 4vw, 56px) clamp(16px, 3.4vw, 56px) 64px',
+          padding: 'clamp(28px, 4vw, 56px) clamp(16px, 3.4vw, 56px) 104px', // the help button never covers the last row
         }}
       >
         <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
@@ -110,6 +111,7 @@ export default function Dashboard({
           )}
         </div>
       </main>
+      <HelpButton />
     </div>
   );
 }

@@ -1,4 +1,6 @@
+import { serverSupabase } from "@/features/auth/serverAuth";
 import { getDashboard } from "@/features/dashboard/listVideos";
+import { videoIdsOf } from "@/features/library/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +11,7 @@ export const dynamic = "force-dynamic";
 */
 export async function GET() {
   try {
-    return Response.json(await getDashboard(), { headers: { "Cache-Control": "no-store" } });
+    return Response.json(await getDashboard(await videoIdsOf(await serverSupabase())), { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("The dashboard could not be read:", error); // the real reason stays here
     return Response.json({ error: "We couldn't load your videos. Please try again." }, { status: 500 });

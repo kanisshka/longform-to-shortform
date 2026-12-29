@@ -1,4 +1,6 @@
 import { checkNewVideo, RejectedVideo } from "@/features/add-video/checkNewVideo";
+import { currentUser } from "@/features/auth/serverAuth";
+import { claimVideo } from "@/features/library/videos";
 import { downloadVideoLink, LinkError } from "@/features/video-link/downloadVideoLink";
 import { friendlyVideoTitle } from "@/features/video-title/videoTitle";
 import { findJob } from "@/features/viral-clip-detection/jobStorage";
@@ -22,6 +24,9 @@ export async function POST(request) {
     return Response.json({ error: "No link was received." }, { status: 400 });
   }
 
+  const user = await currentUser(); // asked before the answer starts: the cookies cannot be read after that
+  if (!user) return Response.json({ error: "Please log in again." }, { status: 401 });
+
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
@@ -30,6 +35,7 @@ export async function POST(request) {
         const jobId = await downloadVideoLink(body.url, { onProgress: (percent) => send({ progress: percent }) });
         send({ checking: true });
         await checkNewVideo(jobId);
+        await claimVideo(jobId, user.id);
         const job = await findJob(jobId);
         send({ jobId, title: friendlyVideoTitle(job?.originalFileName, Infinity) });
       } catch (error) {

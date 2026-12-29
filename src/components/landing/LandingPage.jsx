@@ -1,5 +1,6 @@
 'use client';
 import './landing.css';
+import HelpButton from '../app/HelpButton';
 import Header from './Header';
 import Hero from './Hero';
 import HowItWorks from './HowItWorks';
@@ -28,6 +29,7 @@ export default function LandingPage({ actions = {} }) {
           <ClosingBanner actions={actions} />
           <Footer />
         </main>
+        <HelpButton />
       </div>
     </MotionProvider>
   );

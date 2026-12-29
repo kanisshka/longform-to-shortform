@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { describeShortsBatch, makeAllShorts, markShortsComing } from "@/features/create-shorts/makeAllShorts";
 import { readShortsSettings, saveShortsSettings } from "@/features/create-shorts/shortsSettings";
 import { expireIfDue, isExpired } from "@/features/expiry/trialExpiry";
+import { removeVideo } from "@/features/library/videos";
 import { readStatus } from "@/features/viral-clip-detection/jobStatus";
 import { deleteJob, findJob, readJobJson, readJobJsonIfExists } from "@/features/viral-clip-detection/jobStorage";
 import { addViralScores, computeViralScores } from "@/features/viral-score/computeViralScores";
@@ -70,6 +71,7 @@ export async function DELETE(_request, { params }) {
   }
 
   await deleteJob(jobId);
+  await removeVideo(jobId).catch((error) => console.error(error.message)); // the files are gone either way
   return Response.json({ deleted: true });
 }
 

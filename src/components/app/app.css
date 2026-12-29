@@ -147,6 +147,60 @@
 .ls-login .full {
   width: 100%;
 }
+/* a label, what sits opposite it, and its field */
+.ls-login .entry + .entry {
+  margin-top: min(10px, 1.3vh);
+}
+.ls-login .entry-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 26px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.ls-login .entry-box {
+  position: relative;
+  margin-top: 4px;
+}
+.ls-login .field {
+  display: block;
+  width: 100%;
+  min-height: clamp(44px, 7.5vh, 54px);
+  padding: 0 16px;
+  border: 1px solid #3a3a41;
+  border-radius: 11px;
+  background: #1d1d21;
+  color: #fff;
+}
+/* A browser that fills the fields in by itself writes in a small font of its own until the page is touched. This keeps ours. */
+.ls-login .field:-webkit-autofill::first-line {
+  font-family: 'Mona Sans', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 17px;
+}
+.ls-login .field[autocomplete$='password'] {
+  padding-right: 72px;
+}
+/* a quiet button that reads as text */
+.ls-login .plain {
+  min-height: 26px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: #a3a3aa;
+}
+.ls-login .plain:hover {
+  color: #fff;
+}
+.ls-login .reveal {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 8px;
+  padding: 0 8px;
+}
 .ls-login .rule {
   flex: 1;
   height: 1px;
@@ -183,6 +237,15 @@
   .ls-login .side {
     min-height: 0 !important;
     overflow-y: auto;
+  }
+}
+/* a very short window: the line under the title goes, so the form keeps its full size */
+@media (min-width: 900px) and (max-height: 660px) {
+  .ls-login .lead {
+    display: none;
+  }
+  .ls-login .tab {
+    min-height: 36px;
   }
 }
 @media (max-width: 899px) {

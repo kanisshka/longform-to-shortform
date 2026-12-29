@@ -10,16 +10,16 @@ import { addViralScores } from "../viral-score/computeViralScores.js";
 import { addedLabel, jobProgress, timeLeft, videoState } from "./summarize.js";
 
 /*
-  Everything the dashboard shows, read from the job folders (there is no database). Only plain data comes out, so it can be
-  sent to the page as it is:
+  Everything the dashboard shows, read from the job folders of the person's own videos (`mine`, their ids: features/library).
+  Only plain data comes out, so it can be sent to the page as it is:
     projects   one for each video that has something to show, newest first:
                { id, title, duration, added, deletesIn, image, href, shortCount, working?, problem? }
     job        the newest video being worked on, { title, percent, step, note? } (see Progress.jsx), or null
     returning  true when the person had videos before that have expired
     favorites  the shorts with their heart on, last marked first: { jobId, addedAt, clip: { rank, title, start, end, viral: { score } } }
 */
-export async function getDashboard(now = new Date()) {
-  const ids = (await readdir(JOBS_FOLDER).catch(() => [])).filter((name) => JOB_ID_PATTERN.test(name));
+export async function getDashboard(mine, now = new Date()) {
+  const ids = (await readdir(JOBS_FOLDER).catch(() => [])).filter((name) => JOB_ID_PATTERN.test(name) && mine.has(name));
   const videos = await Promise.all(
     ids.map((jobId) =>
       // one damaged folder must not take the whole dashboard down

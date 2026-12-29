@@ -1,0 +1,37 @@
+# Supabase setup
+
+What is needed to build the same Supabase project again, for example in another region or another account.
+
+1. Create a project.
+2. Copy its three values into `.env.local` (the names are in `.env.example`): the project URL, the publishable key and the secret key.
+3. In the project, open **SQL Editor** and run each file in `migrations/`, oldest first, one at a time. Each file is run once.
+
+A change to the tables is a new file in `migrations/`. A file that has been run is not edited.
+
+**Videos already in `storage/jobs`** (added before there was sign-in, or before a move to a new project) belong to nobody, so no account sees them. Sign in to the app once, then give them to your account:
+
+```bash
+node scripts/give-videos.mjs you@example.com
+```
+
+## Google sign-in
+
+At [console.cloud.google.com/auth](https://console.cloud.google.com/auth/overview), in a Google Cloud project of its own:
+
+- **Branding:** app name and the two email fields. **Audience:** External; add test users while it is in Testing.
+- **Data Access:** `openid`, `userinfo.email`, `userinfo.profile`.
+- **Clients:** a Web application client. Authorized JavaScript origin: the app's address (`http://localhost:3000` for now). Authorized redirect URI: the Callback URL shown on Supabase's Google provider page.
+
+In Supabase, under **Authentication**:
+
+- **Sign In / Providers:** Google on, with that client ID and secret. Email (with password) on, "Confirm email" on, minimum password length 8. "Allow new users to sign up" on.
+- **Emails:** Supabase's own sender only reaches the project's team, so a sender of our own (SMTP) is needed before anyone else can sign up with a password.
+- **URL Configuration:** `http://localhost:3000/**` in Redirect URLs.
+
+## Still to do
+
+- [ ] **When the domain is bought:** set up **Resend** as the email sender (Authentication, Emails, SMTP settings), so anyone can sign up with a password and reset it.
+- [ ] **At the same time:** change the email templates so a link also works when it is opened on another device (today it only signs in the browser that asked for it). This needs a small change in the app too.
+- [ ] **At the same time:** add the domain's address wherever `localhost` appears above (the Google client and URL Configuration).
+- [ ] **Before real users:** publish the Google app (**Audience**, **Publish app**).
+- [ ] **Before real users:** move to the final Supabase account, in Central EU (Frankfurt).
