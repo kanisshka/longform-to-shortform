@@ -77,7 +77,8 @@ export default function CreateShorts({ initialVideo = null, intro = null, below 
         setCreating({ status: "error", message: result.error ?? "We couldn't start. Please try again." });
         return;
       }
-      router.push("/dashboard"); // the dashboard shows the progress, then the shorts
+      // straight to this video: its shorts show there one by one. `replace`, so Back does not return to this step
+      router.replace(`/clip-detection/${video.jobId}`);
     } catch {
       setCreating({ status: "error", message: "We couldn't connect. Please check your internet connection and try again." });
     }

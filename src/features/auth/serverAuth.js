@@ -19,9 +19,11 @@ export async function serverSupabase() {
   });
 }
 
-// Who is asking: { id, email }, or null. The login's signature is checked; the cookie is never just believed.
+// Who is asking: { id, email, name, providers }, or null. providers: how they sign in ("google", "email"). The login's signature is checked; the cookie is never just believed.
 export async function currentUser() {
   const { data } = await (await serverSupabase()).auth.getClaims();
   const claims = data?.claims;
-  return claims ? { id: claims.sub, email: claims.email ?? "" } : null;
+  if (!claims) return null;
+  const { full_name: fullName, name } = claims.user_metadata ?? {};
+  return { id: claims.sub, email: claims.email ?? "", name: fullName ?? name ?? "", providers: claims.app_metadata?.providers ?? [] };
 }

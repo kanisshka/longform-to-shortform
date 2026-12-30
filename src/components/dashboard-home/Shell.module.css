@@ -313,3 +313,15 @@ button.navItem:hover {
     z-index: 20;
   }
 }
+
+/* The sidebar in this frame is Home's (components/app/ToolSidebar.jsx): the same colour as there, and below 900px a bar
+   along the top (app.css). */
+.shell :global(.rail) {
+  background: #0e0e10;
+}
+@media (max-width: 899px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+}

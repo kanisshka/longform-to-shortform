@@ -29,6 +29,7 @@ export default function Dashboard({
   onDelete,
   onUndo,
   onLogout,
+  settings,
   links = {},
 }) {
   const [inside, setInside] = useState('home');
@@ -42,7 +43,7 @@ export default function Dashboard({
 
   return (
     <div className="ls-dash app">
-      <Sidebar view={view} go={go} links={links} onLogout={onLogout} />
+      <Sidebar view={view} go={go} links={links} />
       <main
         style={{
           flex: '1',
@@ -74,6 +75,15 @@ export default function Dashboard({
           {home && loading && <Progress job={loading} onStop={adding ? undefined : onStop} />}
           {clips && <h1 className="title">My clips</h1>}
           {view === 'favorites' && <Favorites items={favorites} />}
+          {view === 'settings' && (
+            <>
+              <h1 className="title">Settings</h1>
+              {settings}
+              <button type="button" className="second block" onClick={onLogout} style={{ minHeight: '46px', padding: '0 22px' }}>
+                Log out
+              </button>
+            </>
+          )}
           {home && !none && (
             <div
               className="block"

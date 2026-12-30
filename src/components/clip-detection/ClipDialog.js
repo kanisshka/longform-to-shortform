@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import FinalPanel from "./FinalPanel";
 import ScoreBadge from "./ScoreBadge";
 import styles from "./ClipDialog.module.css";
+import { useModal } from "./useModal";
 
 /*
   The edit window of one short: its title, and the short itself on the right with the looks to change on the left (FinalPanel): the hook text,
@@ -12,17 +12,7 @@ import styles from "./ClipDialog.module.css";
 */
 export default function ClipDialog({ jobId, clip, job, makingShorts, onClose }) {
   const { title } = clip;
-  const dialogRef = useRef(null);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    dialog.showModal();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden"; // the page behind does not scroll
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, []);
+  const dialogRef = useModal();
 
   return (
     <dialog

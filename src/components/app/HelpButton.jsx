@@ -1,8 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { HELP_EMAIL } from './contact';
 import './HelpButton.css';
-
-export const HELP_EMAIL = 'ritikagotwal@gmail.com';
 
 // The round help button floating at the bottom right. Pressing it shows where to write.
 export default function HelpButton() {

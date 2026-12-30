@@ -1,8 +1,6 @@
 'use client';
-import { minutesWords, TRIAL } from '@/features/plans/planRules';
+import { keptFor, minutesWords, TRIAL } from '@/features/plans/planRules';
 import { EVERY_PLAN, PLAN_LOOKS } from './content';
-
-const keptFor = (hours) => (hours > 48 ? `${Math.round(hours / 24)} days` : `${hours} hours`);
 
 // What a paid plan's card says, from the plan's own numbers.
 function cardLines(plan) {

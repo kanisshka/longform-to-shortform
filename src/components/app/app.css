@@ -348,6 +348,29 @@
   text-align: left;
   white-space: nowrap;
 }
+.ls-dash .rail nav .narrow {
+  display: none; /* Settings among the pages: only where the bottom of the sidebar is hidden */
+}
+
+/* the Settings page: what a thing is on the left, its value on the right */
+.ls-dash .facts {
+  max-width: 640px;
+  margin: 16px 0 0;
+}
+.ls-dash .facts > div {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 2px 24px;
+  padding: 14px 0;
+  border-top: 1px solid #222226;
+}
+.ls-dash .facts dt {
+  color: #a3a3aa;
+}
+.ls-dash .facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 
 /* adding a video */
 .ls-dash .box {
@@ -554,14 +577,10 @@
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
 }
 /* a page that is not written yet */
-.ls-dash.soon {
+.ls-dash.plain {
   display: flex;
   flex-direction: column;
   padding: 28px clamp(20px, 4vw, 60px);
-}
-.ls-dash.soon main {
-  margin: auto;
-  text-align: center;
 }
 
 @media (max-width: 899px) {
@@ -586,6 +605,9 @@
   }
   .ls-dash .rail nav svg {
     display: none;
+  }
+  .ls-dash .rail nav .narrow {
+    display: flex;
   }
   .ls-dash .fold,
   .ls-dash .low {
@@ -625,8 +647,12 @@
   }
   .ls-dash .rail nav {
     flex: 1 0 100%;
+    flex-wrap: wrap;
     justify-content: space-between;
     margin: 6px 0 0 !important;
+  }
+  .ls-dash .facts > div {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -634,4 +660,47 @@
   .ls-dash * {
     transition: none !important;
   }
+}
+
+/* pages of plain text: About, Privacy, Terms */
+.ls-dash.plain main {
+  box-sizing: border-box;
+  width: min(100%, 720px);
+  margin: 48px auto 24px;
+}
+.ls-dash .doc h2 {
+  margin: 36px 0 10px;
+  font-size: 22px;
+  font-weight: 500;
+}
+.ls-dash .doc p,
+.ls-dash .doc li {
+  font-size: 17px;
+  line-height: 1.65;
+  color: #c6c6cb;
+}
+.ls-dash .doc p {
+  margin: 14px 0 0;
+}
+.ls-dash .doc ul {
+  margin: 10px 0 0;
+  padding-left: 22px;
+}
+.ls-dash .doc p a,
+.ls-dash .doc li a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ls-dash .doc nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin-top: 48px;
+}
+.ls-dash .doc nav a {
+  text-decoration: none;
+}
+.ls-dash .doc nav a:hover {
+  text-decoration: underline;
 }

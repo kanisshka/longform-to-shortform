@@ -1,4 +1,7 @@
 // The hero reel: one long strip of footage coils around a finished 9:16 short. Plain WebGL2, no library.
+import { POP_SCALE } from '@/features/text-overlay/captionTimeline';
+import { paintTextBlock, SPACE } from '@/features/text-overlay/paintTextBlock';
+import { captionBlock } from '@/features/text-overlay/textBlocks';
 const VS_STRIP = `#version 300 es
 in vec3 p; in vec3 n; in vec2 uv; uniform mat4 M; uniform float T;
 out vec3 vn, vp; out vec2 vu;
@@ -219,7 +222,7 @@ export class Reel {
         });
     const [atlas, ...shots] = await Promise.all([this.o.atlas, ...this.o.clips.map((c) => c.src)].map(get));
     try {
-      await Promise.all(this.o.clips.map((c) => document.fonts.load(c.style.font.replace('SZ', '60'), 'Aa')));
+      await Promise.all(this.o.clips.map((c) => document.fonts.load(c.style.font.canvas(c.size), 'Aa')));
     } catch (e) {}
     if (this.dead) return;
     const an = gl.getExtension('EXT_texture_filter_anisotropic'),
@@ -254,7 +257,7 @@ export class Reel {
   }
   caption() {
     const c = this.o.clips[this.i],
-      st = c.style,
+      st = c.style, // a caption preset (captionLook.js)
       w = c.words.split(' '),
       n = this.playing ? Math.min(w.length - 1, Math.floor((this.clip - 0.35) / 0.34)) : 1,
       age = (this.clip - 0.35) / 0.34 - n;
@@ -263,57 +266,27 @@ export class Reel {
     this.lastWord = key;
     const x = this.cx,
       gl = this.gl,
-      sz = st.size;
+      sz = c.size;
     x.clearRect(0, 0, 540, 960);
-    x.font = st.font.replace('SZ', sz);
-    x.textAlign = 'left';
-    x.textBaseline = 'alphabetic';
-    x.lineJoin = 'round';
-    const tx = w.map((t) => (st.upper ? t.toUpperCase() : t)),
-      sp = sz * 0.27,
-      lines = [[]];
-    let cur = 0;
-    tx.forEach((t, j) => {
-      const m = x.measureText(t).width;
-      if (cur + m > 440 && lines[lines.length - 1].length) {
+    x.font = st.font.canvas(sz);
+    // the word being said starts a little bigger in the styles that pop or bounce, as in the video
+    const grow = POP_SCALE[st.highlight.animation] ?? 1,
+      scale = this.playing ? grow - (grow - 1) * Math.min(1, Math.max(0, age * 3)) : 1,
+      block = captionBlock({ preset: st, line: { words: w.map((text) => ({ text })) }, wordIndex: n, scale, width: 540, height: 960 });
+    // the reel shows a whole phrase, so it is wrapped to the picture's width
+    const lines = [[]];
+    let wide = 0;
+    for (const word of block.lines[0]) {
+      const m = x.measureText(word.text).width;
+      if (wide + m > 440 && lines[lines.length - 1].length) {
         lines.push([]);
-        cur = 0;
+        wide = 0;
       }
-      lines[lines.length - 1].push({ t, m, j });
-      cur += m + sp;
-    });
-    lines.forEach((ln, r) => {
-      let px = 270 - (ln.reduce((a, b) => a + b.m, 0) + sp * (ln.length - 1)) / 2;
-      const py = 620 + r * sz * 1.12;
-      ln.forEach((k) => {
-        const on = k.j === n,
-          e = on ? 1 + st.pop * (1 - Math.pow(1 - Math.min(1, Math.max(0, age * 3)), 3)) : 1;
-        x.save();
-        x.translate(px + k.m / 2, py - sz * 0.35);
-        x.scale(e, e);
-        if (on) x.rotate(st.tilt || 0);
-        x.translate(-k.m / 2, sz * 0.35);
-        if (on && st.box) {
-          x.fillStyle = st.box;
-          x.beginPath();
-          x.roundRect(-sz * 0.16, -sz * 0.86, k.m + sz * 0.32, sz * 1.12, sz * 0.16);
-          x.fill();
-        } else {
-          x.shadowColor = 'rgba(0,0,0,.55)';
-          x.shadowBlur = 14;
-          x.shadowOffsetY = 3;
-        }
-        if (st.line && !(on && st.box)) {
-          x.strokeStyle = '#000';
-          x.lineWidth = st.line;
-          x.strokeText(k.t, 0, 0);
-        }
-        x.fillStyle = on || (st.fill && k.j < n) ? st.hot : '#fff';
-        x.fillText(k.t, 0, 0);
-        x.restore();
-        px += k.m + sp;
-      });
-    });
+      lines[lines.length - 1].push(word);
+      wide += m + sz * SPACE;
+    }
+    // the first line stays where it is; more lines go below it (the painter spaces them 1.25 text sizes apart)
+    paintTextBlock(x, { ...block, fontSize: sz, lines, y: 620 - sz * 0.35 + ((lines.length - 1) * sz * 1.25) / 2 });
     gl.bindTexture(gl.TEXTURE_2D, this.kt);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.cap);

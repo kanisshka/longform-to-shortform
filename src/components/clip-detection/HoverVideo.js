@@ -37,10 +37,12 @@ export function useHoverPreview() {
 }
 
 // The video itself. It stays see-through until its first frame plays, so the picture under it never flashes black.
-// sound: the short was clicked, so it starts again from the beginning, heard. paused: it was clicked once more.
-export default function HoverVideo({ src, sound = false, paused = false }) {
+// sound: the short was opened, so it starts from the beginning, heard. paused: it was clicked there. onTime(seconds) is told how
+// much is left as it plays, and null when the video goes.
+export default function HoverVideo({ src, sound = false, paused = false, onTime }) {
   const player = useRef(null);
   const [visible, setVisible] = useState(false);
+  useEffect(() => () => onTime?.(null), [onTime]);
 
   useEffect(() => {
     const video = player.current;
@@ -80,6 +82,7 @@ export default function HoverVideo({ src, sound = false, paused = false }) {
       tabIndex={-1}
       aria-hidden="true"
       onPlaying={() => setVisible(true)}
+      onTimeUpdate={({ currentTarget: { duration, currentTime } }) => Number.isFinite(duration) && onTime?.(Math.round(duration - currentTime))}
     />
   );
 }

@@ -4,7 +4,7 @@
 export const HOME = "/dashboard";
 export const NEW_PASSWORD = "/login/new-password";
 
-const OPEN = ["/", "/terms", "/privacy", "/auth/callback"];
+const OPEN = ["/", "/about", "/terms", "/privacy", "/auth/callback"];
 
 // The videos an address is about: /clip-detection/<id>, /api/clip-detection/jobs/<id>/…, /create?job=<id>. Whatever stands
 // there must be one of the visitor's own videos, so anything odd (another spelling of an id, say) is refused too.

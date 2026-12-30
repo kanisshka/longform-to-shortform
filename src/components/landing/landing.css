@@ -351,8 +351,14 @@
   .ls .faq {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ls .how .short {
+  /* stacked: each step's name goes above its picture, and the tall clip sits in the middle */
+  .ls .how h3 {
+    order: -1;
+  }
+  .ls .how .short > div {
+    width: 100%;
     max-width: 260px;
+    margin: 0 auto;
   }
   .ls .mom {
     min-height: 76px;
@@ -360,7 +366,9 @@
   }
   .ls .trio .mid {
     order: -1;
+    width: 100%;
     max-width: 300px;
+    margin: 0 auto;
   }
   .ls .plan + .plan {
     border-left: 0;
@@ -400,6 +408,12 @@
     object-position: 50% 100% !important;
     -webkit-mask-image: linear-gradient(transparent, #000 26%) !important;
     mask-image: linear-gradient(transparent, #000 26%) !important;
+  }
+}
+/* a caption's word popping as it is said (captionLook.js sets --pop) */
+@keyframes ls-pop {
+  from {
+    transform: scale(var(--pop));
   }
 }
 @media (prefers-reduced-motion: reduce) {

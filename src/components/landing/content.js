@@ -56,89 +56,20 @@ export const MOMENTS = [
     alt: 'A man in a yellow beanie, thinking',
   },
 ];
-const REEL_STYLE = {
-  bold: { font: '900 SZpx Montserrat', size: 60, upper: 1, hot: '#ffe14a', pop: 0.1, line: 0 },
-  pop: { font: "400 SZpx 'Luckiest Guy'", size: 78, upper: 1, hot: '#4dffa0', pop: 0.16, tilt: -0.05, line: 10 },
-  box: { font: '800 SZpx Montserrat', size: 54, hot: '#fff', box: '#f0306f', pop: 0.04, line: 0 },
-  karaoke: { font: '800 SZpx Montserrat', size: 54, hot: '#ff9a3d', fill: 1, pop: 0, line: 0 },
-};
+// The captions on this page are the app's own styles (captionLook.js): `caption` and `id` name one. Only the text size is the page's.
+// The reel's size is in pixels of its 540 px wide picture.
 export const REEL = [
-  { src: SHORT.red, color: [0.89, 0.6, 0.13], words: 'wait, you can just ask?', style: REEL_STYLE.bold },
-  { src: SHORT.laugh, color: [0.05, 0.5, 0.74], words: 'it actually worked', style: REEL_STYLE.pop },
-  { src: SHORT.braids, color: [0.08, 0.74, 0.65], words: 'post it before you’re ready', style: REEL_STYLE.box },
-  { src: SHORT.pink, color: [0.9, 0.42, 0.8], words: 'nobody talks about this part', style: REEL_STYLE.karaoke },
+  { src: SHORT.red, color: [0.89, 0.6, 0.13], words: 'wait, you can just ask?', caption: 'bold-highlight', size: 60 },
+  { src: SHORT.laugh, color: [0.05, 0.5, 0.74], words: 'it actually worked', caption: 'word-pop', size: 78 },
+  { src: SHORT.braids, color: [0.08, 0.74, 0.65], words: 'post it before you’re ready', caption: 'blue-box', size: 54 },
+  { src: SHORT.pink, color: [0.9, 0.42, 0.8], words: 'nobody talks about this part', caption: 'karaoke', size: 54 },
 ];
-const SH = '0 2px 12px rgba(0,0,0,.65)';
 export const STYLES = [
-  {
-    name: 'Bold Highlight',
-    use: 'Talks, advice, business and education clips',
-    f: 'braids',
-    pos: '50% 20%',
-    font: 'Montserrat, sans-serif',
-    weight: 900,
-    size: '11.55cqw', // at 11.6 "grow faster" is 0.1 px too wide on Windows and wraps to a third line
-    upper: 'uppercase',
-    shadow: SH,
-    hot: '#ffe14a',
-    text: 'Post less, grow faster',
-  },
-  {
-    name: 'Word Pop',
-    use: 'Fast, loud entertainment and storytime clips',
-    f: 'laugh',
-    pos: '50% 60%',
-    font: "'Luckiest Guy', Montserrat, sans-serif",
-    weight: 400,
-    size: '15.5cqw',
-    upper: 'uppercase',
-    shadow: '0 3px 0 #000, 0 0 2px #000, 0 2px 14px rgba(0,0,0,.6)',
-    hot: '#4dffa0',
-    s: 'scale(1.12) rotate(-3deg)',
-    text: 'It actually worked',
-  },
-  {
-    name: 'Karaoke',
-    use: 'Almost anything, the safe all-round pick',
-    f: 'desk',
-    pos: '50% 50%',
-    font: 'Montserrat, sans-serif',
-    weight: 800,
-    size: '10.6cqw',
-    upper: 'none',
-    shadow: SH,
-    hot: '#ff9a3d',
-    fill: true,
-    text: 'So the trick is to start',
-  },
-  {
-    name: 'Highlight Box',
-    use: 'Interviews, tutorials and explainers',
-    f: 'pink',
-    pos: '50% 40%',
-    font: 'Montserrat, sans-serif',
-    weight: 800,
-    size: '10.6cqw',
-    upper: 'none',
-    shadow: SH,
-    hot: '#fff',
-    box: '#d61f5c',
-    text: 'Here’s how we priced it',
-  },
-  {
-    name: 'Clean Minimal',
-    use: 'Calm, premium, lifestyle and educational clips',
-    f: 'auburn',
-    pos: '50% 50%',
-    font: "'Mona Sans', sans-serif",
-    weight: 500,
-    size: '9cqw',
-    upper: 'none',
-    shadow: '0 1px 12px rgba(0,0,0,.8)',
-    hot: '#fff',
-    dim: 'rgba(255,255,255,.72)',
-    text: 'Most of it is showing up',
-  },
+  { id: 'bold-highlight', f: 'braids', pos: '50% 20%', size: '11.55cqw', text: 'Post less, grow faster' }, // at 11.6 "grow faster" is 0.1 px too wide on Windows
+  { id: 'word-pop', f: 'laugh', pos: '50% 60%', size: '15.5cqw', text: 'It actually worked' },
+  { id: 'karaoke', f: 'desk', pos: '50% 50%', size: '10.6cqw', text: 'So the trick is to start' },
+  { id: 'highlight-box', f: 'pink', pos: '50% 40%', size: '10.6cqw', text: 'Here’s how we priced it' },
+  { id: 'clean-minimal', f: 'auburn', pos: '50% 50%', size: '9cqw', text: 'Most of it is showing up' },
 ];
 export const SPEECH = [
   ['So'],
@@ -152,12 +83,13 @@ export const SPEECH = [
   ['start.'],
 ];
 export const CUTS = SPEECH.map((x, i) => (x[1] ? i : -1)).filter((i) => i >= 0);
-export const HOOKS = ['I almost didn’t post this', 'Nobody tells you what year one feels like', 'This took me nine tries to say'];
-export const TITLES = [
-  'The part of year one nobody puts in the highlight reel',
-  'What I wish someone had told me before I started',
-  'Nine tries, one honest answer about starting out',
+// `style`: the headline style (hookStylePresets.js) the example is drawn in
+export const HOOKS = [
+  { text: 'I almost didn’t post this', style: 'yellow-pop' },
+  { text: 'Nobody tells you what year one feels like', style: 'white-card' },
+  { text: 'This took me nine tries to say', style: 'red-alert' },
 ];
+export const TITLE = 'The part of year one nobody puts in the highlight reel';
 export const PICKS = [1, 6, 9, 14, 20];
 
 // Frames shown in the contact sheet, by position in reel-frames.webp (4 across, 3 down)

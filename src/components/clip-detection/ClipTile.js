@@ -5,6 +5,8 @@ import { DownloadIcon, HeartIcon, PencilIcon } from "@/components/icons";
 import { FINAL_STAGES } from "@/features/final-short/finalStages";
 import { formatTime } from "@/features/viral-clip-detection/formatTime";
 import ClipDialog from "./ClipDialog";
+import ClipViewer from "./ClipViewer";
+import viewerStyles from "./ClipViewer.module.css";
 import HoverVideo, { useHoverPreview } from "./HoverVideo";
 import ScoreBadge from "./ScoreBadge";
 import { useHookJob } from "./useHookJob";
@@ -13,8 +15,9 @@ import styles from "./ClipTile.module.css";
 /*
   One short, as a small card in the grid: a picture of the finished vertical short (or a note while it is being made) and its title.
   On the picture: top left the recommendation (Best, Better or Good), bottom right how long it is, and above that three icons:
-  a heart (keep under Favorites), a pencil (opens the edit window, ClipDialog) and download. Only the pencil opens the window.
-  Pointing at a made short plays it without sound (HoverVideo); clicking the picture plays it with sound, and clicking again pauses.
+  a heart (keep under Favorites), a pencil (opens the edit window, ClipDialog) and download. Only the pencil opens that window.
+  Pointing at a made short plays it without sound (HoverVideo). Clicking the picture opens the short on the whole screen
+  (ClipViewer), with sound and the same icons; a click there pauses it. While it plays, the length counts down.
   The card keeps the short's progress (useHookJob) and hands it to the window, so both always show the same thing.
 
   While "Create shorts" is working through the video, a card that has no picture yet is one of two kinds:
@@ -24,12 +27,13 @@ import styles from "./ClipTile.module.css";
 
   isCurrent  the batch is making this short now
   hadTurn    the batch is past this short (made, or it failed)
-  sounding   this short was clicked to play; onSound(false) takes that back (ClipGrid lets one short at a time)
 */
-export default function ClipTile({ jobId, clip, makingShorts = false, isCurrent = false, hadTurn = false, startOpen = false, sounding = false, onSound }) {
+export default function ClipTile({ jobId, clip, makingShorts = false, isCurrent = false, hadTurn = false, startOpen = false }) {
   const { position, title, start, end } = clip;
   const [open, setOpen] = useState(startOpen); // true when this short was chosen on Home
+  const [full, setFull] = useState(false); // on the whole screen
   const [paused, setPaused] = useState(false);
+  const [left, setLeft] = useState(null); // seconds still to play, while it plays
   const [picked, setPicked] = useState(null); // what the heart was last set to on this page
   const preview = useHoverPreview();
   const job = useHookJob(jobId, clip.rank, "final", { keepWatching: isCurrent || hadTurn });
@@ -51,13 +55,17 @@ export default function ClipTile({ jobId, clip, makingShorts = false, isCurrent 
 
   function openWindow() {
     preview.stop();
-    onSound?.(false); // the window has its own player
+    setFull(false); // the window has its own player
     setOpen(true);
   }
-  function playOrPause() {
-    if (sounding) return setPaused((before) => !before);
+  function watch() {
+    preview.stop();
     setPaused(false);
-    onSound?.(true);
+    setFull(true);
+  }
+  function closeFull() {
+    preview.stop(); // the focus goes back to the card, which must not start playing by itself
+    setFull(false);
   }
   async function toggleFavorite() {
     const next = !favorite;
@@ -96,50 +104,56 @@ export default function ClipTile({ jobId, clip, makingShorts = false, isCurrent 
     picture = <span className={styles.note}>{note}</span>;
   }
 
+  // what lies on the picture, the same on the card and on the whole screen
+  const onPicture = (
+    <>
+      {/* top left: how good this short is, and so whether to share it */}
+      {!waiting && <ScoreBadge score={clip.viral.score} className={styles.tier} />}
+      {making && <ShortPercent stage={hook?.status.stage} />}
+      {hook && !making && !waiting && (
+        <span className={styles.length}>
+          <span className="visually-hidden">{left === null ? "Length " : "Time left "}</span>
+          {/* the server knows the true length: pauses are cut out of a short, so it is often less than end - start */}
+          {formatTime(left ?? hook.seconds ?? end - start)}
+        </span>
+      )}
+      {/* on the picture itself, above the length, so they take no room of their own */}
+      {!locked && (
+        <div className={styles.actions}>
+          {ready && (
+            <button
+              type="button"
+              className={styles.action}
+              onClick={toggleFavorite}
+              aria-pressed={favorite}
+              aria-label={`Favorite short ${position}`}
+              title={favorite ? "Remove from favorites" : "Add to favorites"}
+            >
+              <HeartIcon size={16} />
+            </button>
+          )}
+          <button type="button" className={styles.action} onClick={openWindow} aria-haspopup="dialog" aria-label={`Edit short ${position}`} title="Edit">
+            <PencilIcon size={16} />
+          </button>
+          {ready && (
+            <a className={styles.action} href={`${videoUrl}&download=1`} download aria-label={`Download short ${position}`} title="Download">
+              <DownloadIcon size={16} />
+            </a>
+          )}
+        </div>
+      )}
+    </>
+  );
+
   return (
     <>
       <div className={styles.item} data-making={making || undefined} data-locked={locked || undefined} {...preview.handlers}>
         <div className={styles.card}>
           <div className={styles.picture}>
             {picture}
-            {ready && (preview.playing || sounding) && <HoverVideo src={videoUrl} sound={sounding} paused={paused} />}
-            {ready && (
-              <button type="button" className={styles.watch} onClick={playOrPause} aria-label={`${sounding && !paused ? "Pause" : "Play"} short ${position}`} />
-            )}
-            {/* top left: how good this short is, and so whether to share it */}
-            {!waiting && <ScoreBadge score={clip.viral.score} className={styles.tier} />}
-            {making && <ShortPercent stage={hook?.status.stage} />}
-            {!making && !waiting && (
-              <span className={styles.length}>
-                <span className="visually-hidden">Length </span>
-                {formatTime(end - start)}
-              </span>
-            )}
-            {/* on the picture itself, above the length, so they take no room of their own */}
-            {!locked && (
-              <div className={styles.actions}>
-                {ready && (
-                  <button
-                    type="button"
-                    className={styles.action}
-                    onClick={toggleFavorite}
-                    aria-pressed={favorite}
-                    aria-label={`Favorite short ${position}`}
-                    title={favorite ? "Remove from favorites" : "Add to favorites"}
-                  >
-                    <HeartIcon size={16} />
-                  </button>
-                )}
-                <button type="button" className={styles.action} onClick={openWindow} aria-haspopup="dialog" aria-label={`Edit short ${position}`} title="Edit">
-                  <PencilIcon size={16} />
-                </button>
-                {ready && (
-                  <a className={styles.action} href={`${videoUrl}&download=1`} download aria-label={`Download short ${position}`} title="Download">
-                    <DownloadIcon size={16} />
-                  </a>
-                )}
-              </div>
-            )}
+            {ready && preview.playing && <HoverVideo src={videoUrl} onTime={setLeft} />}
+            {ready && <button type="button" className={styles.watch} onClick={watch} aria-haspopup="dialog" aria-label={`Play short ${position}`} />}
+            {onPicture}
           </div>
           <p className={styles.title}>
             <span className="visually-hidden">Short {position}: </span>
@@ -157,7 +171,17 @@ export default function ClipTile({ jobId, clip, makingShorts = false, isCurrent 
         </div>
       </div>
 
-      {/* outside the card, so that the mouse or keyboard inside the window never counts as pointing at the card */}
+      {/* outside the card, so that the mouse or keyboard inside a window never counts as pointing at the card */}
+      {full && ready && (
+        <ClipViewer label={title} onClose={closeFull}>
+          <div className={`${styles.picture} ${viewerStyles.short}`}>
+            {picture}
+            <HoverVideo src={videoUrl} sound paused={paused} onTime={setLeft} />
+            <button type="button" className={styles.watch} onClick={() => setPaused(!paused)} aria-label={paused ? "Play" : "Pause"} />
+            {onPicture}
+          </div>
+        </ClipViewer>
+      )}
       {open && <ClipDialog jobId={jobId} clip={clip} job={job} makingShorts={makingShorts} onClose={closeWindow} />}
     </>
   );

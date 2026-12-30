@@ -13,22 +13,25 @@ export default function Header({ actions }) {
           paddingBottom: '12px',
         }}
       >
-        <a
-          href="#top"
-          aria-label="longshort home"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            minHeight: '48px',
-            color: '#fff',
-            fontFamily: 'Archivo, sans-serif',
-            fontWeight: '700',
-            fontSize: '22px',
-          }}
-        >
-          <Logo width={31} />
-        </a>
+        {/* the logo and Log in take equal sides, so the menu sits in the middle of the page */}
+        <div style={{ flex: '1 1 0', display: 'flex' }}>
+          <a
+            href="#top"
+            aria-label="longshort home"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              minHeight: '48px',
+              color: '#fff',
+              fontFamily: 'Archivo, sans-serif',
+              fontWeight: '700',
+              fontSize: '22px',
+            }}
+          >
+            <Logo width={31} />
+          </a>
+        </div>
         <nav className="menu" aria-label="Main" style={{ display: 'flex', flexWrap: 'wrap', gap: '0 26px', fontSize: '15px' }}>
           <a href="#how" style={{ padding: '11px 0' }}>
             How it works
@@ -46,9 +49,11 @@ export default function Header({ actions }) {
             FAQs
           </a>
         </nav>
-        <a href={actions.loginHref ?? '#top'} style={{ marginLeft: 'auto', padding: '11px 0', fontSize: '15px', color: '#fff' }}>
-          Log in
-        </a>
+        <div style={{ flex: '1 1 0', display: 'flex', justifyContent: 'flex-end' }}>
+          <a href={actions.loginHref ?? '#top'} style={{ padding: '11px 0', fontSize: '15px', color: '#fff' }}>
+            Log in
+          </a>
+        </div>
       </div>
     </header>
   );

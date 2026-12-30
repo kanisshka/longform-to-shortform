@@ -5,14 +5,9 @@ import { videoIdsOf } from "@/features/library/ownership";
 
 export const dynamic = "force-dynamic"; // always read the videos as they are now
 
-// Home and My clips are one screen. It lives here, so it stays in place (the sidebar, a half-typed link) while the address
-// changes between /dashboard and /videos.
+// Home, My clips, Favorites and Settings are one screen. It lives here, so it stays in place (the sidebar, a half-typed link) while the address
+// changes between them. Only the Settings page draws something of its own (`children`).
 export default async function DashboardLayout({ children }) {
   const mine = await videoIdsOf(await serverSupabase());
-  return (
-    <>
-      <DashboardView initial={await getDashboard(mine)} />
-      {children}
-    </>
-  );
+  return <DashboardView initial={await getDashboard(mine)}>{children}</DashboardView>;
 }

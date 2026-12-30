@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { decide, videoIdsIn } from "./access.js";
 
 test("the public pages are open to anyone", () => {
-  for (const path of ["/", "/terms", "/privacy", "/auth/callback"]) assert.equal(decide(path, false), null, path);
+  for (const path of ["/", "/about", "/terms", "/privacy", "/auth/callback"]) assert.equal(decide(path, false), null, path);
 });
 
 test("a visitor who is not signed in is sent to the login page", () => {

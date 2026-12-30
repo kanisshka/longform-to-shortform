@@ -1,14 +1,17 @@
 'use client';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { MOMENTS, SHORT, WIDE } from './content';
-import { spoken, useMotion } from './useMotion';
+import { captionCss, captionStyle, spoken } from './captionLook';
+import { useMotion } from './useMotion';
+
+const BOLD = captionStyle('bold-highlight');
 
 export default function HowItWorks() {
   const { beat } = useMotion();
   const [picked, setPicked] = useState(0);
   const m0 = MOMENTS[picked];
   const now = { wide: WIDE[m0.f], short: SHORT[m0.f], at: m0.at, alt: m0.alt };
-  const nowCap = spoken(m0.words, { hot: '#ffe14a' }, beat);
+  const nowCap = spoken(m0.words, BOLD, beat);
   const moments = MOMENTS.map((x, i) => ({
     ...x,
     short: SHORT[x.f],
@@ -133,18 +136,15 @@ export default function HowItWorks() {
                 right: '7%',
                 top: '62%',
                 textAlign: 'center',
-                fontFamily: 'Montserrat, sans-serif',
-                fontWeight: '900',
                 fontSize: '11.4cqw',
-                lineHeight: '1.1',
-                textTransform: 'uppercase',
-                textShadow: '0 2px 12px rgba(0,0,0,.6)',
+                lineHeight: '1.15',
+                ...captionCss(BOLD),
               }}
             >
               {nowCap.map((w, i) => (
-                <span key={i} style={{ color: w.c }}>
-                  {w.t}{' '}
-                </span>
+                <Fragment key={i}>
+                  <span style={w.style}>{w.t}</span>{' '}
+                </Fragment>
               ))}
             </div>
           </div>

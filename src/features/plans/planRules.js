@@ -53,6 +53,9 @@ export function whatIsLeft(plan, rows, now = new Date()) {
   };
 }
 
+// How long a video is kept: "24 hours", or "3 days" from more than two days up.
+export const keptFor = (hours) => (hours > 48 ? `${Math.round(hours / 24)} days` : `${hours} hours`);
+
 // "20 minutes", or "2 hours" for a round number of hours from two up.
 export function minutesWords(minutes) {
   return minutes >= 120 && minutes % 60 === 0 ? `${minutes / 60} hours` : `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
@@ -78,9 +81,12 @@ export function whyNot(account, seconds) {
   return null;
 }
 
-// The one line in the sidebar.
-export function leftLine({ plan, videosLeft, minutesLeft }) {
-  if (videosLeft !== null) return `${plan.name} · ${videosLeft} ${videosLeft === 1 ? "video" : "videos"} left`;
-  if (minutesLeft !== null) return `${plan.name} · ${Math.floor(minutesLeft)} of ${plan.minutesPerMonth} min left`;
-  return `${plan.name} · no limits`;
+// What is left, in words: in the sidebar and on the Settings page.
+export function leftWords({ plan, videosLeft, minutesLeft }) {
+  if (videosLeft !== null) return `${videosLeft} ${videosLeft === 1 ? "video" : "videos"} left`;
+  if (minutesLeft !== null) return `${Math.floor(minutesLeft)} of ${plan.minutesPerMonth} min left`;
+  return "no limits";
 }
+
+// The one line in the sidebar.
+export const leftLine = (account) => `${account.plan.name} · ${leftWords(account)}`;
