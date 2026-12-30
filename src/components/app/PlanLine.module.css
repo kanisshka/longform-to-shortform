@@ -1,0 +1,16 @@
+.line {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px solid #2a2a2f;
+  border-radius: 10px;
+  color: #c6c6cb;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+/* on a phone the bars are short rows at the top: no room for it */
+@media (max-width: 700px) {
+  .line {
+    display: none;
+  }
+}

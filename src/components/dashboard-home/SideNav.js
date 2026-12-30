@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import PlanLine from "@/components/app/PlanLine";
 import { signOut } from "@/features/auth/browserAuth";
 import styles from "./Shell.module.css";
 
@@ -93,6 +94,7 @@ export default function SideNav({ email }) {
 
       {/* Settings sits at the very bottom of the bar, apart from the pages */}
       <div className={styles.settingsItem} ref={settingsRef}>
+        {open && <PlanLine />}
         {settingsOpen && (
           <div className={styles.settings} role="dialog" aria-label="Settings">
             <p className={styles.settingsTitle}>Account</p>

@@ -18,6 +18,22 @@ A change to the tables is a new file in `migrations/`. A file that has been run 
 node scripts/give-videos.mjs you@example.com
 ```
 
+## Plans and limits
+
+The `plans` table holds what each plan costs and allows. Change a number in **Table Editor**, `plans`: the app uses it for the next video, and the pricing page follows within a minute. No code changes.
+
+| Column | What it does |
+|---|---|
+| `price_usd` | the price shown (nothing is charged yet: there is no payment) |
+| `minutes_per_month`, `videos_ever` | how much long video each month, or how many videos in total. Empty: no limit |
+| `max_video_minutes` | the longest video accepted (the app itself never takes more than 2 hours) |
+| `shorts_per_video`, `shorts_text` | the most shorts one video gives, and what the pricing page says about it |
+| `keep_hours` | how long a video and its shorts are kept |
+| `watermark` | our logo on the shorts. The picture is `assets/watermark.png` |
+| `on_sale` | false: the button says "Coming soon" |
+
+To put an account on another plan, change `plan` in its row of `profiles` (`free` is the trial; `team` has no trial or minute limits and is not shown to anyone). The rules are in `src/features/plans/`. A video keeps the limits it started with.
+
 ## Google sign-in
 
 At [console.cloud.google.com/auth](https://console.cloud.google.com/auth/overview), in a Google Cloud project of its own:

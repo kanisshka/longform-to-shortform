@@ -1,3 +1,5 @@
+import { myPlan } from "@/features/plans/myPlan";
+import { whyNot } from "@/features/plans/planRules";
 import { friendlyVideoTitle } from "@/features/video-title/videoTitle";
 import { lengthProblem } from "./videoRules";
 
@@ -104,7 +106,9 @@ function sendFile(file, onProgress, onChecking) {
 // `file` must already be checked (getVideoFileError). `onProgress(percent)` is called as the file is sent, and `onChecking()`
 // once it has arrived and is being looked at.
 export async function addVideoFile(file, onProgress = () => {}, onChecking = () => {}) {
-  const problem = lengthProblem((await readLengthInBrowser(file)) ?? NaN);
+  const seconds = (await readLengthInBrowser(file)) ?? NaN;
+  // what the plan does not allow is said before the file is sent (the server decides again)
+  const problem = lengthProblem(seconds) ?? whyNot((await myPlan()).account, seconds);
   if (problem) throw new Error(problem);
 
   const { ok, result } = await sendFile(file, onProgress, onChecking);

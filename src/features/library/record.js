@@ -19,6 +19,7 @@ import { finalStatusFileName, getFinalVideoFileName } from "../final-short/runFi
 import { getCutsFileName } from "../hook-overlay/cutClip.js";
 import { getHookPosition, getHookStyleId } from "../hook-overlay/hookStyleChoice.js";
 import { getHooksFileName } from "../hook-overlay/writeHooks.js";
+import { settleUsage } from "../plans/account.js";
 import { readStatus } from "../viral-clip-detection/jobStatus.js";
 import { findJob, getJobFolder, readJobJsonIfExists } from "../viral-clip-detection/jobStorage.js";
 import { addViralScores } from "../viral-score/computeViralScores.js";
@@ -100,9 +101,9 @@ const changedAt = (jobId, fileName) =>
     () => null,
   );
 
-// Writes the folder's picture into the tables, then sends new files. A video with no row (added before sign-in existed) is
-// left alone.
-export async function writeVideoRecord(jobId, db = adminSupabase(), sendFiles = saveFiles) {
+// Writes the folder's picture into the tables, settles the minutes held for it, then sends new files. A video with no row
+// (added before sign-in existed) is left alone.
+export async function writeVideoRecord(jobId, db = adminSupabase(), sendFiles = saveFiles, settle = settleUsage) {
   const record = await readVideoRecord(jobId);
   if (!record) return;
   const [video] = checked(await db.from("videos").update(record.video).eq("id", jobId).select("owner_id, cover_path, expires_at"));
@@ -112,6 +113,7 @@ export async function writeVideoRecord(jobId, db = adminSupabase(), sendFiles = 
     const rows = record.shorts.map((short) => ({ video_id: jobId, owner_id: video.owner_id, ...short }));
     checked(await db.from("shorts").upsert(rows, { onConflict: "video_id,rank" }));
   }
+  await settle(jobId, record, db);
   // files are sent once there is something to show, and not after the video's time is up
   const over = video.expires_at && Date.parse(video.expires_at) <= Date.now();
   if (!over && (record.shorts.length || record.video.state === "failed")) await sendFiles(jobId, video, record.shorts, db);
@@ -132,7 +134,7 @@ export function recordVideo(jobId, write = writeVideoRecord) {
 
 // Goes with the half-hourly clean-up.
 export async function tidyRecords(db = adminSupabase(), now = new Date()) {
-  // videos whose 24 hours are over are marked so
+  // videos whose time is over are marked so
   checked(await db.from("videos").update({ state: "expired" }).lt("expires_at", now.toISOString()).neq("state", "expired").is("deleted_at", null));
 
   // and their files leave storage, as do a deleted video's. An expired one keeps its picture, as it does on this machine.

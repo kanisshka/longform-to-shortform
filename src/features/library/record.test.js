@@ -48,7 +48,10 @@ test("a finished video is written with its shorts, their hearts, hooks and real 
   await withTempJob(async (jobId) => {
     await finishedVideo(jobId);
     const db = fakeDb();
-    await writeVideoRecord(jobId, db, async () => {}); // sending the files is tested in files.test.js
+    const settled = [];
+    const settle = async (id, record) => settled.push([id, record.video.state, record.shorts.map((short) => short.state)]);
+    await writeVideoRecord(jobId, db, async () => {}, settle); // sending the files is tested in files.test.js
+    assert.deepEqual(settled, [[jobId, "ready", ["ready", "failed"]]], "the held minutes are settled from the same picture");
 
     assert.deepEqual(db.written.videos, [
       { state: "ready", error_message: null, duration_seconds: 300, looks: { captionStyle: "off", hookStyle: "off", hookPosition: "middle", captionPosition: "bottom" } },
@@ -82,7 +85,7 @@ test("a video nobody owns gets no shorts written", async () => {
   await withTempJob(async (jobId) => {
     await finishedVideo(jobId);
     const db = fakeDb({ owner: null });
-    await writeVideoRecord(jobId, db, async () => assert.fail("nothing to send"));
+    await writeVideoRecord(jobId, db, async () => assert.fail("nothing to send"), async () => assert.fail("nothing to settle"));
     assert.deepEqual(db.written.shorts, []);
   });
 });

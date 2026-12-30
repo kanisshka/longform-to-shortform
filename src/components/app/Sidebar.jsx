@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import Icon from './Icon';
 import Logo from './Logo';
+import PlanLine from './PlanLine';
 
 const NAV = [
   { id: 'home', label: 'Home', icon: 'M3 9l7-6 7 6v8h-5v-5H8v5H3z' },
@@ -80,6 +81,7 @@ export default function Sidebar({ view, go, links, onLogout }) {
         ))}
       </nav>
       <div className="low" style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+        {open && <PlanLine />}
         <a
           href={links.settings ?? '/settings'}
           className="nav item"

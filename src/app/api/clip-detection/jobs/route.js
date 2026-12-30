@@ -1,6 +1,8 @@
 import { checkNewVideo, RejectedVideo } from "@/features/add-video/checkNewVideo";
 import { currentUser } from "@/features/auth/serverAuth";
 import { claimVideo } from "@/features/library/videos";
+import { accountFor } from "@/features/plans/account";
+import { whyNot } from "@/features/plans/planRules";
 import { saveUploadedVideo } from "@/features/viral-clip-detection/saveUploadedVideo";
 import { getVideoFileError } from "@/features/viral-clip-detection/uploadRules";
 
@@ -30,12 +32,17 @@ export async function POST(request) {
   }
 
   try {
+    const account = await accountFor(user.id); // the trial used up, or no minutes left: said before the file is saved
+    const refused = whyNot(account);
+    if (refused) return Response.json({ error: refused }, { status: 403 });
+
     const jobId = await saveUploadedVideo({
       originalFileName,
       sizeBytes,
       videoStream: request.body,
     });
-    await checkNewVideo(jobId); // too short, no sound, nobody speaking: refused here, with the reason
+    // too short, too long for the plan, no sound, nobody speaking: refused here, with the reason
+    await checkNewVideo(jobId, { planProblem: (seconds) => whyNot(account, seconds) });
     await claimVideo(jobId, user.id);
     return Response.json({ jobId }, { status: 201 });
   } catch (error) {

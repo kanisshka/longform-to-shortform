@@ -7,16 +7,12 @@ import { EXAMPLE } from './sample';
 import { useBeat } from './useBeat';
 
 // Shown while the person has no videos. returning: they had some before. adding: set while a video is on its way to the server.
-export default function FirstVisit({ returning, freeLeft, adding, notice, onLink, onUpload, onUndo }) {
+export default function FirstVisit({ returning, adding, notice, onLink, onUpload, onUndo }) {
   const beat = useBeat();
   const [picked, setPicked] = useState(null); // null: the example plays by itself
   const n = picked ?? Math.floor(beat / 8) % EXAMPLE.shorts.length;
   const now = EXAMPLE.shorts[n];
-  const line = returning
-    ? 'Your page is clear. Add a long video to start again.'
-    : freeLeft > 0
-      ? `You have ${freeLeft} free ${freeLeft === 1 ? 'video' : 'videos'} this month.`
-      : null;
+  const line = returning ? 'Your page is clear. Add a long video to start again.' : null;
 
   return (
     <>

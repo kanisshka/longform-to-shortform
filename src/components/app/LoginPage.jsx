@@ -13,7 +13,7 @@ const MIN_PASSWORD = 8; // the same number as in Supabase's Email settings
 
 const SCREENS = {
   login: { title: 'Welcome back', lead: 'Log in to get to your clips.', action: 'Log in', working: 'Logging in' },
-  signup: { title: 'Join longshort', lead: 'Free for 3 videos a month.', action: 'Create account', working: 'Creating your account' },
+  signup: { title: 'Join longshort', lead: 'Your first video is free. No credit card needed.', action: 'Create account', working: 'Creating your account' },
   forgot: { title: 'Reset your password', lead: 'We’ll email you a link to set a new one.', action: 'Send reset link', working: 'Sending' },
   new: { title: 'Choose a new password', lead: `Use at least ${MIN_PASSWORD} characters.`, action: 'Save password', working: 'Saving' },
 };

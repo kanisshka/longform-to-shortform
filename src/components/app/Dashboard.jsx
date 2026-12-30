@@ -21,7 +21,6 @@ export default function Dashboard({
   adding = null,
   notice,
   returning = false,
-  freeLeft,
   view: outside,
   onView,
   onLink,
@@ -58,7 +57,6 @@ export default function Dashboard({
             <div hidden={!!loading}>
               <FirstVisit
                 returning={returning}
-                freeLeft={freeLeft}
                 adding={adding}
                 notice={notice}
                 onLink={onLink}

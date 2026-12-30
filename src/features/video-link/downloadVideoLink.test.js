@@ -77,6 +77,11 @@ test("refuses a bad link, a live stream and a video over 2 hours, without downlo
   await assert.rejects(downloadVideoLink(LINK, { runYtDlp: long.run }), /longer than 2 hours/);
 
   for (const fake of [live, long]) assert.equal(fake.calls.length, 1); // only the look-up ran
+
+  const overPlan = fakeYtDlp({ title: "x", duration: 21 * 60 });
+  const planProblem = (seconds) => (seconds > 20 * 60 ? "Too long for your plan." : null);
+  await assert.rejects(downloadVideoLink(LINK, { runYtDlp: overPlan.run, planProblem }), (error) => error instanceof LinkError && error.message === "Too long for your plan.");
+  assert.equal(overPlan.calls.length, 1, "nothing is downloaded");
   assert.equal(long.folder, null); // no job folder was even made
 });
 

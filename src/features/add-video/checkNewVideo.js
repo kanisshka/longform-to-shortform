@@ -16,17 +16,17 @@ export class RejectedVideo extends Error {
 
 /*
   Looks at a video that was just added (uploaded or downloaded from a link), before it is accepted:
-  1. it must be a video with sound, between 1 minute and 2 hours long,
+  1. it must be a video with sound, between 1 minute and 2 hours long, and no longer than the person's plan allows,
   2. someone must be speaking in it.
   A video that fails is deleted, and a RejectedVideo says why.
 */
-export async function checkNewVideo(jobId, { hearSpeech = someoneSpeaks } = {}) {
+export async function checkNewVideo(jobId, { hearSpeech = someoneSpeaks, planProblem = () => null } = {}) {
   try {
     const job = await readJobJson(jobId, "job.json");
     const seconds = await readVideoDuration(path.join(getJobFolder(jobId), job.videoFileName)).catch((error) => {
       throw new RejectedVideo(friendlyMessage(error, { stage: "extracting" }));
     });
-    const problem = lengthProblem(seconds);
+    const problem = lengthProblem(seconds) ?? planProblem(seconds);
     if (problem) throw new RejectedVideo(problem);
 
     await extractAudio(jobId); // kept: finding the clips starts from this file

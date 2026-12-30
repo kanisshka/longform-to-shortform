@@ -1,6 +1,8 @@
 import { checkNewVideo, RejectedVideo } from "@/features/add-video/checkNewVideo";
 import { currentUser } from "@/features/auth/serverAuth";
 import { claimVideo } from "@/features/library/videos";
+import { accountFor } from "@/features/plans/account";
+import { whyNot } from "@/features/plans/planRules";
 import { downloadVideoLink, LinkError } from "@/features/video-link/downloadVideoLink";
 import { friendlyVideoTitle } from "@/features/video-title/videoTitle";
 import { findJob } from "@/features/viral-clip-detection/jobStorage";
@@ -27,14 +29,25 @@ export async function POST(request) {
   const user = await currentUser(); // asked before the answer starts: the cookies cannot be read after that
   if (!user) return Response.json({ error: "Please log in again." }, { status: 401 });
 
+  let account;
+  try {
+    account = await accountFor(user.id);
+  } catch (error) {
+    console.error(error.message);
+    return Response.json({ error: "We couldn't check your plan. Please try again." }, { status: 500 });
+  }
+  const refused = whyNot(account); // the trial used up, or no minutes left: nothing is downloaded
+  if (refused) return Response.json({ error: refused }, { status: 403 });
+  const planProblem = (seconds) => whyNot(account, seconds);
+
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
       const send = (message) => controller.enqueue(encoder.encode(`${JSON.stringify(message)}\n`));
       try {
-        const jobId = await downloadVideoLink(body.url, { onProgress: (percent) => send({ progress: percent }) });
+        const jobId = await downloadVideoLink(body.url, { onProgress: (percent) => send({ progress: percent }), planProblem });
         send({ checking: true });
-        await checkNewVideo(jobId);
+        await checkNewVideo(jobId, { planProblem });
         await claimVideo(jobId, user.id);
         const job = await findJob(jobId);
         send({ jobId, title: friendlyVideoTitle(job?.originalFileName, Infinity) });

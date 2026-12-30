@@ -45,9 +45,10 @@ export function formatFor(seconds) {
      string, so nothing in a link can change the command. If anything fails, the half-made folder is deleted.
 
   `onProgress(percent)` is called while downloading, with a number from 0 to 99 (the caller shows 100 when we return).
+  `planProblem(seconds)` is the sentence for a video the person's plan does not allow (features/plans), or null.
   `runYtDlp` is only there so the automatic tests can use a fake downloader.
 */
-export async function downloadVideoLink(link, { runYtDlp = defaultRunYtDlp, onProgress } = {}) {
+export async function downloadVideoLink(link, { runYtDlp = defaultRunYtDlp, onProgress, planProblem = () => null } = {}) {
   const checked = checkVideoLink(link);
   if (checked.error) throw new LinkError(checked.error);
 
@@ -59,7 +60,8 @@ export async function downloadVideoLink(link, { runYtDlp = defaultRunYtDlp, onPr
     throw new LinkError("This link holds more than one video. Please paste the link of one video.");
   }
   // Some sites do not say how long a video is; then it is checked after the download (features/add-video/checkNewVideo.js).
-  const problem = lengthProblem(Number(info.duration ?? NaN));
+  const seconds = Number(info.duration ?? NaN);
+  const problem = lengthProblem(seconds) ?? planProblem(seconds);
   if (problem) throw new LinkError(problem);
 
   const jobId = await createJobFolder();
@@ -95,7 +97,7 @@ export async function downloadVideoLink(link, { runYtDlp = defaultRunYtDlp, onPr
       videoFileName,
       sizeBytes: size,
       uploadedAt,
-      expiresAt: expiryTimeFor(uploadedAt), // free trial: deleted after 24 hours (features/expiry)
+      expiresAt: expiryTimeFor(uploadedAt), // deleted after 24 hours (features/expiry); starting the work on a paid plan keeps it longer
       sourceUrl: checked.url,
     });
     return jobId;

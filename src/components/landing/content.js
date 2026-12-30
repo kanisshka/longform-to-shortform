@@ -163,53 +163,22 @@ export const PICKS = [1, 6, 9, 14, 20];
 // Frames shown in the contact sheet, by position in reel-frames.webp (4 across, 3 down)
 export const SHEET = [0, 0, 7, 7, 8, 9, 1, 1, 9, 2, 2, 10, 3, 7, 3, 11, 8, 8, 5, 5, 4, 4, 10, 6];
 
-export const PLANS = [
-  {
-    name: 'Free',
-    bg: '#0e0e10',
-    ink: '#f4f3ef',
-    btn: '#2a2a2f',
-    btnInk: '#fff',
-    price: '$0',
-    bill: 'Free forever',
-    cta: 'Start free',
-    has: ['3 videos a month', 'Shorts with captions', 'Three hooks per clip', 'Download in 9:16'],
-  },
-  {
-    name: 'Creator',
-    bg: '#e3a12b',
-    ink: '#141210',
-    btn: '#141210',
-    btnInk: '#fff',
-    yearly: '$15',
-    price: '$19',
-    cta: 'Choose Creator',
-    has: [
-      '30 videos a month',
-      'Ten caption styles',
-      'Three hooks per clip',
-      'Follows the speaker in 9:16',
-      'Pauses and ums cut out',
-    ],
-  },
-  {
-    name: 'Studio',
-    bg: '#0e0e10',
-    ink: '#f4f3ef',
-    btn: '#2a2a2f',
-    btnInk: '#fff',
-    yearly: '$39',
-    price: '$49',
-    cta: 'Choose Studio',
-    has: [
-      '100 videos a month',
-      'Ten caption styles',
-      'Three hooks per clip',
-      'Follows the speaker in 9:16',
-      'Pauses and ums cut out',
-      'Uploads up to 4 GB',
-    ],
-  },
+// How each paid plan's card is coloured, by its id. What a plan costs and allows comes from the plans table (features/plans).
+export const PLAN_LOOKS = {
+  starter: { bg: '#0e0e10', ink: '#f4f3ef', btn: '#2a2a2f', btnInk: '#fff' },
+  creator: { bg: '#e3a12b', ink: '#141210', btn: '#141210', btnInk: '#fff' },
+  studio: { bg: '#0e0e10', ink: '#f4f3ef', btn: '#2a2a2f', btnInk: '#fff' },
+};
+
+export const EVERY_PLAN = [
+  'Links from YouTube, Google Drive, Twitch, Loom and more, or uploads up to 4 GB',
+  'Vertical 9:16 shorts that follow the speaker',
+  '15 caption styles, and you can correct any word',
+  'Three hooks for every short, in 8 styles',
+  'Long pauses and ums cut out',
+  'A score for every short, and why it was picked',
+  'Download one short or all of them',
+  'English videos',
 ];
 
 export const FAQS = [
@@ -221,6 +190,6 @@ export const FAQS = [
   { q: 'How long are the clips?', a: '15 to 60 seconds.' },
   { q: 'Can I change the hook?', a: 'Yes. Every clip comes with three hooks, and you choose the one you like.' },
   { q: 'Can I turn captions off?', a: 'Yes. Choose None under caption style.' },
-  { q: 'Does it cut filler words?', a: 'Yes, on Creator and Studio. Ums, uhs and long pauses are cut out of every short.' },
+  { q: 'Does it cut filler words?', a: 'Yes. Ums, uhs and long pauses are cut out of every short.' },
   { q: 'Which languages does it understand?', a: 'English.' },
 ];

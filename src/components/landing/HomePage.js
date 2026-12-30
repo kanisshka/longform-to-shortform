@@ -9,7 +9,7 @@ import LandingPage from "./LandingPage";
   Connects the landing page's buttons to the app. Nothing is processed here: the choice is remembered, the visitor goes to the
   login page, and after signing in the dashboard starts the video and shows every step (see pendingVideo.js).
 */
-export default function HomePage() {
+export default function HomePage({ plans }) {
   const router = useRouter();
 
   const actions = {
@@ -32,5 +32,5 @@ export default function HomePage() {
     loginHref: "/login",
   };
 
-  return <LandingPage actions={actions} />;
+  return <LandingPage plans={plans} actions={actions} />;
 }

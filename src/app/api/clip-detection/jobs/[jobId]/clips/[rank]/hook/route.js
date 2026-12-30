@@ -6,6 +6,7 @@ import {
   describeHook,
   runHookOverlay,
 } from "@/features/hook-overlay/runHookOverlay";
+import { getJobLimits } from "@/features/plans/planLimits";
 
 /*
   GET  /api/clip-detection/jobs/<jobId>/clips/<rank>/hook
@@ -26,6 +27,9 @@ export async function GET(_request, { params }) {
 export async function POST(request, { params }) {
   const clip = await findClip(params);
   if (!clip) return clipNotFound();
+
+  // this older, wide video carries no logo, so a free trial does not get it
+  if ((await getJobLimits(clip.jobId)).watermark) return Response.json({ error: "This is not part of the free trial." }, { status: 403 });
 
   const { choice } = await request.json().catch(() => ({}));
   if (choice !== undefined && !Number.isInteger(choice)) {
