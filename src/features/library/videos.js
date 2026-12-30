@@ -12,6 +12,12 @@ export function adminSupabase() {
   return createClient(SUPABASE_URL, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
+// The data of a Supabase answer. A refusal is thrown, so that it is not mistaken for "nothing there".
+export function checked({ data, error }) {
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 // Writes down that a video is this person's. Never touches the files.
 export async function addVideo(jobId, ownerId, db = adminSupabase()) {
   const job = await readJobJson(jobId, "job.json");

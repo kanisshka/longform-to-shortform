@@ -8,7 +8,9 @@ What is needed to build the same Supabase project again, for example in another 
 
 A change to the tables is a new file in `migrations/`. A file that has been run is not edited.
 
-**What is written there.** As the app works, it writes each video's details into `videos` and one row per short into `shorts`, hearts included. The video files stay in `storage/jobs`, and the app still reads from there, so these tables are a second copy (`src/features/library/record.js`).
+**What is written there.** As the app works, it writes each video's details into `videos` and one row per short into `shorts`, hearts included. The video files stay in `storage/jobs`, and the app still reads from there, so this is a second copy (`src/features/library/record.js`).
+
+**Files.** Each finished short, its cover and one picture of the long video are copied to a private storage bucket, `media`, which the app makes by itself (`src/features/library/files.js`). The long video is never uploaded. The copies are removed when the video is deleted or its 24 hours are over; only the long video's picture stays for an expired one. The free plan holds 1 GB, about 190 shorts.
 
 **Videos already in `storage/jobs`** (added before there was sign-in, or before a move to a new project) belong to nobody, so no account sees them. Sign in to the app once, then give them to your account:
 

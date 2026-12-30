@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { describeShortsBatch, makeAllShorts, markShortsComing } from "@/features/create-shorts/makeAllShorts";
 import { readShortsSettings, saveShortsSettings } from "@/features/create-shorts/shortsSettings";
 import { expireIfDue, isExpired } from "@/features/expiry/trialExpiry";
+import { removeStoredFiles } from "@/features/library/files";
 import { recordVideo } from "@/features/library/record";
 import { removeVideo } from "@/features/library/videos";
 import { readStatus } from "@/features/viral-clip-detection/jobStatus";
@@ -76,6 +77,7 @@ export async function DELETE(_request, { params }) {
 
   await deleteJob(jobId);
   await removeVideo(jobId).catch((error) => console.error(error.message)); // the files are gone either way
+  after(() => recordVideo(jobId, removeStoredFiles)); // the copies in storage go too, after any still on their way
   return Response.json({ deleted: true });
 }
 
