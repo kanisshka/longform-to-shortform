@@ -35,7 +35,7 @@ export async function saveUploadedVideo({ originalFileName, sizeBytes, videoStre
       videoFileName,
       sizeBytes,
       uploadedAt,
-      expiresAt: expiryTimeFor(uploadedAt), // free trial: deleted after 24 hours (features/expiry)
+      expiresAt: expiryTimeFor(uploadedAt), // deleted after 24 hours (features/expiry); starting the work on a paid plan keeps it longer
     });
 
     return jobId;

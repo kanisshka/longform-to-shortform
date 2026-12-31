@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import PlanLine from "@/components/app/PlanLine";
+import { signOut } from "@/features/auth/browserAuth";
 import styles from "./Shell.module.css";
 
 const Icon = ({ children }) => (
@@ -25,9 +27,8 @@ const ITEMS = [
 ];
 
 // The logo mark and the open/close button on top (the logo goes to the landing page), then Home, My clips and Favorites, and Settings at the bottom.
-export default function SideNav() {
+export default function SideNav({ email }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [open, setOpen] = useState(true); // the bar always starts open: icons with their names. The toggle collapses it for this visit only
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsRef = useRef(null);
@@ -48,12 +49,6 @@ export default function SideNav() {
       document.removeEventListener("mousedown", onClick);
     };
   }, [settingsOpen]);
-
-  // There are no accounts yet, so signing out only leaves the dashboard for the landing page.
-  function signOut() {
-    setSettingsOpen(false);
-    router.push("/");
-  }
 
   const toggleLabel = open ? "Close sidebar" : "Open sidebar";
 
@@ -99,6 +94,7 @@ export default function SideNav() {
 
       {/* Settings sits at the very bottom of the bar, apart from the pages */}
       <div className={styles.settingsItem} ref={settingsRef}>
+        {open && <PlanLine />}
         {settingsOpen && (
           <div className={styles.settings} role="dialog" aria-label="Settings">
             <p className={styles.settingsTitle}>Account</p>
@@ -111,7 +107,7 @@ export default function SideNav() {
               </span>
               <span>
                 <strong>Your account</strong>
-                <small>Signed in</small>
+                <small>{email}</small>
               </span>
             </div>
             <div className={styles.menuLine} aria-hidden="true" />

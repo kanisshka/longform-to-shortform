@@ -46,7 +46,7 @@ const KEEP_SIZE = 0.9;
 export function hookBlock({ ctx, text, hookLine, width, height, maxHeight = HOOK_MAX_HEIGHT_SHARE * height, maxFontSize, lineCount }) {
   const { font, box, stroke, shadow, tilt = 0 } = hookLine;
   const words = shownText(text, hookLine).split(/\s+/).filter(Boolean);
-  ctx.font = `100px "${font.family}"`;
+  ctx.font = font.canvas?.(100) ?? `100px "${font.family}"`; // `canvas`: a page whose fonts go by other names
   const widths = words.map((word) => ctx.measureText(word).width / 100); // at a font size of 1 pixel
 
   // Room taken around the letters, per pixel of font size.

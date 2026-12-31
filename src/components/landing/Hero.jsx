@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import LinkBox from './LinkBox';
 import { Reel } from './reel';
+import { canvasLook, captionStyle } from './captionLook';
 import { REEL, REEL_FRAMES } from './content';
 import { useMotion } from './useMotion';
 
@@ -20,7 +21,7 @@ export default function Hero({ actions }) {
     try {
       r = new Reel(canvas.current, {
         atlas: REEL_FRAMES,
-        clips: REEL,
+        clips: REEL.map((clip) => ({ ...clip, style: canvasLook(captionStyle(clip.caption)) })),
         still: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       });
     } catch {

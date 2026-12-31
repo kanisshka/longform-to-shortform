@@ -15,7 +15,7 @@
   font-size: 17px;
   font-weight: 400;
   line-height: 1.5;
-  overflow: hidden;
+  overflow-x: clip;
 }
 .ls,
 .ls *,
@@ -90,6 +90,16 @@
   padding-left: var(--side);
   padding-right: var(--side);
 }
+/* the header stays at the top, and the page scrolls under it, blurred */
+.ls .top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid #222226;
+  background: rgb(14 14 16 / 0.7);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
 .ls .sec {
   padding-top: clamp(88px, 9.6vw, 148px);
 }
@@ -128,7 +138,6 @@
   position: relative;
   height: 801px;
   overflow: hidden;
-  border-top: 1px solid #222226;
 }
 .ls .reel {
   position: absolute;
@@ -242,6 +251,53 @@
 .ls .cap p {
   color: #a9a9b0;
 }
+/* the free trial, above the paid plans */
+.ls .trial {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 32px;
+  margin-top: clamp(28px, 3vw, 44px);
+  padding: clamp(24px, 2.6vw, 38px);
+  border: 1px solid #2a2a2f;
+  border-radius: 14px;
+}
+.ls .trial p {
+  margin-top: 10px;
+  font-size: 17px;
+}
+.ls .trial .small,
+.ls .every li {
+  font-size: 15px;
+  color: #c6c6cb;
+}
+.ls .trial .go {
+  min-height: 52px;
+  padding: 0 26px;
+  font-size: 16px;
+}
+.ls .plan .choose {
+  margin-top: 26px;
+  min-height: 52px;
+  border: 0;
+  border-radius: 9px;
+  font-weight: 600;
+  font-size: 16px;
+}
+.ls .plan .choose:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+.ls .every {
+  margin-top: 40px;
+}
+.ls .every ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 32px;
+  margin-top: 18px;
+}
 .ls .plans {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -291,11 +347,18 @@
   .ls .how,
   .ls .trio,
   .ls .plans,
+  .ls .every ul,
   .ls .faq {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ls .how .short {
+  /* stacked: each step's name goes above its picture, and the tall clip sits in the middle */
+  .ls .how h3 {
+    order: -1;
+  }
+  .ls .how .short > div {
+    width: 100%;
     max-width: 260px;
+    margin: 0 auto;
   }
   .ls .mom {
     min-height: 76px;
@@ -303,7 +366,9 @@
   }
   .ls .trio .mid {
     order: -1;
+    width: 100%;
     max-width: 300px;
+    margin: 0 auto;
   }
   .ls .plan + .plan {
     border-left: 0;
@@ -322,6 +387,10 @@
   .ls .cells {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
   }
+  /* the header is two rows here: a section reached from the menu starts a little lower */
+  .ls .sec {
+    scroll-margin-top: 48px;
+  }
   .ls .menu {
     order: 3;
     width: 100%;
@@ -339,6 +408,12 @@
     object-position: 50% 100% !important;
     -webkit-mask-image: linear-gradient(transparent, #000 26%) !important;
     mask-image: linear-gradient(transparent, #000 26%) !important;
+  }
+}
+/* a caption's word popping as it is said (captionLook.js sets --pop) */
+@keyframes ls-pop {
+  from {
+    transform: scale(var(--pop));
   }
 }
 @media (prefers-reduced-motion: reduce) {

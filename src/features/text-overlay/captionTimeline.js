@@ -12,7 +12,7 @@ import { groupCaptionLines } from "../captions/groupCaptionLines.js";
   (captionStylePresets.js). `width` and `height` are the video's size: every size in the preset is a percentage of it.
   Returns { lines, frames } where each frame is { start, end, lineIndex, wordIndex, scale }, in time order, never overlapping.
 */
-const POP_SCALE = { pop: 1.12, bounce: 1.25 }; // how big the highlighted word starts before it settles to 1
+export const POP_SCALE = { pop: 1.12, bounce: 1.25 }; // how big the highlighted word starts before it settles to 1
 const POP_STEPS = 3;
 const POP_SECONDS = 0.11;
 const TAIL_SECONDS = 0.25; // a line stays a moment after its last word

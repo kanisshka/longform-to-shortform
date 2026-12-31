@@ -1,0 +1,72 @@
+/* The round help button, bottom right. Blue: what most sites use for help, and read as calm and trustworthy.
+   It sits on pages with different styles of their own, so it says all of its own. */
+.help-float {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  font-family: 'Mona Sans', 'Helvetica Neue', Arial, sans-serif;
+  line-height: 1.5;
+  text-align: left;
+}
+.help-float * {
+  box-sizing: border-box;
+}
+.help-float .help-button {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  transition: background 0.15s;
+}
+.help-float .help-button:hover {
+  background: #1d4ed8;
+}
+.help-float .help-button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.help-float .help-card {
+  max-width: calc(100vw - 48px);
+  padding: 18px 20px;
+  border: 1px solid #34343a;
+  border-radius: 14px;
+  background: #1d1d21;
+  color: #f4f3ef;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.5);
+}
+.help-float .help-card h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.help-float .help-card p {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: #b9b9bf;
+}
+.help-float .help-card a {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 16px;
+  font-weight: 500;
+  color: #8ab4ff;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.help-float .help-card a:hover {
+  color: #8ab4ff;
+  text-decoration: underline;
+}

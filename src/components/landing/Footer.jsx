@@ -1,3 +1,6 @@
+import Link from 'next/link';
+import { HELP_EMAIL } from '../app/contact';
+
 export default function Footer() {
   return (
     <footer
@@ -36,20 +39,20 @@ export default function Footer() {
         </a>
       </nav>
       <nav aria-label="Company" style={{ display: 'grid', alignContent: 'start' }}>
-        <a href="#top" style={{ padding: '9px 0' }}>
+        <Link href="/about" style={{ padding: '9px 0' }}>
           About
-        </a>
-        <a href="#top" style={{ padding: '9px 0' }}>
+        </Link>
+        <a href={`mailto:${HELP_EMAIL}`} style={{ padding: '9px 0' }}>
           Contact
         </a>
       </nav>
       <nav aria-label="Legal" style={{ display: 'grid', alignContent: 'start' }}>
-        <a href="#top" style={{ padding: '9px 0' }}>
+        <Link href="/privacy" style={{ padding: '9px 0' }}>
           Privacy
-        </a>
-        <a href="#top" style={{ padding: '9px 0' }}>
+        </Link>
+        <Link href="/terms" style={{ padding: '9px 0' }}>
           Terms
-        </a>
+        </Link>
       </nav>
     </footer>
   );

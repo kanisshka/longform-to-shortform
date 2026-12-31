@@ -1,18 +1,16 @@
 'use client';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { SHORT, STYLES } from './content';
-import { spoken, useMotion } from './useMotion';
+import { captionBoxCss, captionCss, captionStyle, spoken } from './captionLook';
+import { useMotion } from './useMotion';
 
 export default function CaptionStyles() {
   const { beat } = useMotion();
   const [picked, setPicked] = useState(1);
-  const styles = STYLES.map((c, i) => ({
-    ...c,
-    src: SHORT[c.f],
-    on: i === picked,
-    pick: () => setPicked(i),
-    words: spoken(c.text, c, beat),
-  }));
+  const styles = STYLES.map((c, i) => {
+    const preset = captionStyle(c.id);
+    return { ...c, preset, src: SHORT[c.f], on: i === picked, pick: () => setPicked(i), words: spoken(c.text, preset, beat) };
+  });
 
   return (
     <section id="captions" className="wrap sec">
@@ -45,38 +43,26 @@ export default function CaptionStyles() {
                   right: '4%',
                   bottom: '13%',
                   textAlign: 'center',
-                  fontFamily: c.font,
-                  fontWeight: c.weight,
                   fontSize: c.size,
-                  lineHeight: '1.14',
-                  textTransform: c.upper,
-                  textShadow: c.shadow,
-                  letterSpacing: '-.015em',
+                  lineHeight: c.preset.box ? '1.6' : '1.2', // a boxed line keeps clear of the next one's box
+                  ...captionCss(c.preset),
                 }}
               >
-                {c.words.map((w, i) => (
-                  <span
-                    key={i}
-                    style={{
-                      display: 'inline-block',
-                      margin: `0 ${w.m} .06em`,
-                      padding: `0 ${w.p}`,
-                      borderRadius: '.18em',
-                      color: w.c,
-                      background: w.b,
-                      transform: w.s,
-                    }}
-                  >
-                    {w.t}
-                  </span>
-                ))}
+                <span style={captionBoxCss(c.preset)}>
+                  {c.words.map((w, i) => (
+                    <Fragment key={i}>
+                      {i > 0 && ' '}
+                      <span style={w.style}>{w.t}</span>
+                    </Fragment>
+                  ))}
+                </span>
               </span>
             </span>
             <span style={{ display: 'block', marginTop: '16px', fontSize: '19px', fontWeight: '500', letterSpacing: '-.01em' }}>
-              {c.name}
+              {c.preset.name}
             </span>
             <span style={{ display: 'block', marginTop: '2px', fontSize: '15px', lineHeight: '1.4', color: '#b9b9bf' }}>
-              {c.use}
+              {c.preset.bestFor}
             </span>
           </button>
         ))}

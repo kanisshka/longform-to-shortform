@@ -2,6 +2,8 @@ import { execFile } from "node:child_process";
 import { stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
+import { getJobLimits } from "../plans/planLimits.js";
+import { WATERMARK_FILE, withWatermark } from "../plans/watermark.js";
 import { getJobFolder, readJobJson } from "../viral-clip-detection/jobStorage.js";
 import { getClipFileName } from "../hook-overlay/cutClip.js";
 import { makeVideo } from "../video-tools/makeVideo.js";
@@ -29,6 +31,7 @@ export function getReframeVideoFileName(rank) {
   - Where two people are in one picture (plan.splitSegments), two boxes are cut and put one above the other. There is one pair
     of "crop" filters for every box size, and a pair never changes its size: the app's FFmpeg freezes when a "crop" is resized
     while the video is being made. Command files only tell a pair where to look, so any number of swaps costs the same.
+  - A free trial's video gets our logo here (features/plans/watermark.js), so everything made from it carries it.
   - The sound is copied as it is.
 */
 export async function renderReframe(jobId, rank) {
@@ -86,6 +89,10 @@ export async function renderReframe(jobId, rank) {
     boxes.push(pair);
   }
 
+  const { watermark } = await getJobLimits(jobId);
+  let graph = fitSegments.length > 0 || boxes.length > 0 ? buildFilterGraph({ trackedFilters: filters, fitSegments, wholeClipFit, boxes }) : null;
+  if (watermark) graph = withWatermark(graph ?? `[0:v]${filters.join(",")}[out]`);
+
   try {
     // Run inside the job folder, so the file names need no folder path (and no drive letter, which FFmpeg filters dislike).
     await makeVideo(
@@ -93,9 +100,8 @@ export async function renderReframe(jobId, rank) {
         "-v", "error",
         "-y",
         "-i", clipFileName,
-        ...(fitSegments.length > 0 || boxes.length > 0
-          ? ["-filter_complex", buildFilterGraph({ trackedFilters: filters, fitSegments, wholeClipFit, boxes }), "-map", "[out]", "-map", "0:a?"]
-          : ["-vf", filters.join(",")]),
+        ...(watermark ? ["-i", WATERMARK_FILE] : []),
+        ...(graph ? ["-filter_complex", graph, "-map", watermark ? "[marked]" : "[out]", "-map", "0:a?"] : ["-vf", filters.join(",")]),
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
         "-c:a", "copy",
         "-movflags", "+faststart",

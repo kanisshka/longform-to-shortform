@@ -1,9 +1,9 @@
-import { getJobPlan, getPlan } from "../plans/planLimits.js";
+import { DEFAULT_LIMITS, getJobLimits } from "../plans/planLimits.js";
 import { readJobJson, readJobJsonIfExists, writeJobJson } from "./jobStorage.js";
 import { writeClipTitle } from "./writeClipTitle.js";
 
-// The most clips one video gives, on the free plan (see features/plans). A video's own plan is used when it is picked.
-export const MAX_CLIPS = getPlan().maxShortsPerVideo;
+// The most clips a video gives when its plan has not said otherwise (see features/plans).
+export const MAX_CLIPS = DEFAULT_LIMITS.maxShortsPerVideo;
 // The lowest viral score (out of 100) a clip may have to be offered. Clips below it are left out.
 // The thresholds are rules of thumb, not checked against real view counts.
 export const MIN_CLIP_SCORE = 50;
@@ -21,7 +21,7 @@ const PROBLEMS = { promo: "an advert or an introduction", start: "its opening ne
   2. Go down that list and keep a clip only if it doesn't overlap a clip we already kept.
      (A clip that overlaps a better one is mostly the same moment again.)
   3. Keep the clips that are good enough (a viral score of MIN_CLIP_SCORE (50) or more), up to the most the video's plan
-     allows (10 on the free plan): a video with two good moments gets two clips, one with twenty gets the best ten. If
+     allows: with room for ten, a video with two good moments gets two clips, one with twenty gets the best ten. If
      nothing reaches the minimum, the single best clip is still offered, so a video never ends up with no clip at all.
   4. The AI is shown each of those clips with every place it could end (15 to 60 seconds, see findCandidates.js) and
      picks the ending that makes the most complete sense, which need not be the longest or the best scored one. In the
@@ -40,7 +40,7 @@ export async function pickTopClips(jobId, { onProgress, writeTitle = writeClipTi
   const { candidates } = await readJobJson(jobId, "candidates.json");
   const { durationSeconds } = await readJobJson(jobId, "audio.json");
 
-  const { maxShortsPerVideo } = await getJobPlan(jobId);
+  const { maxShortsPerVideo } = await getJobLimits(jobId);
   const { segments = [] } = (await readJobJsonIfExists(jobId, "transcript.json")) ?? {};
 
   // `endings` are clips that begin at the same place, shortest first. Each one's text begins with the whole of the one
@@ -57,7 +57,7 @@ export async function pickTopClips(jobId, { onProgress, writeTitle = writeClipTi
   return result;
 }
 
-// Returns the good clips that don't overlap each other, best first, each with its rank (1, 2, 3...): at most `maxClips` (the free plan's limit by default),
+// Returns the good clips that don't overlap each other, best first, each with its rank (1, 2, 3...): at most `maxClips`,
 // none below `minScore` (except the single best clip when none reaches it).
 export function chooseTopClips(ratings, maxClips = MAX_CLIPS, minScore = MIN_CLIP_SCORE) {
   const bestFirst = [...ratings].sort(compareClips);

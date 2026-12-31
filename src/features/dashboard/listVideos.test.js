@@ -17,6 +17,7 @@ after(async () => {
 
 const now = new Date("2026-12-28T12:00:00Z");
 const id = (n) => `00000000-0000-0000-0000-00000000000${n}`;
+const everyOne = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9].map(id)); // the person's own videos, in most tests all of them
 
 async function makeVideo(n, files) {
   const job = path.join(folder, "storage", "jobs", id(n));
@@ -41,7 +42,7 @@ test("every kind of video is shown the way the dashboard expects", async () => {
 
   const logged = console.error;
   console.error = () => {}; // the damaged folder is reported, which is wanted but not for the test's output
-  const { projects, job, returning } = await getDashboard(now).finally(() => (console.error = logged));
+  const { projects, job, returning } = await getDashboard(everyOne, now).finally(() => (console.error = logged));
 
   assert.deepEqual(projects.map((project) => project.id), [id(2), id(1)]); // newest first; new, expired, working and damaged left out
   assert.deepEqual(job, { title: "Your video", percent: 30, step: 1 });
@@ -66,7 +67,7 @@ test("finished shorts can be used while the rest are still being made", async ()
   const making = { state: "running", stage: "rendering", pid: process.pid };
   await makeVideo(7, { "status.json": done, "clips.json": clips, "shorts-batch-status.json": batch, "final-2-status.json": making, ...made(1) });
 
-  const { projects, job } = await getDashboard(now);
+  const { projects, job } = await getDashboard(everyOne, now);
   assert.deepEqual([projects[0].shortCount, projects[0].working], [1, true]);
   assert.deepEqual(job, { title: "Your video", percent: 88, step: 2, note: "Short 2 of 2" });
 });
@@ -76,9 +77,20 @@ test("the shorts with a heart are listed, last marked first", async () => {
   await makeVideo(8, { "status.json": done, "clips.json": clips, "viral-score.json": scores, ...made(1), ...made(2), ...heart(1, "09:00") });
   await makeVideo(9, { "status.json": done, "clips.json": clips, "viral-score.json": scores, ...made(1), ...made(2), ...heart(2, "10:00"), ...heart(7, "11:00") });
 
-  const { favorites } = await getDashboard(now);
+  const { favorites } = await getDashboard(everyOne, now);
 
   // heart 7 has no clip any more and is left out
   assert.deepEqual(favorites.map(({ jobId, clip }) => [jobId, clip.rank]), [[id(9), 2], [id(8), 1]]);
   assert.deepEqual(favorites[0].clip, { rank: 2, title: "Second", start: 100.5, end: 130.5, viral: { score: 90 } });
+});
+
+test("someone else's video is not shown, nor its hearts", async () => {
+  await rm(path.join(folder, "storage"), { recursive: true, force: true });
+  await makeVideo(1, { "status.json": done, "clips.json": clips, "viral-score.json": scores, ...made(1), ...heart(1, "09:00") });
+  await makeVideo(2, { "status.json": done, "clips.json": clips, "viral-score.json": scores, ...made(1), ...heart(1, "10:00") });
+
+  const { projects, favorites } = await getDashboard(new Set([id(2)]), now);
+  assert.deepEqual([projects.map((project) => project.id), favorites.map((favorite) => favorite.jobId)], [[id(2)], [id(2)]]);
+  const nobody = await getDashboard(new Set(), now);
+  assert.deepEqual([nobody.projects, nobody.job, nobody.returning, nobody.favorites], [[], null, false, []]);
 });

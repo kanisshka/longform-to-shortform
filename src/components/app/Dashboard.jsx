@@ -3,6 +3,7 @@ import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import './app.css';
 import FirstVisit from './FirstVisit';
+import HelpButton from './HelpButton';
 import Progress from './Progress';
 import Sidebar from './Sidebar';
 import { StartBox } from './StartBox';
@@ -20,7 +21,6 @@ export default function Dashboard({
   adding = null,
   notice,
   returning = false,
-  freeLeft,
   view: outside,
   onView,
   onLink,
@@ -29,6 +29,7 @@ export default function Dashboard({
   onDelete,
   onUndo,
   onLogout,
+  settings,
   links = {},
 }) {
   const [inside, setInside] = useState('home');
@@ -42,13 +43,13 @@ export default function Dashboard({
 
   return (
     <div className="ls-dash app">
-      <Sidebar view={view} go={go} links={links} onLogout={onLogout} />
+      <Sidebar view={view} go={go} links={links} />
       <main
         style={{
           flex: '1',
           minWidth: '0',
           boxSizing: 'border-box',
-          padding: 'clamp(28px, 4vw, 56px) clamp(16px, 3.4vw, 56px) 64px',
+          padding: 'clamp(28px, 4vw, 56px) clamp(16px, 3.4vw, 56px) 104px', // the help button never covers the last row
         }}
       >
         <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
@@ -57,7 +58,6 @@ export default function Dashboard({
             <div hidden={!!loading}>
               <FirstVisit
                 returning={returning}
-                freeLeft={freeLeft}
                 adding={adding}
                 notice={notice}
                 onLink={onLink}
@@ -75,6 +75,15 @@ export default function Dashboard({
           {home && loading && <Progress job={loading} onStop={adding ? undefined : onStop} />}
           {clips && <h1 className="title">My clips</h1>}
           {view === 'favorites' && <Favorites items={favorites} />}
+          {view === 'settings' && (
+            <>
+              <h1 className="title">Settings</h1>
+              {settings}
+              <button type="button" className="second block" onClick={onLogout} style={{ minHeight: '46px', padding: '0 22px' }}>
+                Log out
+              </button>
+            </>
+          )}
           {home && !none && (
             <div
               className="block"
@@ -110,6 +119,7 @@ export default function Dashboard({
           )}
         </div>
       </main>
+      <HelpButton />
     </div>
   );
 }

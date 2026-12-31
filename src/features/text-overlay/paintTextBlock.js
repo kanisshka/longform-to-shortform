@@ -11,6 +11,7 @@
   `lines` is a list of lines, each a list of words: { text, color, alpha, scale, accent, glow, box }. `glow` is a colour: the word glows in it.
   `box` ({ color, paddingPercent, radiusPercent }) is a solid box behind that one word. A soft `shadow` may ask to be drawn
   several times over (`shadow.passes`), which makes it darker.
+  `font.canvas(size)`, when given, is the canvas font string (for a page whose fonts go by other names).
   A look may also have `lineHeight`, `tilt` (degrees) and `box.accentOnly` (the box only behind the lines marked `accent`).
   The block is centred on (x, y). The words of a line are spaced evenly; a word with `scale` above 1 is drawn bigger around its
   own middle (the "pop" of the spoken word) without moving the others. `opacity` (0 to 1) fades the whole block (the hook fades in and out). The font must already be loaded under look.font.family.
@@ -19,9 +20,10 @@ const LINE_HEIGHT = 1.25; // times the font size
 export const SPACE = 0.28; // a space is this many font sizes wide
 
 export function paintTextBlock(ctx, { look, fontSize, lines, x, y, opacity = 1, maxWidth }) {
-  ctx.font = `${fontSize}px "${look.font.family}"`;
+  const fontAt = look.font.canvas ?? ((size) => `${size}px "${look.font.family}"`);
+  ctx.font = fontAt(fontSize);
   if (maxWidth) fontSize *= fitScale(ctx, look, lines, fontSize, maxWidth);
-  ctx.font = `${fontSize}px "${look.font.family}"`;
+  ctx.font = fontAt(fontSize);
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   ctx.lineJoin = "round";
@@ -130,8 +132,7 @@ export function paintTextBlock(ctx, { look, fontSize, lines, x, y, opacity = 1, 
 
 // When the widest line, with its box or outline around it, is wider than `maxWidth`, the number to multiply the font size with so it just fits (never above 1).
 function fitScale(ctx, look, lines, fontSize, maxWidth) {
-  ctx.font = `${fontSize}px "${look.font.family}"`;
-  const space = fontSize * SPACE;
+  const space = fontSize * SPACE; // the caller has set the font
   const widest = Math.max(
     ...lines.map((words) => words.reduce((sum, word) => sum + ctx.measureText(word.text).width, 0) + space * Math.max(0, words.length - 1)),
   );

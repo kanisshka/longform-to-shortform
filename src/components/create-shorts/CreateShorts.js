@@ -6,6 +6,8 @@ import { CheckIcon } from "@/components/icons";
 import VideoInput from "@/components/dashboard/VideoInput";
 import { DEFAULT_CAPTION_POSITION } from "@/features/caption-styles/captionStylePresets";
 import { DEFAULT_HOOK_POSITION, DEFAULT_HOOK_STYLE } from "@/features/hook-overlay/hookStylePresets";
+import { openUpgrade } from "@/features/plans/myPlan";
+import { isPlanRefusal } from "@/features/plans/planRules";
 import LooksPicker from "./LooksPicker";
 import PhonePreview from "./PhonePreview";
 import { useBundledFonts } from "./useBundledFonts";
@@ -22,8 +24,8 @@ const STEPS = [
   1. Add a video: paste a link or upload a file. Nothing starts yet. As soon as the video is on the server, step 2 opens by itself.
      (Once a video is added both ways stay locked: one video at a time. "Change video" clears it and unlocks them again.)
   2. Choose how the shorts look: a caption style and a hook style, each a small 9:16 picture, and a phone-shaped demo that plays the
-     chosen look on a demo video. The "Create shorts" button is here too: it finds the good moments (a score of 50 or more, 10 at
-     most on the free plan) and makes a short from each, then the page shows the progress and the shorts (see the clip-detection page). This step is made to fit
+     chosen look on a demo video. The "Create shorts" button is here too: it finds the good moments (a score of 50 or more, as many as
+     the plan allows) and makes a short from each, then the page shows the progress and the shorts (see the clip-detection page). This step is made to fit
      the screen without scrolling.
   A row of numbers at the top shows where the user is. There is one "Back" button, the page's own at the top left (see BackButton).
 */
@@ -74,10 +76,12 @@ export default function CreateShorts({ initialVideo = null, intro = null, below 
       });
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
+        if (isPlanRefusal(result.error)) openUpgrade(result.error);
         setCreating({ status: "error", message: result.error ?? "We couldn't start. Please try again." });
         return;
       }
-      router.push("/dashboard"); // the dashboard shows the progress, then the shorts
+      // straight to this video: its shorts show there one by one. `replace`, so Back does not return to this step
+      router.replace(`/clip-detection/${video.jobId}`);
     } catch {
       setCreating({ status: "error", message: "We couldn't connect. Please check your internet connection and try again." });
     }

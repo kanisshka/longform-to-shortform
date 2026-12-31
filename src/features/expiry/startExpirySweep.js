@@ -1,3 +1,4 @@
+import { tidyRecords } from "../library/record.js";
 import { sweepExpiredJobs } from "./trialExpiry.js";
 
 const EVERY_MS = 30 * 60 * 1000;
@@ -8,10 +9,12 @@ export function startExpirySweep() {
   if (globalThis.__expirySweepStarted) return;
   globalThis.__expirySweepStarted = true;
 
-  const sweep = () =>
-    sweepExpiredJobs()
+  const sweep = async () => {
+    await sweepExpiredJobs()
       .then((count) => count > 0 && console.log(`Expired ${count} free-trial project(s).`))
       .catch((error) => console.error("The expiry clean-up failed:", error));
+    await tidyRecords().catch((error) => console.error("The database could not be tidied:", error.message));
+  };
   sweep();
   setInterval(sweep, EVERY_MS).unref();
 }

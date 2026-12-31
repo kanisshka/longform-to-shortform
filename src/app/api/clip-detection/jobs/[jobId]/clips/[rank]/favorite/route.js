@@ -1,5 +1,7 @@
+import { after } from "next/server";
 import { setFavorite } from "@/features/favorites/favorites";
 import { clipNotFound, findClip } from "@/features/hook-overlay/findClip";
+import { recordVideo } from "@/features/library/record";
 
 /*
   PUT     /api/clip-detection/jobs/<jobId>/clips/<rank>/favorite   the heart is on: this short is kept under Favorites
@@ -18,5 +20,6 @@ async function mark(params, favorite) {
   if (!clip) return clipNotFound();
 
   await setFavorite(clip.jobId, clip.rank, favorite);
+  after(() => recordVideo(clip.jobId)); // to the database, once the heart has its answer
   return Response.json({ favorite });
 }

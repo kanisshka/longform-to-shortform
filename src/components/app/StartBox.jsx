@@ -2,8 +2,8 @@
 import { useRef, useState } from 'react';
 import Icon from './Icon';
 
-const WORKS =
-  'Works with YouTube, Google Drive, Twitch, Dropbox, Loom, Kick, Rumble, Dailymotion, Wistia, Vidyard and Streamable.';
+// only the best known sites: the full list ran to three lines on a phone
+const WORKS = 'Works with YouTube, Google Drive, Twitch, Loom and more.';
 const TYPES = ['mp4', 'mov', 'm4v', 'webm', 'mkv'];
 const ACCEPT = TYPES.map((t) => '.' + t).join(',');
 

@@ -1,7 +1,11 @@
 'use client';
-import { Fragment, useRef, useState } from 'react';
-import { CUTS, HOOKS, PICKS, REEL_FRAMES, SHEET, SPEECH, TITLES } from './content';
-import { spoken, useMotion } from './useMotion';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { hookPresetOf } from '@/features/hook-overlay/hookStylePresets';
+import { paintTextBlock } from '@/features/text-overlay/paintTextBlock';
+import { hookBlock } from '@/features/text-overlay/textBlocks';
+import { canvasLook, captionCss, captionStyle, spoken } from './captionLook';
+import { CUTS, HOOKS, PICKS, REEL_FRAMES, SHEET, SPEECH, TITLE } from './content';
+import { useMotion } from './useMotion';
 
 const CROP = 31.64; // width of a 9:16 frame inside a 16:9 one, in percent
 
@@ -214,20 +218,41 @@ function Fillers() {
   );
 }
 
+const KARAOKE = captionStyle('karaoke');
+
+// The headline on the example short, laid out and painted by the code that does it on a real cover, so it is a real style.
+function Headline({ text, style }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    let stopped = false;
+    const look = canvasLook(hookPresetOf(style));
+    const draw = () => {
+      if (stopped) return;
+      const { width, height } = ref.current;
+      const ctx = ref.current.getContext('2d');
+      const block = hookBlock({ ctx, text, hookLine: look, width, height, maxHeight: 0.19 * height }); // the room above the head
+      ctx.clearRect(0, 0, width, height);
+      paintTextBlock(ctx, { ...block, y: 0.025 * height + block.blockHeight / 2 });
+    };
+    document.fonts.load(look.font.canvas(100), 'Aa').then(draw, draw);
+    return () => {
+      stopped = true;
+    };
+  }, [text, style]);
+  return <canvas ref={ref} width={720} height={1280} role="img" aria-label={text} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />;
+}
+
 function HooksAndTitles() {
   const { beat } = useMotion();
   const [picked, setPicked] = useState(0);
-  const [titleNo, setTitleNo] = useState(0);
-  const hook = HOOKS[picked],
-    title = TITLES[titleNo];
-  const nextTitle = () => setTitleNo((titleNo + 1) % TITLES.length);
-  const hooks = HOOKS.map((t, i) => ({
-    t,
+  const hook = HOOKS[picked];
+  const hooks = HOOKS.map(({ text }, i) => ({
+    t: text,
     on: i === picked,
     pick: () => setPicked(i),
     ring: i === picked ? '5px solid #fff' : '1.5px solid #8a8a92',
   }));
-  const trioCap = spoken('the first year is mostly quiet', { hot: '#ff9a3d', fill: true }, beat);
+  const trioCap = spoken('the first year is mostly quiet', KARAOKE, beat);
 
   return (
     <div className="trio" style={{ marginTop: 'clamp(64px, 7.4vw, 112px)' }}>
@@ -278,27 +303,7 @@ function HooksAndTitles() {
           alt="A man in a yellow beanie thinking, shown as a vertical short"
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />
-        <p
-          style={{
-            position: 'absolute',
-            left: '6%',
-            right: '6%',
-            top: '5%',
-            padding: '3.4cqw 4cqw',
-            borderRadius: '3cqw',
-            background: '#fff',
-            color: '#111113',
-            fontFamily: 'Montserrat, sans-serif',
-            fontWeight: '800',
-            fontSize: '6.6cqw',
-            lineHeight: '1.16',
-            letterSpacing: '-.02em',
-            textAlign: 'center',
-            textWrap: 'balance',
-          }}
-        >
-          {hook}
-        </p>
+        <Headline {...hook} />
         <div
           aria-hidden="true"
           style={{
@@ -307,18 +312,15 @@ function HooksAndTitles() {
             right: '7%',
             top: '68%',
             textAlign: 'center',
-            fontFamily: 'Montserrat, sans-serif',
-            fontWeight: '900',
             fontSize: '10.4cqw',
-            lineHeight: '1.12',
-            letterSpacing: '-.02em',
-            textShadow: '0 2px 14px rgba(0,0,0,.7)',
+            lineHeight: '1.18',
+            ...captionCss(KARAOKE),
           }}
         >
           {trioCap.map((w, i) => (
-            <span key={i} style={{ color: w.c }}>
-              {w.t}{' '}
-            </span>
+            <Fragment key={i}>
+              <span style={w.style}>{w.t}</span>{' '}
+            </Fragment>
           ))}
         </div>
       </div>
@@ -326,20 +328,15 @@ function HooksAndTitles() {
         <div>
           <h3>A title for every clip</h3>
           <p
-            aria-live="polite"
             style={{
               marginTop: '20px',
-              minHeight: '3.75em',
               fontSize: 'clamp(22px, 2vw, 28px)',
               lineHeight: '1.25',
               letterSpacing: '-.02em',
             }}
           >
-            {title}
+            {TITLE}
           </p>
-          <button type="button" className="link" onClick={nextTitle}>
-            Write another
-          </button>
         </div>
         <div style={{ borderTop: '1px solid #2a2a2f', paddingTop: '36px' }}>
           <h3>Captions on every word</h3>

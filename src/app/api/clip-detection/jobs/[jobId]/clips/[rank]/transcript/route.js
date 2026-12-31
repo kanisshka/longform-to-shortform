@@ -1,6 +1,8 @@
+import { after } from "next/server";
 import { friendlyMessage } from "@/features/errors/friendlyMessage";
 import { readEditableWords, saveEditedWords } from "@/features/captions/editWords";
 import { clipNotFound, findClip } from "@/features/hook-overlay/findClip";
+import { recordVideo } from "@/features/library/record";
 import { readStatus } from "@/features/viral-clip-detection/jobStatus";
 
 /*
@@ -33,5 +35,6 @@ export async function PUT(request, { params }) {
     console.error("Request refused:", error);
     return Response.json({ error: friendlyMessage(error) }, { status: 400 });
   }
+  after(() => recordVideo(clip.jobId));
   return Response.json(await readEditableWords(clip.jobId, clip.rank));
 }

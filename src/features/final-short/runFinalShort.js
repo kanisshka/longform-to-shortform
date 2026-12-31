@@ -2,7 +2,7 @@ import { stat } from "node:fs/promises";
 import path from "node:path";
 import { burnCaptions, getCaptionedVideoFileName } from "../captions/burnCaptions.js";
 import { chooseCaptionPosition, chooseCaptionStyle, getCaptionPosition, getCaptionStyleId } from "../captions/captionChoice.js";
-import { cutClip, getClipFileName } from "../hook-overlay/cutClip.js";
+import { cutClip, getClipFileName, getCutsFileName } from "../hook-overlay/cutClip.js";
 import { getCoverFileName, overlayHook } from "../hook-overlay/overlayHook.js";
 import { chooseHookPosition, chooseHookStyle, getHookPosition, getHookStyleId } from "../hook-overlay/hookStyleChoice.js";
 import { HOOK_OFF } from "../hook-overlay/hookStylePresets.js";
@@ -92,11 +92,14 @@ export async function describeFinalShort(jobId, rank) {
   const written = await readJobJsonIfExists(jobId, getHooksFileName(rank));
   const ready = status.state === "done" && (await jobFileExists(jobId, getFinalVideoFileName(rank)));
   const transcript = await readJobJsonIfExists(jobId, "transcript.json");
+  const cuts = await readJobJsonIfExists(jobId, getCutsFileName(rank));
   return {
     status,
     hooks: written?.hooks ?? [],
     chosen: written?.chosen ?? 0,
     ready,
+    // how long the short is: what was kept of the clip after its pauses were cut (undefined before it is cut)
+    seconds: cuts?.keep?.reduce((sum, { start, end }) => sum + end - start, 0),
     // changes whenever the video is made again (new words, place, look), so pages never show a copy of the old one
     version: ready ? Math.round((await stat(path.join(getJobFolder(jobId), getFinalVideoFileName(rank)))).mtimeMs) : 0,
     cover: ready && (await jobFileExists(jobId, getCoverFileName(rank))),

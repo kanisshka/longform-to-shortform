@@ -27,20 +27,3 @@ export function MotionProvider({ children }) {
 
   return <Motion.Provider value={{ beat, paused, setPaused }}>{children}</Motion.Provider>;
 }
-
-// Splits a caption into words and says how each one looks on this beat.
-export function spoken(text, style, beat) {
-  const words = text.split(' ');
-  const now = beat % (words.length + 2);
-  return words.map((t, j) => {
-    const on = j === now;
-    return {
-      t,
-      c: on || (style.fill && j < now) ? style.hot : style.dim || '#fff',
-      b: on && style.box ? style.box : 'transparent',
-      p: style.box ? '.16em' : '0',
-      m: style.box ? '-.02em' : '.1em',
-      s: on && style.s ? style.s : 'none',
-    };
-  });
-}

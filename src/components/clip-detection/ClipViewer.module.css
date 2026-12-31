@@ -1,0 +1,41 @@
+/* the whole screen, black; the short stands in the middle of it */
+.viewer {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #000;
+}
+.viewer[open] {
+  display: grid;
+  place-items: center;
+}
+/* given to the short: as tall as the screen allows, or as wide on a narrow one */
+.short {
+  width: min(calc((100dvh - 24px) * 9 / 16), calc(100vw - 24px));
+}
+.close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+  cursor: pointer;
+}
+.close:hover {
+  background: rgb(255 255 255 / 0.26);
+}
+.close:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

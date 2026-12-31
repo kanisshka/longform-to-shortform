@@ -3,12 +3,13 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useAddVideo } from '@/components/useAddVideo';
 import { takePendingVideo } from '@/features/add-video/pendingVideo';
+import { signOut } from '@/features/auth/browserAuth';
 import { deleteVideo } from '@/features/dashboard/actions';
 import Dashboard from './Dashboard';
+import { ADDRESS } from './Sidebar';
 
 // Connects the designed Dashboard to the app. `initial` is what getDashboard() gave the server (features/dashboard/listVideos.js).
 
-const ADDRESS = { home: '/dashboard', clips: '/videos', favorites: '/favorites' };
 const WHILE_WORKING = 3000;
 const WHILE_IDLE = 60_000; // keeps "Deletes in" and expired videos right on a page left open
 
@@ -19,6 +20,9 @@ function useLiveData(initial) {
     try {
       const response = await fetch('/api/dashboard', { cache: 'no-store' });
       if (response.ok) setData(await response.json());
+      // the login ran out, or was ended elsewhere: a full load, so nothing private stays in the page
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      else if (response.status === 401) window.location.assign('/login');
     } catch {
       // offline for a moment: what is on screen stays
     }
@@ -57,7 +61,7 @@ function usePendingVideo(addLink, addFile) {
   return [notice, () => setNotice('')];
 }
 
-export default function DashboardView({ initial }) {
+export default function DashboardView({ initial, children }) {
   const router = useRouter();
   const path = usePathname();
   const view = Object.keys(ADDRESS).find((name) => ADDRESS[name] === path) ?? 'home';
@@ -93,7 +97,8 @@ export default function DashboardView({ initial }) {
         await deleteVideo(id);
         await reload();
       }}
-      onLogout={() => router.push('/')}
+      onLogout={signOut}
+      settings={children}
     />
   );
 }

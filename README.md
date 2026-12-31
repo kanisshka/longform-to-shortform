@@ -8,6 +8,7 @@ The speech-to-text and the AI both run on Groq's free plan, so nothing heavy is 
 
 - **Node.js 22 or newer**
 - **Your own free Groq key**, made at https://console.groq.com/keys (no card needed)
+- **A free Supabase project** for signing in: every page except the public ones needs a login. Setting it up is described in [supabase/README.md](supabase/README.md).
 
 Nothing else has to be installed. The first time the app starts it downloads its own FFmpeg and yt-dlp (about 100 MB) into `storage/tools`, so the first start takes a minute or two. yt-dlp keeps itself up to date.
 
@@ -24,10 +25,13 @@ cd longform-to-shortform
 npm install
 ```
 
-Copy `.env.example` to `.env.local` and put your key in it:
+Copy `.env.example` to `.env.local` and put your keys in it:
 
 ```
 GROQ_API_KEY=your-key-here
+NEXT_PUBLIC_SUPABASE_URL=your-project-url
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+SUPABASE_SECRET_KEY=your-secret-key
 ```
 
 `.env.local` stays on your computer (git ignores it). Do not share your key. Everyone who runs the app makes their own.

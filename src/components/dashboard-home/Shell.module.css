@@ -22,7 +22,7 @@
 }
 .main {
   min-width: 0;
-  padding: 24px clamp(20px, 2.4vw, 40px) 40px;
+  padding: 24px clamp(20px, 2.4vw, 40px) 104px; /* the help button never covers the last row */
 }
 
 /* The column itself runs the full height of the page, so its colour and the divider line never stop short.
@@ -225,6 +225,7 @@ button.navItem:hover {
 }
 .account small {
   display: block;
+  overflow-wrap: anywhere;
   color: var(--muted);
   font-size: 0.8125rem;
 }
@@ -310,5 +311,17 @@ button.navItem:hover {
     left: auto;
     width: min(260px, calc(100vw - 32px));
     z-index: 20;
+  }
+}
+
+/* The sidebar in this frame is Home's (components/app/ToolSidebar.jsx): the same colour as there, and below 900px a bar
+   along the top (app.css). */
+.shell :global(.rail) {
+  background: #0e0e10;
+}
+@media (max-width: 899px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
   }
 }
