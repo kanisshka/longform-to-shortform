@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { DEFAULT_PLANS, leftLine, minutesWords, planFromRow, whatIsLeft, whyNot } from "./planRules.js";
+import { DEFAULT_PLANS, isPlanRefusal, leftLine, minutesWords, offersFor, planFromRow, usedUp, whatIsLeft, whyNot } from "./planRules.js";
 
 const plan = (id) => DEFAULT_PLANS.find((one) => one.id === id);
 const NOW = new Date("2026-12-15T00:00:00.000Z");
@@ -52,4 +52,32 @@ test("the sidebar's line and the way minutes are said", () => {
   assert.equal(leftLine(account("starter", [row(35.4)])), "Starter · 44 of 80 min left");
   assert.equal(leftLine({ plan: { name: "Team" }, videosLeft: null, minutesLeft: null }), "Team · no limits");
   assert.deepEqual([minutesWords(1), minutesWords(60), minutesWords(90), minutesWords(120)], ["1 minute", "60 minutes", "90 minutes", "2 hours"]);
+});
+
+test("plans to move up to are the dearer ones on the pricing page", () => {
+  const [free, starter, , studio] = DEFAULT_PLANS;
+  assert.deepEqual(offersFor(DEFAULT_PLANS, free).map(({ id }) => id), ["starter", "creator", "studio"]);
+  assert.deepEqual(offersFor(DEFAULT_PLANS, starter).map(({ id }) => id), ["creator", "studio"]);
+  assert.deepEqual(offersFor(DEFAULT_PLANS, studio), []);
+});
+
+test("used up means no video left or no minute left, and no limit is never used up", () => {
+  assert.equal(usedUp({ videosLeft: 0, minutesLeft: null }), true);
+  assert.equal(usedUp({ videosLeft: null, minutesLeft: 0.5 }), true);
+  assert.equal(usedUp({ videosLeft: 1, minutesLeft: null }), false);
+  assert.equal(usedUp({ videosLeft: null, minutesLeft: null }), false);
+});
+
+test("every refusal by a plan is one the upgrade pop-up opens for", () => {
+  const [free, starter] = DEFAULT_PLANS;
+  const refusals = [
+    whyNot({ plan: free, videosLeft: 0, minutesLeft: null }),
+    whyNot({ plan: starter, videosLeft: null, minutesLeft: 0 }),
+    whyNot({ plan: free, videosLeft: 1, minutesLeft: null }, 25 * 60),
+    whyNot({ plan: starter, videosLeft: null, minutesLeft: 80 }, 40 * 60),
+    whyNot({ plan: starter, videosLeft: null, minutesLeft: 5 }, 10 * 60),
+  ];
+  for (const refusal of refusals) assert.equal(isPlanRefusal(refusal), true, refusal);
+  assert.equal(isPlanRefusal("We couldn't download your video. Please try again."), false);
+  assert.equal(isPlanRefusal(undefined), false);
 });

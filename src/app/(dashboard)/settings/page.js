@@ -1,7 +1,8 @@
 import Link from "next/link";
+import UpgradeButton from "@/components/app/UpgradeButton";
 import { currentUser } from "@/features/auth/serverAuth";
-import { accountFor } from "@/features/plans/account";
-import { keptFor, leftWords, minutesWords } from "@/features/plans/planRules";
+import { accountFor, pricingPlans } from "@/features/plans/account";
+import { keptFor, leftWords, minutesWords, offersFor } from "@/features/plans/planRules";
 
 export const metadata = { title: "Settings — longshort.xyz" };
 
@@ -35,6 +36,7 @@ export default async function SettingsPage() {
     problem = "We couldn't check your plan. Please try again.";
   }
   const plan = account?.plan;
+  const canUpgrade = plan ? offersFor(await pricingPlans(), plan).length > 0 : false;
 
   return (
     <>
@@ -61,9 +63,13 @@ export default async function SettingsPage() {
               ["Our logo on shorts", plan.watermark ? "Yes" : "No"],
             ]}
           />
-          <Link href="/#pricing" className="second" style={{ display: "inline-flex", alignItems: "center", minHeight: "40px", marginTop: "12px", padding: "0 16px" }}>
-            See all plans
-          </Link>
+          {canUpgrade ? (
+            <UpgradeButton />
+          ) : (
+            <Link href="/#pricing" className="second" style={{ display: "inline-flex", alignItems: "center", minHeight: "40px", marginTop: "12px", padding: "0 16px" }}>
+              See all plans
+            </Link>
+          )}
         </section>
       )}
     </>

@@ -8,9 +8,9 @@
   line-height: 1.4;
 }
 
-/* on a phone the bars are short rows at the top: no room for it */
-@media (max-width: 700px) {
-  .line {
-    display: none;
-  }
+.upgrade {
+  width: 100%;
+  min-height: 38px;
+  margin-top: 8px;
+  border-radius: 8px;
 }

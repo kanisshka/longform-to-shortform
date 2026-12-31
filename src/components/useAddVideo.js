@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { addVideoFile, addVideoFromLink } from "@/features/add-video/addVideo";
+import { openUpgrade } from "@/features/plans/myPlan";
+import { isPlanRefusal } from "@/features/plans/planRules";
 import { friendlyVideoTitle } from "@/features/video-title/videoTitle";
 import { checkVideoLink } from "@/features/video-link/linkRules";
 import { getVideoFileError } from "@/features/viral-clip-detection/uploadRules";
@@ -28,6 +30,7 @@ export function useAddVideo() {
       router.push(`/create?job=${encodeURIComponent(jobId)}&label=${encodeURIComponent(title)}`);
     } catch (error) {
       setAdding(null);
+      if (isPlanRefusal(error.message)) openUpgrade(error.message);
       throw error;
     }
   }

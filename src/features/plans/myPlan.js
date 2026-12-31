@@ -7,5 +7,10 @@ export async function myPlan() {
   } catch {
     // no connection
   }
-  return { account: null, line: null };
+  return { account: null, line: null, offers: [] };
 }
+
+export const UPGRADE_EVENT = "upgrade";
+
+// Opens the upgrade pop-up from anywhere in the signed-in app (the sidebar listens). `reason`: why, when a video was refused.
+export const openUpgrade = (reason) => window.dispatchEvent(new CustomEvent(UPGRADE_EVENT, { detail: reason }));

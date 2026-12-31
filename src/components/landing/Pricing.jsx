@@ -1,19 +1,6 @@
 'use client';
-import { keptFor, minutesWords, TRIAL } from '@/features/plans/planRules';
+import { keptFor, minutesWords, planLines, TRIAL } from '@/features/plans/planRules';
 import { EVERY_PLAN, PLAN_LOOKS } from './content';
-
-// What a paid plan's card says, from the plan's own numbers.
-function cardLines(plan) {
-  const [each, what] = plan.maxVideoMinutes >= 60 ? [60, 'one-hour videos'] : [20, 'videos of 20 minutes'];
-  return [
-    plan.minutesPerMonth && `${plan.minutesPerMonth} minutes of long video a month`,
-    plan.minutesPerMonth && `That’s about ${Math.floor(plan.minutesPerMonth / each)} ${what}`,
-    `Videos up to ${minutesWords(plan.maxVideoMinutes)}`,
-    plan.shortsText,
-    plan.watermark ? 'Our logo on your shorts' : 'No logo on your shorts',
-    `Kept for ${keptFor(plan.keepHours)}`,
-  ].filter(Boolean);
-}
 
 // `plans` come from the plans table (features/plans), so a price or a limit changed there shows here.
 export default function Pricing({ plans, actions }) {
@@ -79,7 +66,7 @@ export default function Pricing({ plans, actions }) {
                 {plan.onSale ? `Choose ${plan.name}` : 'Coming soon'}
               </button>
               <ul style={{ marginTop: '26px', display: 'grid', gap: '10px', fontSize: '16px' }}>
-                {cardLines(plan).map((line) => (
+                {planLines(plan).map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>

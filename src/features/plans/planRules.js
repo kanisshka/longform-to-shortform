@@ -61,6 +61,28 @@ export function minutesWords(minutes) {
   return minutes >= 120 && minutes % 60 === 0 ? `${minutes / 60} hours` : `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
 }
 
+// What a paid plan's card says, from the plan's own numbers: on the pricing page and in the upgrade pop-up.
+export function planLines(plan) {
+  const [each, what] = plan.maxVideoMinutes >= 60 ? [60, "one-hour videos"] : [20, "videos of 20 minutes"];
+  return [
+    plan.minutesPerMonth && `${plan.minutesPerMonth} minutes of long video a month`,
+    plan.minutesPerMonth && `That’s about ${Math.floor(plan.minutesPerMonth / each)} ${what}`,
+    `Videos up to ${minutesWords(plan.maxVideoMinutes)}`,
+    plan.shortsText,
+    plan.watermark ? "Our logo on your shorts" : "No logo on your shorts",
+    `Kept for ${keptFor(plan.keepHours)}`,
+  ].filter(Boolean);
+}
+
+// The plans this person can move up to: the ones on the pricing page that cost more than theirs.
+export const offersFor = (plans, current) => plans.filter((plan) => plan.listed && plan.id !== TRIAL && plan.price > current.price);
+
+// Nothing left: the trial's video is used, or this month's minutes are.
+export const usedUp = ({ videosLeft, minutesLeft }) => videosLeft === 0 || (minutesLeft !== null && minutesLeft < 1);
+
+// Is this message one of whyNot's refusals below? Then a bigger plan is the way on, so the upgrade pop-up opens with it.
+export const isPlanRefusal = (message) => /used your free trial|used all your minutes|plan, videos can be up to|^On the free trial|left this month, and/.test(message);
+
 // Why this account may not add a video of this length, as a plain sentence, or null when it may. Without `seconds` (the
 // length is not known yet) it only says whether anything at all may be added.
 export function whyNot(account, seconds) {

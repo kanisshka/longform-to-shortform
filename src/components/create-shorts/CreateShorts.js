@@ -6,6 +6,8 @@ import { CheckIcon } from "@/components/icons";
 import VideoInput from "@/components/dashboard/VideoInput";
 import { DEFAULT_CAPTION_POSITION } from "@/features/caption-styles/captionStylePresets";
 import { DEFAULT_HOOK_POSITION, DEFAULT_HOOK_STYLE } from "@/features/hook-overlay/hookStylePresets";
+import { openUpgrade } from "@/features/plans/myPlan";
+import { isPlanRefusal } from "@/features/plans/planRules";
 import LooksPicker from "./LooksPicker";
 import PhonePreview from "./PhonePreview";
 import { useBundledFonts } from "./useBundledFonts";
@@ -74,6 +76,7 @@ export default function CreateShorts({ initialVideo = null, intro = null, below 
       });
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
+        if (isPlanRefusal(result.error)) openUpgrade(result.error);
         setCreating({ status: "error", message: result.error ?? "We couldn't start. Please try again." });
         return;
       }

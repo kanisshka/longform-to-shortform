@@ -40,8 +40,9 @@ export async function pricingPlans(db) {
   return DEFAULT_PLANS;
 }
 
-// What this person may do now: { plan, videosLeft, minutesLeft }, or null when plans are not set up.
-// `exceptVideo` leaves one video's own minutes out, so trying it again is not counted against itself.
+// What this person may do now: { plan, videosLeft, minutesLeft, working }, or null when plans are not set up. `working`
+// says a video of theirs is being made. `exceptVideo` leaves one video's own minutes out, so trying it again is not counted
+// against itself.
 export async function accountFor(userId, { db = adminSupabase(), exceptVideo, now = new Date() } = {}) {
   // asked together, so a page waits for one answer and not three
   const [plans, profiles, usage] = await Promise.all([
@@ -53,7 +54,8 @@ export async function accountFor(userId, { db = adminSupabase(), exceptVideo, no
   const [profile] = checked(profiles);
   const rows = checked(usage);
   const plan = plans.find(({ id }) => id === profile?.plan) ?? plans.find(({ id }) => id === TRIAL);
-  return { plan, ...whatIsLeft(plan, rows.filter((row) => row.video_id !== exceptVideo), now) };
+  const others = rows.filter((row) => row.video_id !== exceptVideo);
+  return { plan, ...whatIsLeft(plan, others, now), working: others.some((row) => row.state === "held") };
 }
 
 const turns = new Map(); // user id -> the last start asked for

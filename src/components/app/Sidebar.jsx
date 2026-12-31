@@ -1,8 +1,14 @@
 'use client';
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
+import { openUpgrade } from '@/features/plans/myPlan';
 import Icon from './Icon';
 import Logo from './Logo';
 import PlanLine from './PlanLine';
+import { usePlan } from './usePlan';
+
+// only fetched when the pop-up opens, so no page gets heavier for it
+const UpgradeDialog = dynamic(() => import('./UpgradeDialog'));
 
 // where each place in the sidebar lives
 export const ADDRESS = { home: '/dashboard', clips: '/videos', favorites: '/favorites', settings: '/settings' };
@@ -19,6 +25,7 @@ const NAV = [
 
 export default function Sidebar({ view, go, links = {} }) {
   const [open, setOpen] = useState(true);
+  const { account, line, offers, popup, close } = usePlan();
 
   return (
     <aside
@@ -87,7 +94,7 @@ export default function Sidebar({ view, go, links = {} }) {
         </button>
       </nav>
       <div className="low" style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        {open && <PlanLine />}
+        {open && <PlanLine line={line} onUpgrade={offers?.length ? () => openUpgrade() : null} />}
         <button
           type="button"
           onClick={() => go('settings')}
@@ -104,6 +111,7 @@ export default function Sidebar({ view, go, links = {} }) {
           {open && <span>Settings</span>}
         </button>
       </div>
+      {popup && account && offers?.length > 0 && <UpgradeDialog account={account} offers={offers} popup={popup} onClose={close} />}
     </aside>
   );
 }

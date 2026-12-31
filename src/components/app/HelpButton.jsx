@@ -3,6 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { HELP_EMAIL } from './contact';
 import './HelpButton.css';
 
+// Hidden on every page for now. Change to true to bring the button back.
+const SHOW_HELP_BUTTON = false;
+
 // The round help button floating at the bottom right. Pressing it shows where to write.
 export default function HelpButton() {
   const [open, setOpen] = useState(false);
@@ -19,6 +22,8 @@ export default function HelpButton() {
       document.removeEventListener('pointerdown', away);
     };
   }, [open]);
+
+  if (!SHOW_HELP_BUTTON) return null;
 
   return (
     <div className="help-float" ref={box}>
