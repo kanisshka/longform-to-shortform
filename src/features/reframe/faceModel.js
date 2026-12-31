@@ -27,6 +27,7 @@ function getSession() {
 /*
   `bgr` is one picture as raw bytes: MODEL_SIZE x MODEL_SIZE pixels, 3 bytes each (blue, green, red).
   Returns the faces as boxes { x, y, width, height, score } in the picture's own pixels, best first.
+  Each face also has `eyes` and `mouth` { x, y }: the middle of the two eyes and of the two mouth corners, which the model finds too.
 */
 export async function findFaces(bgr) {
   const session = await getSession();
@@ -51,6 +52,7 @@ export function decodeFaces(output) {
     const cls = output[`cls_${stride}`];
     const obj = output[`obj_${stride}`];
     const bbox = output[`bbox_${stride}`];
+    const kps = output[`kps_${stride}`]; // 5 points per face: right eye, left eye, nose, right and left mouth corner
     const columns = MODEL_SIZE / stride;
 
     for (let cell = 0; cell < cls.length; cell++) {
@@ -63,7 +65,18 @@ export function decodeFaces(output) {
       const centerY = (row + bbox[cell * 4 + 1]) * stride;
       const width = Math.exp(bbox[cell * 4 + 2]) * stride;
       const height = Math.exp(bbox[cell * 4 + 3]) * stride;
-      found.push({ x: centerX - width / 2, y: centerY - height / 2, width, height, score });
+      const face = { x: centerX - width / 2, y: centerY - height / 2, width, height, score };
+      if (kps) {
+        // The point halfway between points number `first` and `second` of this face.
+        const between = (first, second) => ({
+          x: (column + (kps[cell * 10 + first * 2] + kps[cell * 10 + second * 2]) / 2) * stride,
+          y: (row + (kps[cell * 10 + first * 2 + 1] + kps[cell * 10 + second * 2 + 1]) / 2) * stride,
+        });
+        face.eyes = between(0, 1);
+        face.eyePoints = [between(0, 0), between(1, 1)]; // each eye on its own
+        face.mouth = between(3, 4);
+      }
+      found.push(face);
     }
   }
   return removeDuplicates(found);

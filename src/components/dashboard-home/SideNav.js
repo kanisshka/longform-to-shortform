@@ -21,9 +21,10 @@ const Small = ({ children }) => (
 const ITEMS = [
   { label: "Home", href: "/dashboard", icon: <Icon><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" /></Icon> },
   { label: "My clips", href: "/videos", icon: <Icon><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M10 9.5l5 2.5-5 2.5z" /></Icon> },
+  { label: "Favorites", href: "/favorites", icon: <Icon><path d="M12 20c-5-3.2-8.5-6.4-8.5-10.6A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8.5 2.1C20.500 13.6 17 16.8 12 20z" /></Icon> },
 ];
 
-// The logo mark and the open/close button on top (the logo goes to the landing page), then Home and My clips, and Settings at the bottom.
+// The logo mark and the open/close button on top (the logo goes to the landing page), then Home, My clips and Favorites, and Settings at the bottom.
 export default function SideNav() {
   const pathname = usePathname();
   const router = useRouter();

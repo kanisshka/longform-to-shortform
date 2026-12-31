@@ -22,7 +22,7 @@ export function getFinalVideoFileName(rank) {
   return `final-${rank}.mp4`;
 }
 
-const statusFileName = (rank) => `final-${rank}-status.json`;
+export const finalStatusFileName = (rank) => `final-${rank}-status.json`;
 
 const STEPS = [
   { stage: "cutting", output: getClipFileName, run: (jobId, rank) => cutClip(jobId, rank) },
@@ -48,11 +48,13 @@ const STEPS = [
   },
 ];
 
+export const FINAL_SHORT_STAGES = STEPS.map((step) => step.stage); // in the order they are done
+
 // Step 1: mark the clip as "running" so the page shows progress at once. False when it already is.
 // `choice` (optional) switches to another written hook, `captionStyle` (optional) to another caption look (or "off") and
 // `hookStyle` (optional) to another look of the hook line, so only the captions and the hook have to be drawn again.
 export async function beginFinalShort(jobId, rank, choice, captionStyle, hookStyle, hookPosition, captionPosition) {
-  const { state } = await readStatus(jobId, statusFileName(rank));
+  const { state } = await readStatus(jobId, finalStatusFileName(rank));
   if (state === "running") return false;
 
   if (choice !== undefined) await chooseHook(jobId, rank, choice);
@@ -60,7 +62,7 @@ export async function beginFinalShort(jobId, rank, choice, captionStyle, hookSty
   if (hookStyle !== undefined) await chooseHookStyle(jobId, rank, hookStyle);
   if (hookPosition !== undefined) await chooseHookPosition(jobId, rank, hookPosition);
   if (captionPosition !== undefined) await chooseCaptionPosition(jobId, rank, captionPosition);
-  await writeStatus(jobId, { state: "running", stage: STEPS[0].stage }, statusFileName(rank));
+  await writeStatus(jobId, { state: "running", stage: STEPS[0].stage }, finalStatusFileName(rank));
   return true;
 }
 
@@ -73,20 +75,20 @@ export async function runFinalShort(jobId, rank, steps = STEPS) {
       if (await jobFileExists(jobId, step.output(rank))) continue;
 
       stage = step.stage;
-      await writeStatus(jobId, { state: "running", stage }, statusFileName(rank));
+      await writeStatus(jobId, { state: "running", stage }, finalStatusFileName(rank));
       await step.run(jobId, rank);
     }
-    await writeStatus(jobId, { state: "done" }, statusFileName(rank));
+    await writeStatus(jobId, { state: "done" }, finalStatusFileName(rank));
   } catch (error) {
     console.error(`Final short of clip ${rank} failed during "${stage}":`, error);
-    await writeStatus(jobId, { state: "failed", stage, error: error.message }, statusFileName(rank));
+    await writeStatus(jobId, { state: "failed", stage, error: error.message }, finalStatusFileName(rank));
   }
 }
 
 // What the page needs: the status, the hooks that were written, which one is drawn, whether the final video exists,
 // the caption look in use ("off" or a style id), the look of the hook line, and whether this video has the word times that captions need.
 export async function describeFinalShort(jobId, rank) {
-  const status = await readStatus(jobId, statusFileName(rank));
+  const status = await readStatus(jobId, finalStatusFileName(rank));
   const written = await readJobJsonIfExists(jobId, getHooksFileName(rank));
   const ready = status.state === "done" && (await jobFileExists(jobId, getFinalVideoFileName(rank)));
   const transcript = await readJobJsonIfExists(jobId, "transcript.json");

@@ -102,6 +102,21 @@ test("sends the squeezed audio to Groq and saves the transcript in the shape the
   });
 });
 
+test("a sentence ending in the middle of a line becomes the end of a line", async () => {
+  await withTempJob(async (jobId) => {
+    await addTestAudio(jobId, 4, STEADY_TONE);
+    const words = [word(0, 0.5, " Just"), word(0.5, 1, " start."), word(1.5, 2, " Then"), word(2, 3, " learn.")];
+
+    await withFakeGroq([groqAnswer([segment(0, 3, " Just start. Then learn.")], "English", words)], async () => {
+      const { segments } = await transcribeAudio(jobId);
+      assert.deepEqual(segments, [
+        { start: 0, end: 1.2, text: "Just start." },
+        { start: 1.5, end: 3, text: "Then learn." },
+      ]);
+    });
+  });
+});
+
 test("uses the language and the model from the settings", async () => {
   await withTempJob(async (jobId) => {
     await addTestAudio(jobId, 2, STEADY_TONE);
@@ -260,22 +275,22 @@ test("cuts a very long audio into pieces at quiet moments, and keeps the times r
     // The first cut belongs at 6.67 s: the quiet stretch 4-6 s is close enough, so it moves to its middle, 5 s.
     // The second belongs at 13.33 s: no quiet stretch is within 2 s of it, so it stays.
     await addTestAudio(jobId, 20, TONE_WITH_GAPS);
-    const replies = ["first", "second", "third"].map((text) => groqAnswer([segment(0.5, 1.5, text)], "English", [word(0.6, 1, text)]));
+    const replies = ["first", "second", "third"].map((text) => groqAnswer([segment(2, 3, text)], "English", [word(2.1, 2.5, text)]));
 
     await withFakeGroq(replies, async (requests) => {
       const { segments, words } = await transcribeAudio(jobId, { maxPieceSeconds: 12, searchSeconds: 2 });
 
       // The word times are moved by each piece's offset, just like the segments.
       assert.deepEqual(words.map((each) => each.text), ["first", "second", "third"]);
-      for (const [index, expected] of [0.6, 5.6, 13.933].entries()) {
+      for (const [index, expected] of [2.1, 7.1, 15.433].entries()) {
         assert.ok(Math.abs(words[index].start - expected) < 0.05, `word ${index} starts at ${words[index].start}`);
       }
 
       assert.equal(requests.length, 3);
       assert.deepEqual(segments.map((each) => each.text), ["first", "second", "third"]);
 
-      // Groq's times (0.5 s into each piece) are moved to where each piece sits in the whole audio.
-      for (const [index, expected] of [0.5, 5.5, 13.833].entries()) {
+      // Groq's times (2 s into each piece, where there is sound) are moved to where each piece sits in the whole audio.
+      for (const [index, expected] of [2, 7, 15.333].entries()) {
         assert.ok(Math.abs(segments[index].start - expected) < 0.05, `segment ${index} starts at ${segments[index].start}`);
       }
 

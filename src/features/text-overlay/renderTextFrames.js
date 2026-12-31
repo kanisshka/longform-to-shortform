@@ -1,4 +1,7 @@
+import { createCanvas } from "@napi-rs/canvas";
+import { placeHook } from "../hook-overlay/coverPlacement.js";
 import { drawTextBlock } from "./drawTextBlock.js";
+import { registerBundledFonts } from "./fonts.js";
 import { captionBlock, hookBlock } from "./textBlocks.js";
 
 /*
@@ -11,9 +14,12 @@ export function renderCaptionFrame({ preset, line, wordIndex, scale, width, heig
   return drawTextBlock({ width, height, ...captionBlock({ preset, line, wordIndex, scale, width, height }) });
 }
 
-// The hook picture.
-export function renderHookFrame({ text, hookLine, width, height }) {
-  return drawTextBlock({ width, height, ...hookBlock({ text, hookLine, width, height }) });
+// The hook picture. With `position` it is laid out for a cover page: as big as fits without covering the `faces` (see coverPlacement.js).
+export function renderHookFrame({ text, hookLine, width, height, position, faces }) {
+  registerBundledFonts();
+  const ctx = createCanvas(1, 1).getContext("2d"); // only to measure the words
+  const block = position ? placeHook({ ctx, text, hookLine, width, height, position, faces }) : hookBlock({ ctx, text, hookLine, width, height });
+  return drawTextBlock({ width, height, ...block });
 }
 
 // A picture with nothing on it, for the moments between caption lines.

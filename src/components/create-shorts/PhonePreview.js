@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { HOOK_OFF, hookPositionPercent, hookPresetOf } from "@/features/hook-overlay/hookStylePresets";
+import { placeHook } from "@/features/hook-overlay/coverPlacement";
+import { HOOK_OFF, hookPresetOf } from "@/features/hook-overlay/hookStylePresets";
 import { paintTextBlock } from "@/features/text-overlay/paintTextBlock";
-import { hookBlock } from "@/features/text-overlay/textBlocks";
 import { DEMO } from "@/features/style-preview/demoScript";
 import { buildPreviewTimeline, paintPreviewFrame } from "@/features/style-preview/previewFrame";
 import styles from "./PhonePreview.module.css";
@@ -13,11 +13,11 @@ const HEIGHT = 960;
 
 /*
   Two phones side by side, both painted with the same code as the final shorts (see features/style-preview/previewFrame.js):
-    - "Cover": the first frame of every short, full size and still: the chosen hook at the chosen place, and no caption.
+    - "Cover": the first frame of every short, full size and still: the chosen hook near the chosen place, and no caption.
     - "Playing": the demo video on a loop with the chosen caption style in time with what is said. The hook is not on it, because the hook
       is only on the cover.
-  The demo's picture is a tight close-up with the face filling the top half, so the cover shows the chosen place exactly as picked. On a
-  real short the hook is moved off the speaker's face (see features/hook-overlay/coverPlacement.js).
+  The cover is laid out by the same code as on a real short: as big as fits without covering the face in the demo's still picture
+  (see features/hook-overlay/coverPlacement.js).
   If the demo video is missing, a plain coloured background is shown and the same words and styles play on a timer.
 */
 export default function PhonePreview({ captionStyle, captionPosition = "bottom", hookStyle, hookPosition = "top", fontsReady, hookText = DEMO.hook }) {
@@ -59,12 +59,11 @@ export default function PhonePreview({ captionStyle, captionPosition = "bottom",
       if (picture.complete && picture.naturalWidth) ctx.drawImage(picture, 0, 0, WIDTH, HEIGHT);
       const preset = hookPresetOf(hookStyle);
       if (!preset) return;
-      const block = hookBlock({ text: hookText, hookLine: preset, width: WIDTH, height: HEIGHT });
-      paintTextBlock(ctx, { ...block, y: (hookPositionPercent(hookPosition) / 100) * HEIGHT });
+      paintTextBlock(ctx, placeHook({ ctx, text: hookText, hookLine: preset, width: WIDTH, height: HEIGHT, position: hookPosition, faces: DEMO.coverFaces }));
     }
     paint();
     picture.onload = paint;
-    picture.src = DEMO.posterUrl;
+    picture.src = DEMO.coverUrl;
   }, [hookStyle, hookPosition, hookText, fontsReady]);
 
   return (

@@ -69,6 +69,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* The home, login and dashboard pages are darker than the rest of the app: no lighter colour shows when it is pulled past its ends */
+body:has(.ls, .ls-dash, .ls-login) {
+  background: #0e0e10;
+}
+
 h1,
 h2,
 h3,

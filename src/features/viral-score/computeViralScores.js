@@ -6,7 +6,6 @@ import { analyzeClip } from "./describeSignals.js";
 
 const execFileAsync = promisify(execFile);
 const SAMPLE_RATE = 16000;
-const CLIPS_READ_AT_ONCE = 6;
 
 /*
   Viral Score Analysis: score every clip of a finished video and save the result as viral-score.json.
@@ -33,42 +32,40 @@ export async function analyzeClips(jobId, clips, { onProgress } = {}) {
   const { audioFileName } = await readJobJson(jobId, "audio.json");
   const audioPath = path.join(getJobFolder(jobId), audioFileName);
 
-  // Most of the time goes into starting FFmpeg once per clip, so a few clips' sound is read at the same time.
-  // The clips are still analyzed one by one and in order, so the results and the progress come in order too.
+  // The whole sound is read once and each clip looks at its own part of it. Clip detection measures thousands of
+  // possible clips, and starting FFmpeg once for each would take minutes.
+  const sound = await readSound(audioPath);
+  const sampleAt = (seconds) => Math.round(seconds * SAMPLE_RATE);
+
   const analyzed = [];
-  for (let from = 0; from < clips.length; from += CLIPS_READ_AT_ONCE) {
-    const batch = clips.slice(from, from + CLIPS_READ_AT_ONCE);
-    const sounds = await Promise.all(batch.map((clip) => readClipSound(audioPath, clip.start, clip.end)));
-    for (const [index, clip] of batch.entries()) {
-      analyzed.push(analyzeClip({ clip, segments, samples: sounds[index] }));
-      await onProgress?.({ done: analyzed.length, total: clips.length });
-    }
+  for (const clip of clips) {
+    const samples = sound.subarray(sampleAt(clip.start), sampleAt(clip.end));
+    analyzed.push(analyzeClip({ clip, segments, samples }));
+    await onProgress?.({ done: analyzed.length, total: clips.length });
   }
   return analyzed;
 }
 
-// Reads the part of the audio file that belongs to the clip, as 16-bit numbers.
+// Reads the audio file as 16-bit numbers, SAMPLE_RATE of them per second.
 // FFmpeg hands them over in memory ("pipe:1"), so no extra file is made.
-async function readClipSound(audioPath, start, end) {
+async function readSound(audioPath) {
   let stdout;
   try {
     ({ stdout } = await execFileAsync(
       "ffmpeg",
       [
         "-v", "error",
-        "-ss", String(start),
-        "-t", String(end - start),
         "-i", audioPath,
         "-f", "s16le", "-ac", "1", "-ar", String(SAMPLE_RATE),
         "pipe:1",
       ],
-      { encoding: "buffer", maxBuffer: 64 * 1024 * 1024 },
+      { encoding: "buffer", maxBuffer: Infinity }, // about 115 MB for an hour of video
     ));
   } catch (error) {
     if (error.code === "ENOENT") {
       throw new Error("ffmpeg was not found. Check that FFmpeg is installed and on the PATH.");
     }
-    throw new Error("The clip's sound could not be read.", { cause: error });
+    throw new Error("The video's sound could not be read.", { cause: error });
   }
   // Copy into a fresh buffer so the 16-bit view always starts on an even byte.
   const evenLength = stdout.length - (stdout.length % 2);

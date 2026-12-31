@@ -37,7 +37,8 @@ export function useHoverPreview() {
 }
 
 // The video itself. It stays see-through until its first frame plays, so the picture under it never flashes black.
-export default function HoverVideo({ src }) {
+// sound: the short was clicked, so it starts again from the beginning, heard. paused: it was clicked once more.
+export default function HoverVideo({ src, sound = false, paused = false }) {
   const player = useRef(null);
   const [visible, setVisible] = useState(false);
 
@@ -50,6 +51,23 @@ export default function HoverVideo({ src }) {
       video.load();
     };
   }, [src]);
+
+  useEffect(() => {
+    if (!sound) return;
+    const video = player.current;
+    video.muted = false;
+    video.currentTime = 0;
+    video.play().catch(() => {});
+    return () => {
+      video.muted = true; // back to the silent preview
+    };
+  }, [sound, src]);
+
+  useEffect(() => {
+    if (!sound) return;
+    if (paused) player.current.pause();
+    else player.current.play().catch(() => {});
+  }, [sound, paused]);
 
   return (
     <video

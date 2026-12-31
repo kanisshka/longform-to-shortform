@@ -1,7 +1,9 @@
 // Automatic tests for the dashboard's calculations. Run them with:  node --test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addedLabel, deletesInLabel, headerLine, processingPercent, sourceOf, statusText, topClips, videoState } from "./summarize.js";
+import { FINAL_SHORT_STAGES } from "../final-short/runFinalShort.js";
+import { RATING_ROUNDS } from "../viral-clip-detection/stages.js";
+import { addedLabel, jobProgress, timeLeft, videoState } from "./summarize.js";
 
 test("a video is new, processing, ready or failed", () => {
   assert.equal(videoState({ state: "idle" }, { state: "idle" }), "new");
@@ -11,19 +13,40 @@ test("a video is new, processing, ready or failed", () => {
   assert.equal(videoState({ state: "failed" }, { state: "idle" }), "failed");
 });
 
-test("progress runs from the stages (first 60%) to the shorts (last 40%)", () => {
-  assert.equal(processingPercent({ state: "running", stage: "extracting" }, {}), 0);
-  assert.equal(processingPercent({ state: "running", stage: "rating", detail: { done: 5, total: 10 } }, {}), Math.round(((3 + 0.5) / 5) * 60));
-  assert.equal(processingPercent({ state: "done" }, { state: "running", done: 5, total: 10 }), 80);
-  assert.equal(processingPercent({ state: "done" }, { state: "done" }), 100);
+test("progress moves only with what the server has finished", () => {
+  assert.deepEqual(jobProgress({ state: "running", stage: "extracting" }, {}), { percent: 0, step: 0 });
+  assert.deepEqual(jobProgress({ state: "running", stage: "transcribing", detail: { label: "Listening to part 2 of 2", done: 1, total: 2 } }, {}), {
+    percent: 15,
+    step: 0,
+    note: "Listening to part 2 of 2",
+  });
+  assert.deepEqual(jobProgress({ state: "running", stage: "finding" }, {}), { percent: 30, step: 1 });
+  assert.deepEqual(jobProgress({ state: "done" }, { done: 0, total: 0 }), { percent: 72, step: 2 });
 });
 
-test("the status words are plain", () => {
-  assert.equal(statusText("ready", { state: "done" }, {}), "Ready to review");
-  assert.equal(statusText("failed", { state: "failed" }, {}), "Could not finish");
-  assert.equal(statusText("expired", { state: "expired" }, {}), "Expired");
-  assert.match(statusText("processing", { state: "running", stage: "finding" }, {}), /^Finding the best moments · \d+%$/);
-  assert.equal(statusText("processing", { state: "done" }, { state: "running", done: 5, total: 16 }), "Making shorts · 5 of 16");
+test("the three rounds of rating follow one another, so the percent never goes back", () => {
+  const at = (label, done, total) => jobProgress({ state: "running", stage: "rating", detail: { label, done, total } }, {}).percent;
+  const seen = RATING_ROUNDS.flatMap((label) => [at(label), at(label, 1, 2), at(label, 2, 2)]);
+  assert.deepEqual(seen, [44, 46, 49, 49, 51, 53, 53, 56, 58]);
+});
+
+test("cutting lasts until the last short reaches its captions", () => {
+  const making = (done, stage) => jobProgress({ state: "done" }, { done, total: 3 }, { state: "running", stage });
+  assert.deepEqual(making(0, "cutting"), { percent: 72, step: 2, note: "Short 1 of 3" });
+  assert.deepEqual(making(0, "captioning"), { percent: 76, step: 2, note: "Short 1 of 3" }); // captions of an earlier short
+  assert.deepEqual(making(2, "rendering"), { percent: 89, step: 2, note: "Short 3 of 3" });
+  assert.deepEqual(making(2, "captioning"), { percent: 90, step: 3 });
+  assert.deepEqual(making(2, "overlaying"), { percent: 97, step: 3 });
+});
+
+test("the percent only goes up from the first short to the last", () => {
+  const seen = [];
+  for (let done = 0; done < 8; done++) {
+    for (const stage of FINAL_SHORT_STAGES) seen.push(jobProgress({ state: "done" }, { done, total: 8 }, { state: "running", stage }).percent);
+    seen.push(jobProgress({ state: "done" }, { done, total: 8 }, { state: "done" }).percent);
+  }
+  assert.deepEqual(seen, [...seen].sort((a, b) => a - b));
+  assert.equal(seen.at(-1), 100);
 });
 
 test("the added date says today, yesterday or the day", () => {
@@ -34,31 +57,14 @@ test("the added date says today, yesterday or the day", () => {
   assert.equal(addedLabel("not a date", now), "");
 });
 
-test("a video from a link says YouTube, an uploaded file says Upload", () => {
-  assert.equal(sourceOf({ sourceUrl: "https://youtu.be/x" }), "YouTube");
-  assert.equal(sourceOf({}), "Upload");
-});
-
-test("the top clips are the best scores, and clips without a score are left out", () => {
-  const clips = [{ rank: 1, viral: { score: 50 } }, { rank: 2 }, { rank: 3, viral: { score: 90 } }, { rank: 4, viral: { score: 70 } }];
-  assert.deepEqual(topClips(clips, 2).map((clip) => clip.rank), [3, 4]);
-});
-
-test("the header line lists only what there is to say", () => {
-  const now = new Date(2026, 11, 18);
-  assert.match(headerLine({ now, clipsToReview: 4, processing: 1 }), /18 Dec · 4 clips to review · 1 video processing$/);
-  assert.match(headerLine({ now, clipsToReview: 1, processing: 0 }), /1 clip to review$/);
-  assert.doesNotMatch(headerLine({ now, clipsToReview: 0, processing: 0 }), /·/);
-});
-
 test("the time left before a video is deleted is rounded down", () => {
   const now = new Date("2026-12-22T07:00:00Z");
   const inMinutes = (minutes) => new Date(now.getTime() + minutes * 60000).toISOString();
-  assert.equal(deletesInLabel(inMinutes(24 * 60), now), "Deletes in 24 hours");
-  assert.equal(deletesInLabel(inMinutes(190), now), "Deletes in 3 hours");
-  assert.equal(deletesInLabel(inMinutes(119), now), "Deletes in 1 hour");
-  assert.equal(deletesInLabel(inMinutes(40), now), "Deletes in 40 minutes");
-  assert.equal(deletesInLabel(inMinutes(1), now), "Deletes in about a minute");
-  assert.equal(deletesInLabel(inMinutes(-5), now), null);
-  assert.equal(deletesInLabel(undefined, now), null); // added before videos expired
+  assert.equal(timeLeft(inMinutes(24 * 60), now), "24 hours");
+  assert.equal(timeLeft(inMinutes(190), now), "3 hours");
+  assert.equal(timeLeft(inMinutes(119), now), "1 hour");
+  assert.equal(timeLeft(inMinutes(40), now), "40 minutes");
+  assert.equal(timeLeft(inMinutes(1), now), "about a minute");
+  assert.equal(timeLeft(inMinutes(-5), now), null);
+  assert.equal(timeLeft(undefined, now), null); // added before videos expired
 });

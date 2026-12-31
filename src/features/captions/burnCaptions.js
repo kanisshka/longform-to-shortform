@@ -4,6 +4,7 @@ import { getCutsFileName } from "../hook-overlay/cutClip.js";
 import { remapWordsToTightClip } from "../hook-overlay/tightenClip.js";
 import { CAPTION_STYLE_PRESETS, withCaptionPosition } from "../caption-styles/captionStylePresets.js";
 import { getReframeVideoFileName, readClipSize } from "../reframe/renderReframe.js";
+import { getReframePlanFileName } from "../reframe/detectFaces.js";
 import { buildCaptionTimeline } from "../text-overlay/captionTimeline.js";
 import { drawFrames } from "../text-overlay/overlayImages.js";
 import { renderBlankFrame, renderCaptionFrame } from "../text-overlay/renderTextFrames.js";
@@ -54,6 +55,10 @@ export async function burnCaptions(jobId, rank, { sourceFileName = getReframeVid
 
   const { width, height } = await readClipSize(path.join(jobFolder, sourceFileName));
   const { lines, frames } = buildCaptionTimeline({ words, preset, width, height });
+  // While two people are shown in two boxes, the captions sit on the line between them: the one place that covers neither face.
+  const boxed = (await readJobJsonIfExists(jobId, getReframePlanFileName(rank)))?.splitSegments ?? [];
+  const between = withCaptionPosition(preset, "middle");
+  const presetAt = (time) => (boxed.some((segment) => time >= segment.start && time < segment.end) ? between : preset);
 
   const outputFileName = getCaptionedVideoFileName(rank);
   try {
@@ -67,7 +72,7 @@ export async function burnCaptions(jobId, rank, { sourceFileName = getReframeVid
         frames.map(async (frame) => ({
           start: frame.start,
           end: frame.end,
-          png: await renderCaptionFrame({ preset, line: lines[frame.lineIndex], wordIndex: frame.wordIndex, scale: frame.scale, width, height }),
+          png: await renderCaptionFrame({ preset: presetAt((frame.start + frame.end) / 2), line: lines[frame.lineIndex], wordIndex: frame.wordIndex, scale: frame.scale, width, height }),
         })),
       ),
     });

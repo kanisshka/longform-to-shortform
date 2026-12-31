@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 /*
   GET /api/dashboard
-  What the dashboard shows: the recent videos, the one being worked on, and the best clips ready to review.
+  What the dashboard shows: each video with its finished shorts, and the progress of the one being worked on (see listVideos.js).
   The page asks this again every few seconds while something is being worked on.
 */
 export async function GET() {

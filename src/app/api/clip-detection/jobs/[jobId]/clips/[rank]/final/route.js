@@ -1,11 +1,12 @@
 import { friendlyMessage } from "@/features/errors/friendlyMessage";
+import { isFavorite } from "@/features/favorites/favorites";
 import { after } from "next/server";
 import { clipNotFound, findClip } from "@/features/hook-overlay/findClip";
 import { beginFinalShort, describeFinalShort, runFinalShort } from "@/features/final-short/runFinalShort";
 
 /*
   GET  /api/clip-detection/jobs/<jobId>/clips/<rank>/final
-       How far the clip's final short is: status, the hooks that were written, and which one is drawn.
+       How far the clip's final short is: status, the hooks that were written, and which one is drawn. favorite: its heart is on.
 
   POST /api/clip-detection/jobs/<jobId>/clips/<rank>/final
        Makes the final short (vertical, with the hook). Also used to try again after a failure.
@@ -19,7 +20,7 @@ export async function GET(_request, { params }) {
   const clip = await findClip(params);
   if (!clip) return clipNotFound();
 
-  return Response.json(await describeFinalShort(clip.jobId, clip.rank));
+  return Response.json(await describe(clip));
 }
 
 export async function POST(request, { params }) {
@@ -41,5 +42,9 @@ export async function POST(request, { params }) {
 
   // Making the video takes a while, so it carries on after this response is sent.
   if (started) after(() => runFinalShort(clip.jobId, clip.rank));
-  return Response.json(await describeFinalShort(clip.jobId, clip.rank), { status: 202 });
+  return Response.json(await describe(clip), { status: 202 });
+}
+
+async function describe({ jobId, rank }) {
+  return { ...(await describeFinalShort(jobId, rank)), favorite: await isFavorite(jobId, rank) };
 }

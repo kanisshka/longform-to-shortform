@@ -19,7 +19,7 @@ const TAIL_SECONDS = 0.25; // a line stays a moment after its last word
 
 export function buildCaptionTimeline({ words, preset, width, height }) {
   const fontSize = (preset.font.sizePercent / 100) * height;
-  const charWidth = fontSize * (preset.font.uppercase ? 0.72 : 0.58); // a safe guess of how wide a letter is
+  const charWidth = fontSize * (preset.font.charWidth ?? (preset.font.uppercase ? 0.72 : 0.58)); // a safe guess of how wide a letter is
   const maxChars = Math.max(8, Math.floor(((preset.position.maxWidthPercent / 100) * width) / charWidth));
   const lines = groupCaptionLines(words, { wordsPerLine: preset.lines.wordsPerLine, maxChars });
   const popScale = POP_SCALE[preset.highlight.animation];

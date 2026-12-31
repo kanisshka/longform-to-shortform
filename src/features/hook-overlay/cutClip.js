@@ -1,11 +1,8 @@
-import { execFile } from "node:child_process";
 import { stat } from "node:fs/promises";
 import path from "node:path";
-import { promisify } from "node:util";
+import { makeVideo } from "../video-tools/makeVideo.js";
 import { getJobFolder, readJobJson, readJobJsonIfExists, writeJobJson } from "../viral-clip-detection/jobStorage.js";
 import { planKeepRanges } from "./tightenClip.js";
-
-const execFileAsync = promisify(execFile);
 
 /*
   Hook Overlay, Step 1: cut one clip out of the uploaded video.
@@ -31,7 +28,7 @@ export function getCutsFileName(rank) {
 }
 
 // Tightening is on unless TIGHTEN_CLIPS is set to off, false, no or 0.
-function isTighteningOn() {
+export function isTighteningOn() {
   return !["off", "false", "no", "0"].includes((process.env.TIGHTEN_CLIPS ?? "").trim().toLowerCase());
 }
 
@@ -95,8 +92,8 @@ export async function cutClip(jobId, rank) {
       "-pix_fmt", "yuv420p", // the picture format every browser can play
       "-c:a", "aac",
       "-movflags", "+faststart",
-      clipPath,
     ],
+    clipPath,
     "The clip could not be cut from this video.",
   );
 
@@ -108,9 +105,9 @@ export async function cutClip(jobId, rank) {
 
 // Runs ffmpeg. Arguments go in as a list, never one command string,
 // so unusual characters in file names can't change the command.
-async function runFfmpeg(args, failureMessage) {
+async function runFfmpeg(args, outputPath, failureMessage) {
   try {
-    await execFileAsync("ffmpeg", args);
+    await makeVideo(args, outputPath);
   } catch (error) {
     if (error.code === "ENOENT") {
       throw new Error("ffmpeg was not found. Check that FFmpeg is installed and on the PATH.");

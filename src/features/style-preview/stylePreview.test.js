@@ -58,11 +58,11 @@ test("the caption of a moment is the one being spoken, and nothing is shown in t
 });
 
 test("any hook look goes with any caption look: the hook is near the top, the caption lower down, and 'no captions' paints no caption", () => {
-  assert.equal(CAPTION_STYLE_PRESETS.length, 10);
-  assert.equal(HOOK_STYLE_PRESETS.length, 10);
+  assert.equal(CAPTION_STYLE_PRESETS.length, 15);
+  assert.equal(HOOK_STYLE_PRESETS.length, 8);
   const speaking = (DEMO.words[1].start + DEMO.words[1].end) / 2;
   CAPTION_STYLE_PRESETS.forEach(({ id: captionId }, index) => {
-    const hookId = HOOK_STYLE_PRESETS[index].id; // each caption look is tried with a different hook look
+    const hookId = HOOK_STYLE_PRESETS[index % HOOK_STYLE_PRESETS.length].id; // the caption looks are tried with different hook looks
     const timeline = buildPreviewTimeline({ captionStyle: captionId, words: DEMO.words, width: W, height: H });
     const withBoth = inkOf((ctx) => paintPreviewFrame(ctx, { timeline, hookStyle: hookId, hookText: DEMO.hook, width: W, height: H, t: speaking }));
     assert.ok(withBoth.count > 800, `${captionId} + ${hookId} paint something`);
@@ -71,7 +71,7 @@ test("any hook look goes with any caption look: the hook is near the top, the ca
   });
   for (const { id } of HOOK_STYLE_PRESETS) {
     const noCaptions = inkOf((ctx) => paintPreviewFrame(ctx, { timeline: null, hookStyle: id, hookText: DEMO.hook, width: W, height: H, t: speaking }));
-    assert.ok(noCaptions.bottom < H * 0.35, `${id} without captions only has the hook`);
+    assert.ok(noCaptions.bottom < H * 0.45, `${id} without captions only has the hook`);
     const afterHook = inkOf((ctx) => paintPreviewFrame(ctx, { timeline: null, hookStyle: id, hookText: DEMO.hook, width: W, height: H, t: 4.5 }));
     assert.equal(afterHook.count, 0, `${id} hook is gone after 3 seconds`);
   }
@@ -90,7 +90,7 @@ test("the old hook ids still draw the matching new look", () => {
 test("every tile paints its style at its real place, inside the 9:16 picture", () => {
   const W = 240, H = 426;
   const tiles = [...CAPTION_STYLE_PRESETS.map(({ id }) => ["caption", id]), ...HOOK_STYLE_PRESETS.map(({ id }) => ["hook", id])];
-  assert.equal(tiles.length, 20);
+  assert.equal(tiles.length, 23);
   for (const [kind, styleId] of tiles) {
     const canvas = createCanvas(W, H);
     const ctx = canvas.getContext("2d");

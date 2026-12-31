@@ -1,7 +1,7 @@
 // Automatic tests for making a clip's vertical video: step order, status, "Try again", and a real render. Run them with:  node --test
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 import { getJobFolder, writeJobJson } from "../viral-clip-detection/jobStorage.js";
@@ -104,6 +104,82 @@ test("with no face to follow, the window stays in one place", async () => {
     await renderReframe(jobId, 1);
     const size = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", path.join(folder, "reframe-1.mp4")]).toString().trim();
     assert.equal(size, "720,1280");
+  });
+});
+
+// Red on the left, blue on the right, as two people would be. The top box starts on the left one, then they swap.
+test("the real render stacks two boxes, and swaps them when the speaker changes", async () => {
+  await withTempJob(async (jobId) => {
+    const folder = getJobFolder(jobId);
+    execFileSync("ffmpeg", [
+      "-v", "error",
+      "-f", "lavfi", "-i", "color=c=red:s=320x360:r=25:d=4",
+      "-f", "lavfi", "-i", "color=c=blue:s=320x360:r=25:d=4",
+      "-filter_complex", "[0][1]hstack",
+      "-c:v", "libx264", "-pix_fmt", "yuv420p",
+      path.join(folder, "clip-1.mp4"),
+    ]);
+    const red = { box: { x: 20, y: 40, width: 270, height: 240 } };
+    const blue = { box: { x: 350, y: 40, width: 270, height: 240 } };
+    await writeJobJson(jobId, "reframe-1.json", {
+      mode: "tracked",
+      crop: { width: 202, height: 360 },
+      keyframes: [{ t: 0, x: 0, y: 0 }],
+      fitSegments: [],
+      splitSegments: [{ start: 0, end: 2, top: red, bottom: blue }, { start: 2, end: 4, top: blue, bottom: red }],
+    });
+
+    await renderReframe(jobId, 1);
+
+    // One pixel for the top half and one for the bottom half of the picture at `second`, as "red" or "blue".
+    const halvesAt = (second) => {
+      const pixels = execFileSync("ffmpeg", ["-v", "error", "-ss", String(second), "-i", path.join(folder, "reframe-1.mp4"), "-frames:v", "1", "-vf", "scale=1:2:flags=area", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]);
+      return [0, 3].map((at) => (pixels[at] > pixels[at + 2] ? "red" : "blue"));
+    };
+    assert.deepEqual(halvesAt(1), ["red", "blue"]);
+    assert.deepEqual(halvesAt(3), ["blue", "red"]);
+  });
+});
+
+// The app's FFmpeg freezes when a "crop" is resized while the video is made, so each box size must have boxes of its own.
+test("boxes of two sizes each get their own pair, and no command ever resizes a box", async () => {
+  await withTempJob(async (jobId) => {
+    const folder = getJobFolder(jobId);
+    execFileSync("ffmpeg", [
+      "-v", "error",
+      "-f", "lavfi", "-i", "color=c=red:s=320x360:r=25:d=3",
+      "-f", "lavfi", "-i", "color=c=blue:s=320x360:r=25:d=3",
+      "-filter_complex", "[0][1]hstack",
+      "-c:v", "libx264", "-pix_fmt", "yuv420p",
+      path.join(folder, "clip-1.mp4"),
+    ]);
+    const small = (x) => ({ box: { x, y: 40, width: 270, height: 240 } });
+    const big = (x) => ({ box: { x, y: 20, width: 306, height: 272 } });
+    await writeJobJson(jobId, "reframe-1.json", {
+      mode: "tracked",
+      crop: { width: 202, height: 360 },
+      keyframes: [{ t: 0, x: 0, y: 0 }],
+      fitSegments: [],
+      splitSegments: [
+        { start: 0, end: 1, top: small(20), bottom: small(350) },
+        { start: 1, end: 2, top: big(330), bottom: big(4) },
+        { start: 2, end: 3, top: small(350), bottom: small(20) }, // the first size again, the other way round
+      ],
+    });
+
+    await renderReframe(jobId, 1);
+
+    const halvesAt = (second) => {
+      const pixels = execFileSync("ffmpeg", ["-v", "error", "-ss", String(second), "-i", path.join(folder, "reframe-1.mp4"), "-frames:v", "1", "-vf", "scale=1:2:flags=area", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]);
+      return [0, 3].map((at) => (pixels[at] > pixels[at + 2] ? "red" : "blue"));
+    };
+    assert.deepEqual(halvesAt(0.5), ["red", "blue"]);
+    assert.deepEqual(halvesAt(1.5), ["blue", "red"]);
+    assert.deepEqual(halvesAt(2.5), ["blue", "red"]);
+
+    const commandFiles = (await readdir(folder)).filter((name) => /^reframe-1-(top|bottom).*\.cmd$/.test(name));
+    assert.equal(commandFiles.length, 4); // top and bottom, for each of the two sizes
+    for (const name of commandFiles) assert.doesNotMatch(await readFile(path.join(folder, name), "utf8"), / [wh] \d/);
   });
 });
 

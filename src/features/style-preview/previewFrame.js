@@ -41,7 +41,7 @@ export function paintPreviewFrame(ctx, { timeline, hookStyle, hookText, width, h
   const hookPreset = hookPresetOf(hookStyle);
   if (hookPreset) {
     const opacity = hookOpacityAt(t, hookPreset.seconds);
-    if (opacity > 0) paintTextBlock(ctx, { ...hookBlock({ text: hookText, hookLine: hookPreset, width, height }), opacity });
+    if (opacity > 0) paintTextBlock(ctx, { ...hookBlock({ ctx, text: hookText, hookLine: hookPreset, width, height }), opacity });
   }
   const frame = frameAt(timeline, t);
   if (frame) {
@@ -69,9 +69,10 @@ export function paintTileFrame(ctx, { kind, styleId, width, height, zoom = TILE_
   if (kind === "hook") {
     const preset = hookPresetOf(styleId);
     if (!preset) return;
-    const block = hookBlock({ text: TILE_HOOK_TEXT, hookLine: preset, width, height });
-    // a hook has no fixed place (the user picks Top, Middle or Bottom), so its tile shows only the style, in the middle
-    paintTextBlock(ctx, { ...block, y: height / 2, fontSize: block.fontSize * zoom });
+    // a hook has no fixed place (it goes where there is no face), so its tile shows only the style, in the middle, on two lines
+    const maxFontSize = (preset.font.sizePercent / 100) * height * zoom;
+    const block = hookBlock({ ctx, text: TILE_HOOK_TEXT, hookLine: preset, width, height, lineCount: 2, maxFontSize, maxHeight: height * 0.88 });
+    paintTextBlock(ctx, { ...block, y: height / 2 });
     return;
   }
   const timeline = buildPreviewTimeline({ captionStyle: styleId, words: TILE_CAPTION_WORDS, width, height });

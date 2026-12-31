@@ -1,9 +1,13 @@
 import { execFile } from "node:child_process";
+import path from "node:path";
 import { promisify } from "node:util";
 import { checkGroqKey, isGroqUnavailable, postToGroq } from "./groqRequest.js";
 import { readStatus, writeStatus } from "./jobStatus.js";
 import { getJobFolder, readJobJson, writeJobJson } from "./jobStorage.js";
+import { correctSentenceStarts } from "./sentenceStarts.js";
+import { splitAtSentenceEnds } from "./splitSentences.js";
 import { cleanWordTimes, readWords } from "./transcriptWords.js";
+import { withWavLevels } from "./wavLevels.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -69,7 +73,9 @@ const NO_SPEECH = /^(\s|\[[^\]]*\]|\([^)]*\)|♪)*$/;
      Segments with no words, or with a few words stretched over a long silence, are left out.
   4. The same answer also has "words": every word with its own start and end time, kept in the same way
      (see transcriptWords.js). Captions need them; the later detection steps only use the segments.
-  5. The result is saved as transcript.json in the job folder.
+  5. A segment with a sentence ending in its middle is cut there (see splitSentences.js).
+  6. The start of each sentence is checked against the audio and corrected (see sentenceStarts.js).
+  7. The result is saved as transcript.json in the job folder.
 
   `maxPieceSeconds`, `searchSeconds`, `maxWaitSeconds` and `sleepSeconds` are only there so the automatic tests can use short audio and not really wait.
 */
@@ -107,7 +113,10 @@ export async function transcribeAudio(
     throw new NoSpeechError("No speech was found in this video.");
   }
 
-  const transcript = { language: language ?? detectedLanguage, segments, words: cleanWordTimes(words) };
+  const sentences = splitAtSentenceEnds(segments, words);
+  // Groq's sentence and first-word times can be off, which cut off first words. The audio itself settles it.
+  const corrected = await withWavLevels(path.join(jobFolder, audioFileName), (readLevels) => correctSentenceStarts(sentences, words, readLevels));
+  const transcript = { language: language ?? detectedLanguage, segments: corrected.segments, words: cleanWordTimes(corrected.words) };
   await writeJobJson(jobId, "transcript.json", transcript);
   return transcript;
 }

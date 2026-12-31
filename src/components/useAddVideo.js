@@ -3,62 +3,61 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { addVideoFile, addVideoFromLink } from "@/features/add-video/addVideo";
+import { friendlyVideoTitle } from "@/features/video-title/videoTitle";
 import { checkVideoLink } from "@/features/video-link/linkRules";
 import { getVideoFileError } from "@/features/viral-clip-detection/uploadRules";
 
 /*
-  Adding a video from a page that is not the tool itself (the landing page, the dashboard): the link is checked, the video is
-  downloaded or uploaded right there with a progress message, and then the visitor goes to the tool's "choose the look" step
-  (/create?job=…), so nothing is asked twice.
-  `state` is { status: "idle" | "busy" | "error", message, percent } (percent is null until the real percentage is known).
+  Adding a video from the dashboard: the link or file is checked, the video is downloaded or uploaded right there, and then the
+  visitor goes to the tool's "choose the look" step (/create?job=…), so nothing is asked twice.
+  `adding` is the loading screen's first step while that is going on, as Progress.jsx takes it ({ percent: 0, step: 0, title?,
+  note }), otherwise null. The note says how far the download or upload is. `waiting` is set while the server has not answered a
+  link yet: the button says "Starting" and the page stays as it is (`atOnce` shows the loading screen without that wait).
+  addLink and addFile throw an Error whose text is plain language, ready to show.
 */
 export function useAddVideo() {
   const router = useRouter();
-  const [state, setState] = useState({ status: "idle", message: "", percent: null });
-  const busy = state.status === "busy";
+  const [adding, setAdding] = useState(null);
 
-  async function run(work, startMessage) {
-    setState({ status: "busy", message: startMessage, percent: null });
+  const show = (note, more) => setAdding({ percent: 0, step: 0, note, ...more });
+
+  async function run(work) {
     try {
-      const { jobId, label } = await work();
-      setState({ status: "busy", message: "Done. Opening the next step", percent: 100 });
-      router.push(`/create?job=${encodeURIComponent(jobId)}&label=${encodeURIComponent(label)}`);
+      const { jobId, label: title } = await work();
+      show("Opening the next step", { title });
+      router.push(`/create?job=${encodeURIComponent(jobId)}&label=${encodeURIComponent(title)}`);
     } catch (error) {
-      setState({ status: "error", message: error.message, percent: null });
+      setAdding(null);
+      throw error;
     }
   }
 
-  function addLink(link) {
-    if (busy) return;
+  async function addLink(link, { atOnce = false } = {}) {
     const checked = checkVideoLink(link);
-    if (checked.error) {
-      setState({ status: "error", message: checked.error, percent: null });
-      return;
-    }
-    run(
-      () =>
-        addVideoFromLink(
-          checked.url,
-          (percent) => setState({ status: "busy", message: `Downloading the video, ${percent}%`, percent }),
-          () => setState({ status: "busy", message: "Checking your video", percent: null }),
-        ),
-      "Looking up the video",
+    if (checked.error) throw new Error(checked.error);
+    show("Looking up the video", { waiting: !atOnce });
+    await run(() =>
+      addVideoFromLink(
+        checked.url,
+        (percent) => show(`Downloading ${percent}%`),
+        () => show("Checking your video"),
+      ),
     );
   }
 
-  function addFile(file) {
-    if (!file || busy) return;
-    const fileError = getVideoFileError(file.name, file.size);
-    if (fileError) {
-      setState({ status: "error", message: fileError, percent: null });
-      return;
-    }
-    run(() => addVideoFile(file), "Uploading and checking your video");
+  async function addFile(file) {
+    const problem = getVideoFileError(file.name, file.size);
+    if (problem) throw new Error(problem);
+    const note = (text) => show(text, { title: friendlyVideoTitle(file.name, Infinity) });
+    note("Uploading 0%");
+    await run(() =>
+      addVideoFile(
+        file,
+        (percent) => note(`Uploading ${percent}%`),
+        () => note("Checking your video"),
+      ),
+    );
   }
 
-  function clearError() {
-    if (state.status === "error") setState({ status: "idle", message: "", percent: null });
-  }
-
-  return { state, busy, addLink, addFile, clearError };
+  return { adding, addLink, addFile };
 }

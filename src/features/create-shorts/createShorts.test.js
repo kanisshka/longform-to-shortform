@@ -14,7 +14,7 @@ test("the looks picked for the video are saved, checked, and become the default 
   await withTempJob(async (jobId) => {
     assert.equal(await readShortsSettings(jobId), null);
     assert.equal(await getCaptionStyleId(jobId, 1), "bold-highlight"); // the usual defaults
-    assert.equal(await getHookStyleId(jobId, 1), "yellow-tag");
+    assert.equal(await getHookStyleId(jobId, 1), "yellow-pop");
 
     await saveShortsSettings(jobId, { captionStyle: "karaoke", hookStyle: "loud-comic" });
     assert.deepEqual(await readShortsSettings(jobId), { captionStyle: "karaoke", hookStyle: "loud-comic", hookPosition: "middle", captionPosition: "bottom" });
@@ -33,7 +33,7 @@ test("a clip's own pick wins over the video's pick, and unknown looks are refuse
     await writeJobJson(jobId, "final-2-captions.json", { style: "clean-minimal" });
     await writeJobJson(jobId, "final-2-hookstyle.json", { style: "orange-pill" });
     assert.equal(await getCaptionStyleId(jobId, 2), "clean-minimal");
-    assert.equal(await getHookStyleId(jobId, 2), "orange-pill");
+    assert.equal(await getHookStyleId(jobId, 2), "red-alert"); // the old id is turned into the nearest new look
     assert.equal(await getCaptionStyleId(jobId, 1), "karaoke"); // the other clips keep the video's pick
 
     await assert.rejects(saveShortsSettings(jobId, { captionStyle: "neon", hookStyle: "loud-comic" }), /caption style/);

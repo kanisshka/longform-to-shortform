@@ -1,0 +1,574 @@
+/* Login and dashboard. Everything is scoped, so it cannot change the rest of the app. */
+@import '../fonts.css';
+
+/* ---- both pages ---- */
+.ls-login,
+.ls-dash {
+  color-scheme: dark;
+  min-height: 100vh;
+  background: #0e0e10;
+  color: #f4f3ef;
+  font-family: 'Mona Sans', 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 400;
+  line-height: 1.5;
+  overflow-x: clip;
+}
+:is(.ls-login, .ls-dash),
+:is(.ls-login, .ls-dash) *,
+:is(.ls-login, .ls-dash) *::before,
+:is(.ls-login, .ls-dash) *::after {
+  box-sizing: border-box;
+}
+/* resets: in :where(), so that the styles of a component (a short's card, its edit window) always win over them */
+:where(.ls-login, .ls-dash) :where(button, input) {
+  letter-spacing: normal;
+  font: inherit;
+}
+:where(.ls-login, .ls-dash) button {
+  cursor: pointer;
+  color: inherit;
+}
+:where(.ls-login, .ls-dash) button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+:where(.ls-login, .ls-dash) :where(h1, h2, p) {
+  margin: 0;
+}
+:is(.ls-login, .ls-dash) :focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+:is(.ls-login, .ls-dash) input::placeholder {
+  color: #a3a3aa;
+  opacity: 1;
+}
+
+/* buttons and fields */
+:is(.ls-login, .ls-dash) .main {
+  background: #f4f3ef;
+  color: #111113;
+  border: 0;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+:is(.ls-login, .ls-dash) .main:hover {
+  background: #fff;
+  color: #111113;
+}
+:is(.ls-login, .ls-dash) .main:active {
+  background: #d9d8d3;
+}
+:is(.ls-login, .ls-dash) .second {
+  background: #2a2a2f;
+  border: 0;
+  transition: background 0.15s;
+}
+:is(.ls-login, .ls-dash) .second:hover {
+  background: #36363c;
+}
+:is(.ls-login, .ls-dash) .field {
+  transition: border-color 0.15s;
+}
+:is(.ls-login, .ls-dash) .field:focus {
+  outline: none;
+  border-color: #f4f3ef !important;
+}
+
+/* text */
+:is(.ls-login, .ls-dash) .title {
+  font-size: clamp(30px, 3.1vw, 44px);
+  line-height: 1.06;
+  font-weight: 500;
+  font-stretch: 108%;
+  letter-spacing: -0.035em;
+}
+:is(.ls-login, .ls-dash) .lead {
+  font-size: 17px;
+  color: #b9b9bf;
+}
+:is(.ls-login, .ls-dash) .sub {
+  font-size: 15px;
+  color: #a3a3aa;
+}
+:is(.ls-login, .ls-dash) .alert {
+  font-size: 15px;
+  color: #ffb4a0;
+}
+/* the logo with the name, as a link */
+:is(.ls-login, .ls-dash) .brand {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: #f4f3ef;
+  font-family: Archivo, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* ---- login ---- */
+.ls-login {
+  font-size: 17px;
+}
+.ls-login a {
+  color: #f4f3ef;
+  text-decoration: underline;
+  text-decoration-color: #77777f;
+  text-underline-offset: 4px;
+}
+.ls-login a:hover {
+  color: #fff;
+  text-decoration-color: #fff;
+}
+.ls-login .title {
+  font-size: clamp(38px, 3.6vw, 52px);
+  line-height: 1.02;
+}
+.ls-login .tab {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 500;
+  background: transparent;
+  color: #fff;
+}
+.ls-login .tab[aria-pressed='true'] {
+  background: #f4f3ef;
+  color: #111113;
+}
+.ls-login .btn {
+  min-height: clamp(44px, 7.5vh, 54px);
+  border-radius: 11px;
+  font-weight: 600;
+}
+.ls-login .full {
+  width: 100%;
+}
+.ls-login .rule {
+  flex: 1;
+  height: 1px;
+  background: #2a2a2f;
+}
+.ls-login.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.ls-login .strip {
+  position: relative;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.ls-login .strip:active {
+  cursor: grabbing;
+}
+.ls-login .strip > * {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Beside each other, the two halves are exactly one window tall: the page does not scroll. On a window too short even for
+   the tightened form, only its column scrolls, and the strip stays where it is. */
+@media (min-width: 900px) {
+  .ls-login.page {
+    height: 100vh;
+    height: 100dvh;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .ls-login .side {
+    min-height: 0 !important;
+    overflow-y: auto;
+  }
+}
+@media (max-width: 899px) {
+  .ls-login.page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ls-login .side {
+    min-height: 0 !important;
+    padding-bottom: 36px !important;
+  }
+  .ls-login .strip {
+    height: 300px;
+  }
+}
+
+/* ---- dashboard ---- */
+.ls-dash {
+  font-size: 16px;
+}
+:where(.ls-dash) a {
+  color: #c6c6cb;
+  text-decoration: none;
+}
+:where(.ls-dash) a:hover {
+  color: #fff;
+}
+.ls-dash .main,
+.ls-dash .second {
+  border-radius: 9px;
+}
+.ls-dash .second {
+  font-weight: 500;
+}
+.ls-dash .title {
+  text-wrap: balance;
+}
+.ls-dash .head {
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: -0.018em;
+}
+.ls-dash .block {
+  margin-top: clamp(44px, 5vw, 72px);
+}
+.ls-dash .link {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  text-decoration: underline;
+  text-decoration-color: #77777f;
+  text-underline-offset: 5px;
+}
+.ls-dash a.link {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+}
+.ls-dash .link:hover {
+  text-decoration-color: #fff;
+}
+
+/* a short's edit window, opened on Favorites: spaced as on the shorts page, so it is no taller */
+.ls-dash dialog {
+  line-height: normal;
+}
+
+/* the sidebar */
+.ls-dash.app {
+  display: flex;
+}
+.ls-dash .rail {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  align-self: flex-start;
+  transition: width 0.3s cubic-bezier(0.3, 0, 0.1, 1);
+}
+.ls-dash .nav {
+  border: 0;
+  border-radius: 9px;
+  background-color: transparent;
+  transition: background 0.15s;
+}
+.ls-dash .nav:hover {
+  background-color: #1d1d21;
+}
+.ls-dash .nav[aria-current='page'] {
+  background-color: #f4f3ef;
+  color: #111113;
+}
+.ls-dash .item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 46px;
+  padding: 0 12px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* adding a video */
+.ls-dash .box {
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.ls-dash .box:focus-within {
+  border-color: #8a8a92 !important;
+}
+.ls-dash .box input:focus-visible {
+  outline: none;
+}
+.ls-dash .pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+}
+.ls-dash .go {
+  flex: none;
+  min-height: 56px;
+  padding: 0 clamp(16px, 2vw, 28px);
+}
+.ls-dash .lk {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  color: #fff;
+}
+.ls-dash .half {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(22px, 2.6vw, 38px);
+}
+.ls-dash .half + .half {
+  border-left: 1px solid #2f2f35;
+}
+
+/* one card for each long video */
+.ls-dash .cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  align-items: start;
+  gap: 30px 20px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ls-dash .video a {
+  display: block;
+  color: #f4f3ef;
+}
+.ls-dash .video .wide {
+  display: block;
+  transition: box-shadow 0.15s;
+}
+.ls-dash .video a:hover .wide {
+  box-shadow:
+    0 0 0 2px #0e0e10,
+    0 0 0 4px #77777f;
+}
+.ls-dash .tag {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(10, 10, 12, 0.78);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ls-dash .name,
+.ls-dash .about {
+  display: block;
+  padding-right: 44px; /* the bin sits there */
+  overflow-wrap: anywhere;
+}
+.ls-dash .name {
+  margin-top: 12px;
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 500;
+}
+.ls-dash .about {
+  margin-top: 4px;
+}
+.ls-dash .bin {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #a3a3aa;
+}
+.ls-dash .bin:hover {
+  background: #1d1d21;
+  color: #ffb4a0;
+}
+.ls-dash .confirm {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  aspect-ratio: 16/9;
+  padding: 16px;
+  border-radius: 9px;
+  background: rgba(14, 14, 16, 0.9);
+  text-align: center;
+}
+.ls-dash .confirm button {
+  min-height: 40px;
+  padding: 0 18px;
+}
+
+/* the example: one long video beside its shorts */
+.ls-dash .row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 20px;
+}
+.ls-dash .wide {
+  flex: 1.7778 1 0;
+  min-width: 0;
+  position: relative;
+  aspect-ratio: 16/9;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #1a1a1d;
+}
+.ls-dash .fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ls-dash .bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 16px 15px;
+  background: linear-gradient(transparent, rgba(10, 10, 12, 0.74));
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.ls-dash .track {
+  position: relative;
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.3);
+}
+.ls-dash .mark {
+  position: absolute;
+  width: 4%;
+  border-radius: 3px;
+  transition: all 0.25s;
+}
+.ls-dash .short {
+  flex: 0.5625 1 0;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.ls-dash .pic {
+  display: block;
+  position: relative;
+  aspect-ratio: 9/16;
+  border-radius: 9px;
+  overflow: hidden;
+  container-type: inline-size;
+  background: #1a1a1d;
+}
+.ls-dash .words {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  top: 62%;
+  text-align: center;
+  font-family: Montserrat, sans-serif;
+  font-weight: 900;
+  font-size: 12cqw;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
+}
+/* a page that is not written yet */
+.ls-dash.soon {
+  display: flex;
+  flex-direction: column;
+  padding: 28px clamp(20px, 4vw, 60px);
+}
+.ls-dash.soon main {
+  margin: auto;
+  text-align: center;
+}
+
+@media (max-width: 899px) {
+  .ls-dash.app {
+    flex-direction: column;
+  }
+  .ls-dash .rail {
+    position: static;
+    height: auto;
+    align-self: auto;
+    width: auto !important;
+    flex-direction: row !important;
+    align-items: center;
+    min-height: 0 !important;
+    padding: 10px 14px !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid #222226;
+  }
+  .ls-dash .rail nav {
+    flex-direction: row !important;
+    margin: 0 0 0 auto !important;
+  }
+  .ls-dash .rail nav svg {
+    display: none;
+  }
+  .ls-dash .fold,
+  .ls-dash .low {
+    display: none !important;
+  }
+  .ls-dash .row {
+    flex-wrap: wrap;
+  }
+  .ls-dash .row .wide {
+    flex: 0 0 100%;
+  }
+  .ls-dash .start {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .ls-dash .half + .half {
+    border-left: 0;
+    border-top: 1px solid #2f2f35;
+  }
+  .ls-dash .row .short {
+    flex: 0 0 calc((100% - 24px) / 3);
+  }
+  .ls-dash .up span {
+    display: none;
+  }
+  .ls-dash .up {
+    padding: 0 17px !important;
+  }
+  .ls-dash .box:not(.start) .lk {
+    padding: 0 8px !important;
+    font-size: 16px !important;
+  }
+}
+/* phones: the three pages take their own row under the logo */
+@media (max-width: 479px) {
+  .ls-dash .rail {
+    flex-wrap: wrap;
+  }
+  .ls-dash .rail nav {
+    flex: 1 0 100%;
+    justify-content: space-between;
+    margin: 6px 0 0 !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ls-login *,
+  .ls-dash * {
+    transition: none !important;
+  }
+}

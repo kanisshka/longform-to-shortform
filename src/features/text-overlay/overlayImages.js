@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
+import { makeVideo } from "../video-tools/makeVideo.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -46,8 +47,7 @@ export async function drawFrames({ jobFolder, sourceFileName, outputFileName, fr
       "-map", "[v]", "-map", "0:a?",
       ...ENCODE, "-crf", String(crf),
       "-t", String(duration),
-      outputFileName,
-    ]);
+    ], outputFileName);
   } finally {
     await rm(workFolder, { recursive: true, force: true });
     await rm(path.join(jobFolder, `${path.basename(workFolder)}.txt`), { force: true });
@@ -71,8 +71,7 @@ export async function drawStill({ jobFolder, sourceFileName, outputFileName, png
       "-map", "[v]", "-map", "0:a?",
       ...ENCODE, "-crf", String(crf),
       "-t", String(duration),
-      outputFileName,
-    ]);
+    ], outputFileName);
   } finally {
     await rm(workFolder, { recursive: true, force: true });
   }
@@ -85,9 +84,9 @@ async function makeWorkFolder(jobFolder, workName) {
   return folder;
 }
 
-async function runFfmpeg(cwd, args) {
+async function runFfmpeg(cwd, args, outputFileName) {
   try {
-    await execFileAsync("ffmpeg", args, { cwd, maxBuffer: 10_000_000 });
+    await makeVideo(args, outputFileName, { cwd });
   } catch (error) {
     if (error.code === "ENOENT") throw new Error("ffmpeg was not found. Check that FFmpeg is installed and on the PATH.");
     throw error;

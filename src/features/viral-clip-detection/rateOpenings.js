@@ -1,3 +1,4 @@
+import { getJobPlan } from "../plans/planLimits.js";
 import { analyzeClips } from "../viral-score/computeViralScores.js";
 import { askGroq, BEST_SCORE, checkScore, UnusableAnswerError } from "./askGroq.js";
 import { isGroqUnavailable } from "./groqRequest.js";
@@ -63,12 +64,14 @@ Examples:
 export async function rateOpenings(jobId, { onProgress } = {}) {
   const { candidates } = await readJobJson(jobId, "candidates.json");
   const starts = narrowStarts(await listStarts(jobId, candidates));
+  const { maxShortsPerVideo } = await getJobPlan(jobId); // openings that cannot get a clip into these places are not asked about
 
   // `scoreLines` takes a list of opening lines and gives back their scores, in the same order.
   const judgeWith = (scoreLines) =>
     judgeMostPromisingFirst(starts, {
       judge: (batch) => scoreLines(batch.map(({ opening }) => opening)),
       maxJudged: MAX_OPENINGS,
+      maxClips: maxShortsPerVideo,
       batchSize: OPENINGS_PER_QUESTION,
       onProgress,
     });
