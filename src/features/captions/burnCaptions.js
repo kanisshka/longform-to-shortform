@@ -53,7 +53,8 @@ export async function burnCaptions(jobId, rank, { sourceFileName = getReframeVid
   if (edit && isValidEdit(words, edit.texts)) words = applyTextEdits(words, edit.texts);
   if (words.length === 0) return { captioned: false, reason: "Nobody speaks in this clip." };
 
-  const { width, height } = await readClipSize(path.join(jobFolder, sourceFileName));
+  // the note: a file made while the app runs, so the build must not guess which one and pack the whole project
+  const { width, height } = await readClipSize(path.join(/*turbopackIgnore: true*/ jobFolder, sourceFileName));
   const { lines, frames } = buildCaptionTimeline({ words, preset, width, height });
   // While two people are shown in two boxes, the captions sit on the line between them: the one place that covers neither face.
   const boxed = (await readJobJsonIfExists(jobId, getReframePlanFileName(rank)))?.splitSegments ?? [];

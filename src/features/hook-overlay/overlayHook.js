@@ -29,6 +29,8 @@ export function getHookVideoFileName(rank) {
 */
 export async function overlayHook(jobId, rank, { sourceFileName = getClipFileName(rank), outputFileName = getHookVideoFileName(rank), cover = false } = {}) {
   const jobFolder = getJobFolder(jobId);
+  // These files are made while the app runs. Without the note the build cannot tell which are meant and packs the whole project.
+  const inJob = (name) => path.join(/*turbopackIgnore: true*/ jobFolder, name);
   const styleId = await getHookStyleId(jobId, rank);
   if (cover) {
     // no hook look picked: the cover is the best picture without text
@@ -38,14 +40,14 @@ export async function overlayHook(jobId, rank, { sourceFileName = getClipFileNam
   }
   if (styleId === HOOK_OFF) {
     // "No hook": nothing is drawn, the video is passed on as it is.
-    await copyFile(path.join(jobFolder, sourceFileName), path.join(jobFolder, outputFileName));
-    const { size } = await stat(path.join(jobFolder, outputFileName));
+    await copyFile(inJob(sourceFileName), inJob(outputFileName));
+    const { size } = await stat(inJob(outputFileName));
     return { videoFileName: outputFileName, sizeBytes: size };
   }
   const { hooks, chosen } = await readJobJson(jobId, getHooksFileName(rank));
   const hookLine = hookPresetOf(styleId); // the look has the font, colours, position and seconds of a hook line
 
-  const { width, height } = await readClipSize(path.join(jobFolder, sourceFileName));
+  const { width, height } = await readClipSize(inJob(sourceFileName));
   try {
     await drawStill({
       jobFolder,
@@ -60,6 +62,6 @@ export async function overlayHook(jobId, rank, { sourceFileName = getClipFileNam
     throw new Error("The hook could not be drawn on the clip.", { cause: error });
   }
 
-  const { size } = await stat(path.join(jobFolder, outputFileName));
+  const { size } = await stat(inJob(outputFileName));
   return { videoFileName: outputFileName, sizeBytes: size };
 }

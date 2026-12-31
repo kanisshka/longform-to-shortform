@@ -1,5 +1,4 @@
 import path from "node:path";
-import * as ort from "onnxruntime-node";
 
 /*
   AI Reframe: finds faces in a picture with YuNet, a small face-detection model (MIT licence, from OpenCV).
@@ -14,10 +13,15 @@ const STRIDES = [8, 16, 32];
 const MIN_SCORE = 0.6; // below this, a "face" is probably not one
 const MAX_OVERLAP = 0.3; // two boxes that overlap more than this are the same face
 
+// ONNX Runtime is loaded when first used, never when a file is imported: the server must be able to start and show pages
+// on a host that cannot run it (Cloudflare Workers).
+let library = null;
+export const loadOrt = async () => (library ??= await import("onnxruntime-node"));
+
 let sessionPromise = null; // the model is loaded once and kept, because loading takes longer than using it
 
 function getSession() {
-  sessionPromise ??= ort.InferenceSession.create(MODEL_PATH).catch((error) => {
+  sessionPromise ??= loadOrt().then((ort) => ort.InferenceSession.create(MODEL_PATH)).catch((error) => {
     sessionPromise = null;
     throw new Error("The face detection model could not be loaded. Check that models/face_detection_yunet_2023mar.onnx exists.", { cause: error });
   });
@@ -31,6 +35,7 @@ function getSession() {
 */
 export async function findFaces(bgr) {
   const session = await getSession();
+  const ort = await loadOrt();
 
   // The model wants the colours as three separate layers (all blues, then all greens, then all reds).
   const pixels = MODEL_SIZE * MODEL_SIZE;

@@ -1,4 +1,4 @@
-import { createCanvas } from "@napi-rs/canvas";
+import { canvasLibrary } from "./canvasLibrary.js";
 import { registerBundledFonts } from "./fonts.js";
 import { paintTextBlock } from "./paintTextBlock.js";
 
@@ -9,7 +9,7 @@ import { paintTextBlock } from "./paintTextBlock.js";
 */
 export function drawTextBlock({ width, height, ...block }) {
   registerBundledFonts();
-  const canvas = createCanvas(width, height);
+  const canvas = canvasLibrary().createCanvas(width, height);
   paintTextBlock(canvas.getContext("2d"), block);
   return canvas.encode("png");
 }
