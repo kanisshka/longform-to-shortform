@@ -1,0 +1,34 @@
+// Cloudflare Workers settings for deploying this Next.js app with OpenNext (@opennextjs/cloudflare).
+// Docs: https://opennext.js.org/cloudflare and https://developers.cloudflare.com/workers/wrangler/configuration/
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+
+  // Must match the Worker's name in the Cloudflare dashboard.
+  "name": "longform-to-shortform",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+
+  // The built pages, images and other static files.
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+
+  // OpenNext calls the Worker itself (for caching). The service must be this Worker's own name, as above.
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "longform-to-shortform"
+    }
+  ],
+
+  // Keep the variables set in the Cloudflare dashboard (Settings > Variables and Secrets) when deploying.
+  // Without this, every deploy removes dashboard variables that are not listed in this file.
+  // Secrets (GROQ_API_KEY, SUPABASE_SECRET_KEY) are always kept: add them as type "Secret".
+  "keep_vars": true,
+
+  "observability": {
+    "enabled": true
+  }
+}
