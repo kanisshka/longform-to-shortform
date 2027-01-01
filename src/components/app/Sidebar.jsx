@@ -25,7 +25,7 @@ const NAV = [
 
 export default function Sidebar({ view, go, links = {} }) {
   const [open, setOpen] = useState(true);
-  const { account, line, offers, popup, close } = usePlan();
+  const { account, line, offers, testing, popup, take, close } = usePlan();
 
   return (
     <aside
@@ -111,7 +111,7 @@ export default function Sidebar({ view, go, links = {} }) {
           {open && <span>Settings</span>}
         </button>
       </div>
-      {popup && account && offers?.length > 0 && <UpgradeDialog account={account} offers={offers} popup={popup} onClose={close} />}
+      {popup && account && offers?.length > 0 && <UpgradeDialog account={account} offers={offers} testing={testing} popup={popup} onChoose={take} onClose={close} />}
     </aside>
   );
 }

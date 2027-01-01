@@ -61,18 +61,16 @@ export function minutesWords(minutes) {
   return minutes >= 120 && minutes % 60 === 0 ? `${minutes / 60} hours` : `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
 }
 
-// What a paid plan's card says, from the plan's own numbers: on the pricing page and in the upgrade pop-up.
-export function planLines(plan) {
-  const [each, what] = plan.maxVideoMinutes >= 60 ? [60, "one-hour videos"] : [20, "videos of 20 minutes"];
-  return [
-    plan.minutesPerMonth && `${plan.minutesPerMonth} minutes of long video a month`,
-    plan.minutesPerMonth && `That’s about ${Math.floor(plan.minutesPerMonth / each)} ${what}`,
+// What a paid plan's card says, from the plan's own numbers: on the pricing page and in the plans pop-up. The minutes are
+// said first and in bold; the rest is the ticked list.
+export const planMinutes = (plan) => (plan.minutesPerMonth ? `${plan.minutesPerMonth} minutes of long video a month` : null);
+export const planFeatures = (plan) =>
+  [
     `Videos up to ${minutesWords(plan.maxVideoMinutes)}`,
     plan.shortsText,
     plan.watermark ? "Our logo on your shorts" : "No logo on your shorts",
     `Kept for ${keptFor(plan.keepHours)}`,
   ].filter(Boolean);
-}
 
 // The plans this person can move up to: the ones on the pricing page that cost more than theirs.
 export const offersFor = (plans, current) => plans.filter((plan) => plan.listed && plan.id !== TRIAL && plan.price > current.price);
@@ -80,7 +78,7 @@ export const offersFor = (plans, current) => plans.filter((plan) => plan.listed 
 // Nothing left: the trial's video is used, or this month's minutes are.
 export const usedUp = ({ videosLeft, minutesLeft }) => videosLeft === 0 || (minutesLeft !== null && minutesLeft < 1);
 
-// Is this message one of whyNot's refusals below? Then a bigger plan is the way on, so the upgrade pop-up opens with it.
+// Is this message one of whyNot's refusals below? Then a bigger plan is the way on, so an Upgrade button is shown with it.
 export const isPlanRefusal = (message) => /used your free trial|used all your minutes|plan, videos can be up to|^On the free trial|left this month, and/.test(message);
 
 // Why this account may not add a video of this length, as a plain sentence, or null when it may. Without `seconds` (the
@@ -88,7 +86,7 @@ export const isPlanRefusal = (message) => /used your free trial|used all your mi
 export function whyNot(account, seconds) {
   if (!account) return null;
   const { plan, videosLeft, minutesLeft } = account;
-  if (videosLeft === 0) return "You've used your free trial. Paid plans are coming soon.";
+  if (videosLeft === 0) return "You've used your free trial. Upgrade to keep making shorts.";
   if (minutesLeft !== null && minutesLeft < 1) return "You've used all your minutes for this month.";
   if (!(seconds > 0)) return null;
 
@@ -103,11 +101,17 @@ export function whyNot(account, seconds) {
   return null;
 }
 
-// What is left, in words: in the sidebar and on the Settings page.
+// What is left, in words: in the sidebar and on the Settings page. "left" is said only once something has been used, so an
+// untouched plan does not sound half spent.
 export function leftWords({ plan, videosLeft, minutesLeft }) {
-  if (videosLeft !== null) return `${videosLeft} ${videosLeft === 1 ? "video" : "videos"} left`;
-  if (minutesLeft !== null) return `${Math.floor(minutesLeft)} of ${plan.minutesPerMonth} min left`;
-  return "no limits";
+  if (videosLeft !== null) {
+    if (videosLeft === 0) return "used up";
+    if (videosLeft !== plan.videosEver) return `${videosLeft} of ${plan.videosEver} videos left`;
+    return `${videosLeft} free ${videosLeft === 1 ? "video" : "videos"}`;
+  }
+  if (minutesLeft === null) return "no limits";
+  if (minutesLeft === plan.minutesPerMonth) return `${plan.minutesPerMonth} min this month`;
+  return `${Math.floor(minutesLeft)} of ${plan.minutesPerMonth} min left`;
 }
 
 // The one line in the sidebar.

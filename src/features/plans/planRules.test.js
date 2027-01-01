@@ -39,7 +39,7 @@ test("why a video is refused, in plain words", () => {
   assert.equal(whyNot(account("free")), null);
   assert.equal(whyNot(account("free"), 20 * 60), null);
   assert.equal(whyNot(account("free"), 34 * 60), "On the free trial, videos can be up to 20 minutes. This one is 34 minutes.");
-  assert.equal(whyNot(account("free", [row(5, { plan: "free" })])), "You've used your free trial. Paid plans are coming soon.");
+  assert.equal(whyNot(account("free", [row(5, { plan: "free" })])), "You've used your free trial. Upgrade to keep making shorts.");
   assert.equal(whyNot(account("starter"), 45 * 60), "On the Starter plan, videos can be up to 30 minutes. This one is 45 minutes.");
   assert.equal(whyNot(account("starter", [row(68)]), 25 * 60), "You have 12 minutes left this month, and this video is 25 minutes.");
   assert.equal(whyNot(account("starter", [row(79.5)])), "You've used all your minutes for this month.");
@@ -48,7 +48,9 @@ test("why a video is refused, in plain words", () => {
 });
 
 test("the sidebar's line and the way minutes are said", () => {
-  assert.equal(leftLine(account("free")), "Free trial · 1 video left");
+  assert.equal(leftLine(account("free")), "Free trial · 1 free video"); // nothing used, so nothing is "left"
+  assert.equal(leftLine(account("free", [row(3, { plan: "free" })])), "Free trial · used up");
+  assert.equal(leftLine(account("starter")), "Starter · 80 min this month");
   assert.equal(leftLine(account("starter", [row(35.4)])), "Starter · 44 of 80 min left");
   assert.equal(leftLine({ plan: { name: "Team" }, videosLeft: null, minutesLeft: null }), "Team · no limits");
   assert.deepEqual([minutesWords(1), minutesWords(60), minutesWords(90), minutesWords(120)], ["1 minute", "60 minutes", "90 minutes", "2 hours"]);

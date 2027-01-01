@@ -10,6 +10,23 @@ export async function myPlan() {
   return { account: null, line: null, offers: [] };
 }
 
+// Takes a plan without paying (testing only). Answers like myPlan; throws the server's sentence when it is refused.
+export async function choosePlan(plan) {
+  const response = await fetch("/api/plan", { method: "POST", body: JSON.stringify({ plan }) });
+  const answer = await response.json();
+  if (!response.ok) throw new Error(answer.error);
+  return answer;
+}
+
+// A plan picked on the home page before signing in: remembered in this tab until the tool opens.
+const CHOSEN = "clipscaler:chosen-plan";
+export const rememberPlan = (name) => sessionStorage.setItem(CHOSEN, name);
+export function takeChosenPlan() {
+  const name = sessionStorage.getItem(CHOSEN);
+  sessionStorage.removeItem(CHOSEN);
+  return name;
+}
+
 export const UPGRADE_EVENT = "upgrade";
 
 // Opens the upgrade pop-up from anywhere in the signed-in app (the sidebar listens). `reason`: why, when a video was refused.

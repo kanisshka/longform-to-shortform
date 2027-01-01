@@ -17,6 +17,10 @@ export class PlanLimit extends Error {
   userFacing = true;
 }
 
+// Testing only: with PLAN_TEST_MODE=on (.env.local) a plan can be chosen without paying, because there is no payment yet.
+// Never set it on the live site: anyone could take the biggest plan for free.
+export const planTesting = () => process.env.PLAN_TEST_MODE === "on";
+
 const NO_TABLE = new Set(["PGRST205", "42P01"]); // the second SQL file has not been run
 
 // The plans in the table, in their order. Null when the table has not been made: then nothing is limited.
@@ -56,6 +60,14 @@ export async function accountFor(userId, { db = adminSupabase(), exceptVideo, no
   const plan = plans.find(({ id }) => id === profile?.plan) ?? plans.find(({ id }) => id === TRIAL);
   const others = rows.filter((row) => row.video_id !== exceptVideo);
   return { plan, ...whatIsLeft(plan, others, now), working: others.some((row) => row.state === "held") };
+}
+
+// Puts an account on a plan without payment. Only while testing, and only a plan the pricing page shows.
+export async function choosePlan(userId, planId, { db = adminSupabase() } = {}) {
+  if (!planTesting()) throw new PlanLimit("Payment isn't set up yet.");
+  const plan = (await listPlans(db))?.find((one) => one.id === planId && one.listed);
+  if (!plan) throw new PlanLimit("That plan is not available.");
+  checked(await db.from("profiles").update({ plan: plan.id }).eq("id", userId));
 }
 
 const turns = new Map(); // user id -> the last start asked for

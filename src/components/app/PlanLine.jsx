@@ -1,6 +1,6 @@
 import styles from './PlanLine.module.css';
 
-// The person's plan in the sidebar ("Free trial · 1 video left"), with the way to a bigger one when there is one.
+// The person's plan in the sidebar ("Free trial · 1 free video"), with the way to a bigger one when there is one.
 export default function PlanLine({ line, onUpgrade }) {
   if (!line) return null;
   return (

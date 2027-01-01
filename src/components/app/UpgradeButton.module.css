@@ -1,0 +1,13 @@
+/* the Upgrade button on the tool's own pages, under the message that refused a video */
+.onTool {
+  display: block;
+  align-self: center;
+  margin-inline: auto;
+  border: 0;
+  border-radius: 9px;
+  background: #f4f3ef;
+  color: #111113;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

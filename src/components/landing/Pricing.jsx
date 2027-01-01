@@ -1,6 +1,7 @@
 'use client';
-import { keptFor, minutesWords, planLines, TRIAL } from '@/features/plans/planRules';
-import { EVERY_PLAN, PLAN_LOOKS } from './content';
+import { keptFor, minutesWords, TRIAL } from '@/features/plans/planRules';
+import PlanCards from '../PlanCards';
+import { EVERY_PLAN } from './content';
 
 // `plans` come from the plans table (features/plans), so a price or a limit changed there shows here.
 export default function Pricing({ plans, actions }) {
@@ -27,53 +28,13 @@ export default function Pricing({ plans, actions }) {
           </button>
         </div>
       )}
-      <div className="plans" style={{ marginTop: '16px' }}>
-        {paid.map((plan) => {
-          const look = PLAN_LOOKS[plan.id] ?? PLAN_LOOKS.starter;
-          return (
-            <article
-              key={plan.id}
-              className="plan"
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                padding: 'clamp(24px, 2.6vw, 38px)',
-                background: look.bg,
-                color: look.ink,
-              }}
-            >
-              <h3>{plan.name}</h3>
-              <p
-                style={{
-                  marginTop: '26px',
-                  fontSize: '72px',
-                  lineHeight: '.95',
-                  fontWeight: '500',
-                  fontStretch: '108%',
-                  letterSpacing: '-.05em',
-                }}
-              >
-                ${plan.price}
-              </p>
-              <p style={{ marginTop: '10px', fontSize: '15px' }}>A month</p>
-              <button
-                type="button"
-                className="choose"
-                disabled={!plan.onSale}
-                onClick={() => actions.onChoosePlan?.(plan.name)}
-                style={{ background: look.btn, color: look.btnInk }}
-              >
-                {plan.onSale ? `Choose ${plan.name}` : 'Coming soon'}
-              </button>
-              <ul style={{ marginTop: '26px', display: 'grid', gap: '10px', fontSize: '16px' }}>
-                {planLines(plan).map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            </article>
-          );
+      <PlanCards
+        plans={paid}
+        buttonFor={(plan) => ({
+          words: `Choose ${plan.name}`,
+          onClick: () => actions.onChoosePlan?.(plan.name),
         })}
-      </div>
+      />
       <div className="every">
         <h3>Every plan and the trial include</h3>
         <ul>

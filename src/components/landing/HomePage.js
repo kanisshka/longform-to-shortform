@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { savePendingVideo } from "@/features/add-video/pendingVideo";
+import { rememberPlan } from "@/features/plans/myPlan";
 import { checkVideoLink } from "@/features/video-link/linkRules";
 import LandingPage from "./LandingPage";
 
@@ -25,8 +26,9 @@ export default function HomePage({ plans }) {
       savePendingVideo({ kind: "file", file });
       router.push("/login");
     },
-    // There is no payment yet, so every plan starts at the login page.
-    onChoosePlan() {
+    // There is no payment yet, so every plan starts at the login page. While testing, the picked one is then switched on.
+    onChoosePlan(name) {
+      rememberPlan(name);
       router.push("/login");
     },
     loginHref: "/login",
