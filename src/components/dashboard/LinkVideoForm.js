@@ -5,6 +5,8 @@ import { LinkIcon } from "@/components/icons";
 import LoadingBar from "@/components/LoadingBar";
 import { addVideoFromLink } from "@/features/add-video/addVideo";
 import { checkVideoLink } from "@/features/video-link/linkRules";
+import { isPlanRefusal } from "@/features/plans/planRules";
+import UpgradeButton from "@/components/app/UpgradeButton";
 import styles from "./VideoInput.module.css";
 
 const NOTE_ID = "link-input-note";
@@ -73,6 +75,7 @@ export default function LinkVideoForm({ onReady, disabled = false, onBusyChange 
       <p id={NOTE_ID} className={styles.linkNote} data-status={state.status} role="status">
         {state.message}
       </p>
+      {state.status === "error" && isPlanRefusal(state.message) && <UpgradeButton reason={state.message} onTool />}
       {/* The bar is there from the first moment of the download: it slides while the video is looked up, then shows the real percentage */}
       {isDownloading && <LoadingBar percent={state.percent} label="Download progress" />}
     </>

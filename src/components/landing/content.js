@@ -98,7 +98,7 @@ export const SHEET = [0, 0, 7, 7, 8, 9, 1, 1, 9, 2, 2, 10, 3, 7, 3, 11, 8, 8, 5,
 // How each paid plan's card is coloured, by its id. What a plan costs and allows comes from the plans table (features/plans).
 export const PLAN_LOOKS = {
   starter: { bg: '#0e0e10', ink: '#f4f3ef', btn: '#2a2a2f', btnInk: '#fff' },
-  creator: { bg: '#e3a12b', ink: '#141210', btn: '#141210', btnInk: '#fff' },
+  creator: { tick: '#141210', bg: '#e3a12b', ink: '#141210', btn: '#141210', btnInk: '#fff' },
   studio: { bg: '#0e0e10', ink: '#f4f3ef', btn: '#2a2a2f', btnInk: '#fff' },
 };
 

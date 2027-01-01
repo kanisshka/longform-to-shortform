@@ -8,6 +8,8 @@ import {
   ALLOWED_VIDEO_EXTENSIONS,
   getVideoFileError,
 } from "@/features/viral-clip-detection/uploadRules";
+import { isPlanRefusal } from "@/features/plans/planRules";
+import UpgradeButton from "@/components/app/UpgradeButton";
 import styles from "./UploadVideoButton.module.css";
 
 /*
@@ -74,6 +76,7 @@ export default function UploadVideoButton({ buttonClassName, onReady, disabled =
       <p className={styles.message} data-status={upload.status} role="status">
         {upload.message}
       </p>
+      {upload.status === "error" && isPlanRefusal(upload.message) && <UpgradeButton reason={upload.message} onTool />}
       {isUploading && <LoadingBar label="Upload progress" />}
     </div>
   );

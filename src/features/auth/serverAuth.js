@@ -25,5 +25,5 @@ export async function currentUser() {
   const claims = data?.claims;
   if (!claims) return null;
   const { full_name: fullName, name } = claims.user_metadata ?? {};
-  return { id: claims.sub, email: claims.email ?? "", name: fullName ?? name ?? "", providers: claims.app_metadata?.providers ?? [] };
+  return { id: claims.sub, email: claims.email ?? "", name: fullName ?? name ?? "", providers: claims.app_metadata?.providers ?? [], welcomed: Boolean(claims.user_metadata?.welcomed) };
 }

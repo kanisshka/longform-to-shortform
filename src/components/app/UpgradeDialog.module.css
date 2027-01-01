@@ -1,5 +1,5 @@
 .dialog {
-  width: min(calc(var(--width, 920px)), calc(100vw - 24px));
+  width: min(calc(var(--width, 990px)), calc(100vw - 24px));
   max-height: calc(100vh - 24px);
   margin: auto;
   padding: 0;
@@ -32,72 +32,11 @@
   padding: 0;
   border: 0;
   border-radius: 9px;
-  background: transparent;
+  background: #222226;
   font-size: 2rem;
   font-weight: 300;
   line-height: 1;
 }
 .close:hover {
   background: #2a2a2f;
-}
-
-/* side by side, joined by hairlines, as on the pricing page */
-.plans {
-  display: grid;
-  grid-template-columns: repeat(var(--plans), minmax(0, 1fr));
-  margin-top: 20px;
-  border: 1px solid #2a2a2f;
-  border-radius: 14px;
-  overflow: hidden;
-}
-.plan {
-  display: flex;
-  flex-direction: column;
-  padding: 22px 20px 24px;
-}
-.plan + .plan {
-  border-left: 1px solid #2a2a2f;
-}
-.plan h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 500;
-}
-.price {
-  margin-top: 10px !important;
-  font-size: 44px;
-  line-height: 1;
-  font-weight: 500;
-  letter-spacing: -0.04em;
-}
-.price span {
-  font-size: 15px;
-  font-weight: 400;
-  letter-spacing: normal;
-}
-.choose {
-  margin-top: 18px;
-  min-height: 46px;
-  border: 0;
-  border-radius: 9px;
-  font-weight: 600 !important;
-}
-.plan ul {
-  display: grid;
-  gap: 8px;
-  margin: 18px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 15px;
-  line-height: 1.4;
-}
-
-@media (max-width: 699px) {
-  .plans {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .plan + .plan {
-    border-left: 0;
-    border-top: 1px solid #2a2a2f;
-  }
 }

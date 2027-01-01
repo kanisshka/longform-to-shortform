@@ -1,6 +1,8 @@
 'use client';
 import { useRef, useState } from 'react';
+import { isPlanRefusal } from '@/features/plans/planRules';
 import Icon from './Icon';
+import UpgradeButton from './UpgradeButton';
 
 // only the best known sites: the full list ran to three lines on a phone
 const WORKS = 'Works with YouTube, Google Drive, Twitch, Loom and more.';
@@ -142,6 +144,7 @@ export function StartBox(props) {
       <p id="link-note" role="status" className={note ? 'alert' : 'sub'} style={{ marginTop: '12px' }}>
         {note || WORKS}
       </p>
+      {isPlanRefusal(note) && <UpgradeButton reason={note} />}
     </>
   );
 }
@@ -197,6 +200,7 @@ export function FirstStartBox(props) {
         >
           {note || WORKS}
         </p>
+        {isPlanRefusal(note) && <UpgradeButton reason={note} style={{ alignSelf: 'flex-start', marginTop: '-12px', marginBottom: '20px' }} />}
         <div style={{ marginTop: 'auto', display: 'flex', gap: '8px' }}>
           <input
             id="link"

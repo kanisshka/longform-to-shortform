@@ -1,0 +1,94 @@
+/* The plans in one outlined box, all the same size. Two classes deep, so the page's own rules for headings, lists and
+   buttons do not win over these. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(var(--plans), minmax(0, 1fr));
+  margin-top: 20px;
+  border: 1px solid #2a2a2f;
+  border-radius: 14px;
+  overflow: hidden;
+  text-align: left;
+}
+.cards .card {
+  --tick: #e3a12b;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(18px, 1.7vw, 30px);
+}
+.cards .card + .card {
+  border-left: 1px solid #2a2a2f;
+}
+.cards .card h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.cards .card .price {
+  margin-top: 12px;
+  font-size: clamp(40px, 3.8vw, 48px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+.cards .card .price span {
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: normal;
+  opacity: 0.75;
+}
+.cards .card .choose {
+  margin-top: 22px;
+  min-height: 48px;
+  border: 0;
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.cards .card .choose:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+.cards .card .minutes {
+  margin-top: 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgb(128 128 128 / 0.28);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+}
+.cards .card ul {
+  display: grid;
+  gap: 11px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.cards .card li {
+  position: relative;
+  padding-left: 24px;
+}
+.cards .card li::before {
+  content: '';
+  position: absolute;
+  top: 0.2em;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  background: var(--tick);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 8.5l3.5 3.5 7.5-8'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* narrow screens: one under the other */
+@media (max-width: 799px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cards .card + .card {
+    border-left: 0;
+    border-top: 1px solid #2a2a2f;
+  }
+}

@@ -30,7 +30,7 @@ The `plans` table holds what each plan costs and allows. Change a number in **Ta
 | `shorts_per_video`, `shorts_text` | the most shorts one video gives, and what the pricing page says about it |
 | `keep_hours` | how long a video and its shorts are kept |
 | `watermark` | our logo on the shorts. The picture is `assets/watermark.png` |
-| `on_sale` | false: the button says "Coming soon" |
+| `on_sale` | not read yet; for when payment is added |
 
 To put an account on another plan, change `plan` in its row of `profiles` (`free` is the trial; `team` has no trial or minute limits and is not shown to anyone). The rules are in `src/features/plans/`. A video keeps the limits it started with.
 

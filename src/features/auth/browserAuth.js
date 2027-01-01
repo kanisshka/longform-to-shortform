@@ -36,6 +36,12 @@ export const sendPasswordReset = (email) => run((a) => a.resetPasswordForEmail(e
 
 export const setNewPassword = (password) => run((a) => a.updateUser({ password }));
 
+// Remembers on the account that the welcome pop-up has been shown, so it comes once, on any device.
+export async function markWelcomed() {
+  await run((a) => a.updateUser({ data: { welcomed: true } }));
+  await run((a) => a.refreshSession()); // so the server sees it at once
+}
+
 // Signs this browser out (not the person's other devices), and goes to the landing page.
 export async function signOut() {
   await (await auth()).signOut({ scope: "local" });

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readJobJson, writeJobJson } from "../viral-clip-detection/jobStorage.js";
 import { withTempJob } from "../viral-clip-detection/withTempJob.js";
-import { accountFor, listPlans, PlanLimit, pricingPlans, releaseHeld, settleUsage, startOnPlan } from "./account.js";
+import { accountFor, choosePlan, listPlans, PlanLimit, pricingPlans, releaseHeld, settleUsage, startOnPlan } from "./account.js";
 import { DEFAULT_PLANS } from "./planRules.js";
 
 const ROWS = DEFAULT_PLANS.map((plan) => ({
@@ -134,4 +134,22 @@ test("held minutes become used with the first short, and are handed back when th
   db.tables.usage[0].state = "used";
   await releaseHeld("v", db);
   assert.equal(db.tables.usage[0].state, "used", "a video that gave shorts stays counted when deleted");
+});
+
+test("a plan can be chosen without paying only while testing, and only a listed one", async () => {
+  const before = process.env.PLAN_TEST_MODE;
+  try {
+    delete process.env.PLAN_TEST_MODE;
+    const db = fakeDb();
+    await assert.rejects(choosePlan("me", "studio", { db }), PlanLimit); // no payment yet
+    assert.equal(db.tables.profiles[0].plan, "free");
+
+    process.env.PLAN_TEST_MODE = "on";
+    await choosePlan("me", "studio", { db });
+    assert.equal(db.tables.profiles[0].plan, "studio");
+    await assert.rejects(choosePlan("me", "team", { db }), /not available/); // not on the pricing page
+  } finally {
+    if (before === undefined) delete process.env.PLAN_TEST_MODE;
+    else process.env.PLAN_TEST_MODE = before;
+  }
 });
