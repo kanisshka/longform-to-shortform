@@ -1,6 +1,5 @@
 import path from "node:path";
-import * as ort from "onnxruntime-node";
-import { MODEL_SIZE } from "./faceModel.js";
+import { loadOrt, MODEL_SIZE } from "./faceModel.js";
 
 /*
   Whether an eye is open, with a tiny free model (open-closed-eye-0001 from OpenCV's / OpenVINO's model collection, Apache 2.0
@@ -17,7 +16,7 @@ let sessionPromise = null;
 
 function getSession() {
   // One thread is plenty for so small a model. More of them would get in the face model's way and slow both down.
-  sessionPromise ??= ort.InferenceSession.create(MODEL_PATH, { intraOpNumThreads: 1, interOpNumThreads: 1 }).catch((error) => {
+  sessionPromise ??= loadOrt().then((ort) => ort.InferenceSession.create(MODEL_PATH, { intraOpNumThreads: 1, interOpNumThreads: 1 })).catch((error) => {
     sessionPromise = null;
     throw new Error("The eye model could not be loaded. Check that models/open_closed_eye.onnx exists.", { cause: error });
   });
@@ -47,6 +46,7 @@ async function eyeShut(session, bgr, point, side, mirrored) {
       }
     }
   }
+  const ort = await loadOrt();
   const output = await session.run({ [session.inputNames[0]]: new ort.Tensor("float32", input, [1, 3, SIDE, SIDE]) });
   return output[session.outputNames[0]].data[0]; // the first number is "shut" (the model's readme lists them the other way round)
 }

@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import path from "node:path";
-import { GlobalFonts } from "@napi-rs/canvas";
 import { FONTS_FOLDER } from "../captions/fontsFolder.js";
+import { canvasLibrary } from "./canvasLibrary.js";
 import { fontFamilyOf, isFontFile } from "./fontNames.js";
 
 /*
@@ -15,7 +15,7 @@ export function registerBundledFonts() {
   if (registered) return;
   for (const fileName of readdirSync(FONTS_FOLDER)) {
     if (!isFontFile(fileName)) continue;
-    GlobalFonts.registerFromPath(path.join(FONTS_FOLDER, fileName), fontFamilyOf(fileName));
+    canvasLibrary().GlobalFonts.registerFromPath(path.join(FONTS_FOLDER, fileName), fontFamilyOf(fileName));
   }
   registered = true;
 }

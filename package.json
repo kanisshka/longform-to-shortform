@@ -7,7 +7,6 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload"
@@ -23,8 +22,6 @@
   },
   "devDependencies": {
     "@opennextjs/cloudflare": "^1.21.2",
-    "eslint": "^10",
-    "eslint-config-next": "^16.5.3",
     "wrangler": "^4.177.0"
   }
 }

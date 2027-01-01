@@ -40,6 +40,5 @@ export const setNewPassword = (password) => run((a) => a.updateUser({ password }
 export async function signOut() {
   await (await auth()).signOut({ scope: "local" });
   // a full load on purpose, so nothing of the person who just left stays in the page
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.assign("/");
 }
