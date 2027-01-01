@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { HELP_EMAIL } from '../app/contact';
+import Logo from '../app/Logo';
 
 export default function Footer() {
   return (
@@ -15,14 +16,13 @@ export default function Footer() {
       }}
     >
       <div style={{ flex: '1 1 280px', color: '#b9b9bf' }}>
-        <p style={{ color: '#fff', fontFamily: 'Archivo, sans-serif', fontWeight: '700', fontSize: '22px' }}>
-          <span style={{ fontStretch: '125%' }}>long</span>
-          <span style={{ fontStretch: '62%' }}>short</span>
+        <p style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#fff', fontSize: '22px' }}>
+          <Logo />
         </p>
         <p style={{ marginTop: '8px', maxWidth: '21em' }}>
           Turns long videos into captioned shorts for TikTok, Reels and Shorts.
         </p>
-        <p style={{ marginTop: '22px' }}>© 2026 longshort</p>
+        <p style={{ marginTop: '22px' }}>© {new Date().getFullYear()} Clipscaler</p>
       </div>
       <nav aria-label="Product" style={{ display: 'grid', alignContent: 'start' }}>
         <a href="#how" style={{ padding: '9px 0' }}>

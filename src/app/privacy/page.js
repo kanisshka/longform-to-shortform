@@ -3,7 +3,7 @@ import TextPage from "@/components/app/TextPage";
 import { pricingPlans } from "@/features/plans/account";
 import { keptFor } from "@/features/plans/planRules";
 
-export const metadata = { title: "Privacy Policy — longshort.xyz" };
+export const metadata = { title: "Privacy Policy — Clipscaler" };
 
 // How long videos are kept comes from the plans table, so this page stays true when a plan is changed.
 export const revalidate = 60;
@@ -14,8 +14,8 @@ export default async function PrivacyPage() {
   const email = <a href={`mailto:${HELP_EMAIL}`}>{HELP_EMAIL}</a>;
 
   return (
-    <TextPage title="Privacy Policy" updated="30 December 2026">
-      <p>longshort.xyz turns a long video into short vertical videos. This page says what we keep, who else handles it, and when it is deleted.</p>
+    <TextPage title="Privacy Policy" updated="1 January 2027">
+      <p>Clipscaler (clipscaler.com) turns a long video into short vertical videos. This page says what we keep, who else handles it, and when it is deleted.</p>
 
       <h2>What we collect</h2>
       <ul>
@@ -57,7 +57,7 @@ export default async function PrivacyPage() {
       <p>You can delete your videos at any time. To see, correct or delete your account and everything linked to it, email {email}.</p>
 
       <h2>Children</h2>
-      <p>longshort is for people aged 18 or older.</p>
+      <p>Clipscaler is for people aged 18 or older.</p>
 
       <h2>Changes and questions</h2>
       <p>If this page changes, we will change the date at the top. Questions go to {email}.</p>

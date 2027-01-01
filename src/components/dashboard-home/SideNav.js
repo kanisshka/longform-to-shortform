@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import LogoMark from "../LogoMark";
 import PlanLine from "@/components/app/PlanLine";
 import { signOut } from "@/features/auth/browserAuth";
 import styles from "./Shell.module.css";
@@ -56,11 +57,8 @@ export default function SideNav({ email }) {
     <aside className={styles.side} data-open={open}>
       <div className={styles.sideInner}>
       <div className={styles.top}>
-        <Link className={styles.brand} href="/" aria-label="longshort.xyz home">
-          <svg width="30" height="26" viewBox="0 0 30 26" fill="none" aria-hidden="true">
-            <rect x="1.5" y="7" width="21" height="12" rx="3" stroke="#ececE8" strokeWidth="2" />
-            <rect x="17" y="3" width="10.5" height="19" rx="2.5" fill="#ec7652" />
-          </svg>
+        <Link className={styles.brand} href="/" aria-label="Clipscaler home">
+          <LogoMark />
         </Link>
         <button type="button" className={`${styles.navItem} ${styles.toggle} ${styles.hasTip}`} aria-label={toggleLabel} aria-expanded={open} onClick={toggle}>
           <Icon>

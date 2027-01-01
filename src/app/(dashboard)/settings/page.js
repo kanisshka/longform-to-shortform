@@ -4,7 +4,7 @@ import { currentUser } from "@/features/auth/serverAuth";
 import { accountFor, pricingPlans } from "@/features/plans/account";
 import { keptFor, leftWords, minutesWords, offersFor } from "@/features/plans/planRules";
 
-export const metadata = { title: "Settings — longshort.xyz" };
+export const metadata = { title: "Settings — Clipscaler" };
 
 const Facts = ({ rows }) => (
   <dl className="facts">

@@ -12,8 +12,8 @@ const PAGES = [
 export default function TextPage({ title, updated, children }) {
   return (
     <div className="ls-dash plain">
-      <Link href="/" aria-label="longshort home" className="brand" style={{ alignSelf: 'flex-start', gap: '12px', fontSize: '23px' }}>
-        <Logo width={32} xyz />
+      <Link href="/" aria-label="Clipscaler home" className="brand" style={{ alignSelf: 'flex-start', gap: '12px', fontSize: '23px' }}>
+        <Logo height={30} />
       </Link>
       <main className="doc">
         <h1 className="title">{title}</h1>

@@ -14,7 +14,7 @@ export default function LoginStrip({ tint, kick }) {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     let r;
     try {
-      r = new Strip(canvas.current, { atlas: '/longshort/reel-frames.webp', tint: first.current, still: mq.matches });
+      r = new Strip(canvas.current, { atlas: '/clipscaler/reel-frames.webp', tint: first.current, still: mq.matches });
     } catch {
       return;
     }
@@ -82,7 +82,7 @@ export default function LoginStrip({ tint, kick }) {
   return (
     <div className="strip" onPointerMove={look} onPointerDown={grab} onPointerUp={drop} onPointerCancel={drop}>
       <img
-        src="/longshort/login-still.webp"
+        src="/clipscaler/login-still.webp"
         alt="A strip of video frames looping down the page"
         draggable={false}
         style={{ opacity: live ? 0 : 1 }}

@@ -16,7 +16,7 @@ export default function ClosingBanner({ actions }) {
         }}
       >
         <img
-          src="/longshort/closing.webp"
+          src="/clipscaler/closing.webp"
           alt="Someone laughing with their hood up against a blue wall"
           className="laugh"
           style={{

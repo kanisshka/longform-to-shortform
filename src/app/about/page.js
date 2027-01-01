@@ -1,12 +1,12 @@
 import { HELP_EMAIL } from "@/components/app/contact";
 import TextPage from "@/components/app/TextPage";
 
-export const metadata = { title: "About — longshort.xyz" };
+export const metadata = { title: "About — Clipscaler" };
 
 export default function AboutPage() {
   return (
     <TextPage title="About">
-      <p>longshort turns long videos, such as interviews, podcasts and lessons, into short vertical videos for TikTok, Reels and YouTube Shorts. It works with English videos.</p>
+      <p>Clipscaler turns long videos, such as interviews, podcasts and lessons, into short vertical videos for TikTok, Reels and YouTube Shorts. It works with English videos.</p>
 
       <h2>What you get</h2>
       <ul>
