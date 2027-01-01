@@ -2,17 +2,17 @@ import Link from "next/link";
 import { HELP_EMAIL } from "@/components/app/contact";
 import TextPage from "@/components/app/TextPage";
 
-export const metadata = { title: "Terms — longshort.xyz" };
+export const metadata = { title: "Terms — Clipscaler" };
 
 // A first draft. Plan numbers are not repeated here: the pricing section shows them from the plans table.
 export default function TermsPage() {
   const email = <a href={`mailto:${HELP_EMAIL}`}>{HELP_EMAIL}</a>;
 
   return (
-    <TextPage title="Terms" updated="30 December 2026">
-      <p>These are the rules for using longshort.xyz. By using it, you agree to them.</p>
+    <TextPage title="Terms" updated="1 January 2027">
+      <p>These are the rules for using Clipscaler (clipscaler.com). By using it, you agree to them.</p>
 
-      <h2>What longshort does</h2>
+      <h2>What Clipscaler does</h2>
       <p>It takes a long video you add and makes short vertical videos from it, with captions and titles.</p>
 
       <h2>Your account</h2>
@@ -40,10 +40,10 @@ export default function TermsPage() {
       <p>Paid plans are not on sale yet. Before they are, we will add how payment, renewal and refunds work.</p>
 
       <h2>The service</h2>
-      <p>We try to keep longshort working, but it can be slow, stop or change, and it is offered as it is. As far as the law allows, we are not responsible for losses that come from using it, such as lost files, views or income.</p>
+      <p>We try to keep Clipscaler working, but it can be slow, stop or change, and it is offered as it is. As far as the law allows, we are not responsible for losses that come from using it, such as lost files, views or income.</p>
 
       <h2>Ending</h2>
-      <p>You can stop using longshort whenever you like and ask us to delete your account. We may suspend or close an account that breaks these terms.</p>
+      <p>You can stop using Clipscaler whenever you like and ask us to delete your account. We may suspend or close an account that breaks these terms.</p>
 
       <h2>Changes and questions</h2>
       <p>If these terms change, we will change the date at the top. Questions go to {email}. See also our <Link href="/privacy">Privacy Policy</Link>.</p>

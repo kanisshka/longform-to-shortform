@@ -4,7 +4,7 @@
   A pending video is { kind: "link", url } or { kind: "file", file }. A file cannot be put in sessionStorage, so it is only kept in
   memory: it is still there after moving between pages, but not after a reload, and then the dashboard asks for it again.
 */
-const KEY = "longshort:pending-video";
+const KEY = "clipscaler:pending-video";
 
 let chosenFile = null;
 

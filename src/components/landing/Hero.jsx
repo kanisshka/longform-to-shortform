@@ -138,7 +138,7 @@ export default function Hero({ actions }) {
         onPointerCancel={drop}
       >
         <img
-          src="/longshort/reel-still.webp"
+          src="/clipscaler/reel-still.webp"
           alt="A long strip of video frames curls around a finished vertical short with captions"
           style={{ objectFit: 'cover', opacity: live ? 0 : 1 }}
         />

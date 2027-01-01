@@ -1,5 +1,5 @@
 // EXAMPLE is what a new user sees under "What you'll get back".
-const IMG = '/longshort/';
+const IMG = '/clipscaler/';
 
 export const EXAMPLE = {
   id: 'year-one',

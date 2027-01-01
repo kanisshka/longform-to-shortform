@@ -1,6 +1,6 @@
 // Every word, photo path, price and style on the landing page lives here.
-// Photos are placeholders: replace the files in public/longshort, keep the same names and shapes.
-const IMG = '/longshort/';
+// Photos are placeholders: replace the files in public/clipscaler, keep the same names and shapes.
+const IMG = '/clipscaler/';
 
 export const SHORT = {
   red: IMG + 'short-red-jumper.webp',

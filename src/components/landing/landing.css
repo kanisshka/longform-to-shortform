@@ -2,7 +2,7 @@
 @import '../fonts.css';
 @font-face {
   font-family: 'Luckiest Guy';
-  src: url('/longshort/fonts/luckiest-guy-latin-400-normal.woff2') format('woff2');
+  src: url('/clipscaler/fonts/luckiest-guy-latin-400-normal.woff2') format('woff2');
   font-weight: 400;
   font-display: swap;
 }

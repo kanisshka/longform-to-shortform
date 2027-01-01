@@ -17,7 +17,7 @@ export default function Header({ actions }) {
         <div style={{ flex: '1 1 0', display: 'flex' }}>
           <a
             href="#top"
-            aria-label="longshort home"
+            aria-label="Clipscaler home"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -29,7 +29,7 @@ export default function Header({ actions }) {
               fontSize: '22px',
             }}
           >
-            <Logo width={31} />
+            <Logo />
           </a>
         </div>
         <nav className="menu" aria-label="Main" style={{ display: 'flex', flexWrap: 'wrap', gap: '0 26px', fontSize: '15px' }}>

@@ -56,7 +56,7 @@ function Reframe() {
           }}
         >
           <img
-            src="/longshort/wide-table.webp"
+            src="/clipscaler/wide-table.webp"
             alt="Four people working around a table, filmed wide"
             draggable="false"
             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
@@ -88,7 +88,7 @@ function Reframe() {
           }}
         >
           <img
-            src="/longshort/wide-table.webp"
+            src="/clipscaler/wide-table.webp"
             alt=""
             draggable="false"
             style={{
@@ -299,7 +299,7 @@ function HooksAndTitles() {
         }}
       >
         <img
-          src="/longshort/short-beanie.webp"
+          src="/clipscaler/short-beanie.webp"
           alt="A man in a yellow beanie thinking, shown as a vertical short"
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />

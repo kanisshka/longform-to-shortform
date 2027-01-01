@@ -45,11 +45,11 @@ export default function Sidebar({ view, go, links = {} }) {
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', justifyContent: 'space-between' }}>
         <a
           href={links.landing ?? '/'}
-          aria-label="longshort home"
+          aria-label="Clipscaler home"
           className="brand"
           style={{ gap: '11px', padding: '0 0 0 7px', fontSize: '20px', fontWeight: '700' }}
         >
-          <Logo width={29} word={open} />
+          <Logo word={open} />
         </a>
         <button
           type="button"
