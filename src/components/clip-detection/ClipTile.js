@@ -83,7 +83,6 @@ export default function ClipTile({ jobId, clip, makingShorts = false, isCurrent 
   let picture;
   if (ready && hook.cover) {
     // the cover page: the first frame of the short, with the hook on it
-    // eslint-disable-next-line @next/next/no-img-element
     picture = <img className={styles.video} src={`/api/clip-detection/jobs/${jobId}/clips/${clip.rank}/final/cover?w=480&v=${hook.version}`} alt="" decoding="async" />;
   } else if (ready) {
     // old shorts have no cover. #t=0.5 makes the browser show a frame of the short, as its picture, without playing it

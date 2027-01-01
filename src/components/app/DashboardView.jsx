@@ -21,7 +21,6 @@ function useLiveData(initial) {
       const response = await fetch('/api/dashboard', { cache: 'no-store' });
       if (response.ok) setData(await response.json());
       // the login ran out, or was ended elsewhere: a full load, so nothing private stays in the page
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       else if (response.status === 401) window.location.assign('/login');
     } catch {
       // offline for a moment: what is on screen stays
@@ -56,7 +55,7 @@ function usePendingVideo(addLink, addFile) {
       else if (pending?.kind === 'file') setNotice('Signed in. Now choose your video file with Upload.');
     }, 0);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only once, when the dashboard opens
+    // only once, when the dashboard opens
   }, []);
   return [notice, () => setNotice('')];
 }

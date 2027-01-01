@@ -1,0 +1,361 @@
+/* Login and dashboard. Everything is scoped, so it cannot change the rest of the app. */
+@font-face {
+  font-family: 'Mona Sans';
+  src: url('/longshort/fonts/mona-sans-latin-wdth-normal.woff2') format('woff2');
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Archivo';
+  src: url('/longshort/fonts/archivo-latin-wdth-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Montserrat';
+  src: url('/longshort/fonts/montserrat-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.ls-login {
+  color-scheme: dark;
+  font-weight: 400;
+}
+.ls-login,
+.ls-login *,
+.ls-login *::before,
+.ls-login *::after {
+  box-sizing: border-box;
+}
+.ls-login button,
+.ls-login input {
+  letter-spacing: normal;
+}
+.ls-login button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.ls-login a {
+  color: #f4f3ef;
+  text-decoration: underline;
+  text-decoration-color: #77777f;
+  text-underline-offset: 4px;
+}
+.ls-login a:hover {
+  color: #fff;
+  text-decoration-color: #fff;
+}
+.ls-login button,
+.ls-login input {
+  font: inherit;
+}
+.ls-login button {
+  cursor: pointer;
+  color: inherit;
+}
+.ls-login h1,
+.ls-login p {
+  margin: 0;
+}
+.ls-login :focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.ls-login input::placeholder {
+  color: #a3a3aa;
+  opacity: 1;
+}
+.ls-login .main {
+  background: #f4f3ef;
+  color: #111113;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.ls-login .main:hover {
+  background: #fff;
+  color: #111113;
+}
+.ls-login .main:active {
+  background: #d9d8d3;
+}
+.ls-login .second {
+  background: #2a2a2f;
+  transition: background 0.15s;
+}
+.ls-login .second:hover {
+  background: #36363c;
+}
+.ls-login .field {
+  transition: border-color 0.15s;
+}
+.ls-login .field:focus {
+  outline: none;
+  border-color: #f4f3ef !important;
+}
+.ls-login.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.ls-login .strip {
+  cursor: grab;
+  touch-action: pan-y;
+}
+.ls-login .strip:active {
+  cursor: grabbing;
+}
+@media (max-width: 899px) {
+  .ls-login.page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ls-login .side {
+    min-height: 0 !important;
+    padding-bottom: 36px !important;
+  }
+  .ls-login .strip {
+    height: 300px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ls-login * {
+    transition: none !important;
+  }
+}
+
+.ls-dash {
+  color-scheme: dark;
+  font-weight: 400;
+}
+.ls-dash,
+.ls-dash *,
+.ls-dash *::before,
+.ls-dash *::after {
+  box-sizing: border-box;
+}
+.ls-dash button,
+.ls-dash input {
+  letter-spacing: normal;
+}
+.ls-dash button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.ls-dash a {
+  color: #c6c6cb;
+  text-decoration: none;
+}
+.ls-dash a:hover {
+  color: #fff;
+}
+.ls-dash button,
+.ls-dash input {
+  font: inherit;
+}
+.ls-dash button {
+  cursor: pointer;
+  color: inherit;
+}
+.ls-dash h1,
+.ls-dash h2,
+.ls-dash p {
+  margin: 0;
+}
+.ls-dash :focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.ls-dash input::placeholder {
+  color: #a3a3aa;
+  opacity: 1;
+}
+.ls-dash .main {
+  background: #f4f3ef;
+  color: #111113;
+  border: 0;
+  border-radius: 9px;
+  font-weight: 600;
+  transition: background 0.15s;
+}
+.ls-dash .main:hover {
+  background: #fff;
+}
+.ls-dash .main:active {
+  background: #d9d8d3;
+}
+.ls-dash .second {
+  background: #2a2a2f;
+  border: 0;
+  border-radius: 9px;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+.ls-dash .second:hover {
+  background: #36363c;
+}
+.ls-dash .link {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  text-decoration: underline;
+  text-decoration-color: #77777f;
+  text-underline-offset: 5px;
+}
+.ls-dash .link:hover {
+  text-decoration-color: #fff;
+}
+.ls-dash.app {
+  display: flex;
+}
+.ls-dash .rail {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  align-self: flex-start;
+  transition: width 0.3s cubic-bezier(0.3, 0, 0.1, 1);
+}
+.ls-dash .nav {
+  border: 0;
+  background-color: transparent;
+  transition: background 0.15s;
+}
+.ls-dash .nav:hover {
+  background-color: #1d1d21;
+}
+.ls-dash .nav[aria-current='page'] {
+  background-color: #f4f3ef;
+  color: #111113;
+}
+.ls-dash .box {
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.ls-dash .box:focus-within {
+  border-color: #8a8a92 !important;
+}
+.ls-dash .box input:focus-visible {
+  outline: none;
+}
+.ls-dash .row {
+  display: flex;
+  gap: 12px;
+}
+.ls-dash .solo {
+  max-width: 900px;
+}
+.ls-dash .short {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.ls-dash .short .pic {
+  transition: box-shadow 0.15s;
+}
+.ls-dash .short:hover .pic {
+  box-shadow:
+    0 0 0 2px #0e0e10,
+    0 0 0 4px #77777f;
+}
+.ls-dash .short .pic.flat {
+  box-shadow: none !important;
+}
+.ls-dash .field {
+  transition: border-color 0.15s;
+}
+.ls-dash .field:focus {
+  outline: none;
+  border-color: #f4f3ef !important;
+}
+.ls-dash .short[aria-pressed='true'] .pic {
+  box-shadow:
+    0 0 0 2px #0e0e10,
+    0 0 0 4px #fff;
+}
+.ls-dash .cell {
+  aspect-ratio: 16/9;
+  background-size: 400% 300%;
+  border-radius: 4px;
+  transition: filter 0.6s;
+}
+@media (min-width: 900px) {
+  .ls-dash .many {
+    --u: calc((100% - 74px) / 4.8716);
+    overflow-x: auto;
+    margin-left: -4px;
+    margin-right: -4px;
+    padding: 4px 4px 12px;
+    scrollbar-color: #3a3a41 transparent;
+  }
+  .ls-dash .many .wide {
+    flex: 0 0 calc(var(--u) * 1.7778) !important;
+  }
+  .ls-dash .many .short {
+    flex: 0 0 calc(var(--u) * 0.5625) !important;
+  }
+}
+@media (max-width: 899px) {
+  .ls-dash.app {
+    flex-direction: column;
+  }
+  .ls-dash .rail {
+    position: static;
+    height: auto;
+    align-self: auto;
+    width: auto !important;
+    flex-direction: row !important;
+    align-items: center;
+    min-height: 0 !important;
+    padding: 10px 14px !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid #222226;
+  }
+  .ls-dash .rail nav {
+    flex-direction: row !important;
+    margin: 0 0 0 auto !important;
+  }
+  .ls-dash .rail nav svg {
+    display: none;
+  }
+  .ls-dash .fold,
+  .ls-dash .low {
+    display: none !important;
+  }
+  .ls-dash .row {
+    flex-wrap: wrap;
+  }
+  .ls-dash .wide {
+    flex: 0 0 100% !important;
+  }
+  .ls-dash .start {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .ls-dash .half + .half {
+    border-left: 0 !important;
+    border-top: 1px solid #2f2f35;
+  }
+  .ls-dash .short {
+    flex: 0 0 calc((100% - 24px) / 3) !important;
+  }
+  .ls-dash .up span {
+    display: none;
+  }
+  .ls-dash .up {
+    padding: 0 17px !important;
+  }
+  .ls-dash .box:not(.start) .lk {
+    padding: 0 8px !important;
+    font-size: 16px !important;
+  }
+  .ls-dash .cells {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ls-dash * {
+    transition: none !important;
+  }
+}
